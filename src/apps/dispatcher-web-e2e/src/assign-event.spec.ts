@@ -7,6 +7,7 @@ test('a new event reaches the dispatcher in real time and can be assigned to a t
   await expect(page.getByRole('status', { name: 'מצב חיבור: חי' })).toBeVisible();
 
   // An event arrives from a source while the dispatcher is looking at the queue.
+  // עברית: אירוע מגיע ממקור (source) בזמן שהסדרן מסתכל על התור (queue).
   const api = await ApiClient.signIn(request, 'shira.levi');
   const eventId = await api.createIncomingEvent();
 
@@ -18,6 +19,7 @@ test('a new event reaches the dispatcher in real time and can be assigned to a t
   await expect(page.locator('fs-event-detail-page fs-status-pill')).toHaveText('חדש');
 
   // "Close" exists but is not available for an event nobody started working on.
+  // עברית: כפתור הסגירה קיים, אבל אינו זמין לאירוע שאף אחד עוד לא התחיל לטפל בו.
   await expect(page.getByRole('button', { name: 'סגירת אירוע' })).toBeDisabled();
 
   await page.getByRole('button', { name: 'הקצאה לטכנאי' }).click();

@@ -4,7 +4,10 @@ import type { FieldEvent } from '@field-service/shared/api-models';
 import { Avatar, Icon, TimePipe } from '@field-service/shared/ui-design-system';
 import { PriorityFlag, StatusPill } from '@field-service/shared/ui-events';
 
-/** One event in the dispatcher's queue. Clicking it opens the event screen. */
+/**
+ * One event in the dispatcher's queue. Clicking it opens the event screen.
+ * עברית: אירוע אחד בתור (queue) של הסדרן. לחיצה עליו פותחת את מסך האירוע.
+ */
 @Component({
   selector: 'fs-event-queue-row',
   imports: [RouterLink, Avatar, Icon, PriorityFlag, StatusPill, TimePipe],

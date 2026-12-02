@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { Icon } from '@field-service/shared/ui-design-system';
 
-/** The "priority" label of an event a dispatcher marked. */
+/**
+ * The "priority" label of an event a dispatcher marked.
+ * עברית: תווית העדיפות (priority) של אירוע שסדרן סימן.
+ */
 @Component({
   selector: 'fs-priority-flag',
   imports: [Icon],

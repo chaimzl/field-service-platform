@@ -7,11 +7,17 @@ import { Alert, Button, DialogFrame } from '@field-service/shared/ui-design-syst
 
 export interface CloseEventDialogData {
   event: FieldEvent;
-  /** `done` closes an event whose work is finished; `cancelled` cancels it. Both are final. */
+  /**
+   * `done` closes an event whose work is finished; `cancelled` cancels it. Both are final.
+   * עברית: done סוגר אירוע שהטיפול בו הסתיים; cancelled מבטל אותו. שניהם סופיים.
+   */
   to: 'done' | 'cancelled';
 }
 
-/** Asks the dispatcher to confirm a final status change. Closes with `true` after the server accepted it. */
+/**
+ * Asks the dispatcher to confirm a final status change. Closes with `true` after the server accepted it.
+ * עברית: מבקש מהסדרן לאשר שינוי סטטוס סופי. נסגר עם true אחרי שהשרת קיבל אותו.
+ */
 @Component({
   selector: 'fs-close-event-dialog',
   imports: [Alert, Button, DialogFrame],

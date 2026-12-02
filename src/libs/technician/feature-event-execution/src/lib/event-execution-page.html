@@ -2,6 +2,8 @@
   <!--
     Same arrangement as the dispatcher's event screen, with the technician's components:
     title across, main column (description, status, actions, conversation, history), map column.
+    עברית: אותו סידור כמו מסך האירוע של הסדרן, עם הרכיבים של הטכנאי:
+    כותרת לכל הרוחב, עמודה ראשית (תיאור, סטטוס, פעולות, שיחה, היסטוריה) ועמודת מפה.
   -->
   <div class="@container/detail min-h-0 flex-1 overflow-y-auto">
     <div class="grid items-start gap-4 p-4 md:p-6 @min-[620px]/detail:grid-cols-[minmax(0,1fr)_clamp(240px,34%,330px)]">
@@ -43,7 +45,10 @@
 
         <div class="panel px-4 py-4"><fs-status-stepper [status]="event.status" /></div>
 
-        <!-- Wide screens: the buttons sit in the page. On a phone they are in the bar at the bottom. -->
+        <!--
+          Wide screens: the buttons sit in the page. On a phone they are in the bar at the bottom.
+          עברית: מסכים רחבים: הכפתורים נמצאים בתוך העמוד. בטלפון הם בסרגל שבתחתית.
+        -->
         <fs-execution-actions class="max-md:hidden" [event]="event" />
       </div>
 
@@ -56,7 +61,10 @@
 
       <div class="@container/talk min-w-0">
         <div class="grid items-start gap-4 @min-[420px]/talk:grid-cols-2">
-          <!-- On a phone the conversation is a screen of its own, to leave room for the keyboard. -->
+          <!--
+            On a phone the conversation is a screen of its own, to leave room for the keyboard.
+            עברית: בטלפון השיחה היא מסך בפני עצמו, כדי להשאיר מקום למקלדת.
+          -->
           <a class="panel flex items-center gap-3 p-3.5 md:hidden" [routerLink]="['/events', event.id, 'chat']">
             <fs-icon name="msg" class="text-accent" />
             <span class="block min-w-0 flex-1">
@@ -88,7 +96,10 @@
     </div>
   </div>
 
-  <!-- Phone: status buttons within thumb reach. -->
+  <!--
+    Phone: status buttons within thumb reach.
+    עברית: טלפון: כפתורי הסטטוס בהישג האגודל.
+  -->
   <fs-execution-actions class="shrink-0 border-t border-line bg-surface p-3 md:hidden" [event]="event" />
 } @else {
   <fs-empty-state icon="inbox" heading="האירוע לא ברשימה שלך" class="m-auto">

@@ -25,6 +25,8 @@ const SIZES: Record<ButtonSize, string> = {
  * Styles a native button or link as one of the app's buttons.
  *
  *   <button fsButton variant="primary" size="lg">שמירה</button>
+ *
+ * עברית: מעצב כפתור או קישור רגיל כאחד מכפתורי האפליקציה.
  */
 @Directive({
   selector: 'button[fsButton], a[fsButton]',

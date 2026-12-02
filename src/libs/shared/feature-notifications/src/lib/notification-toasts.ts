@@ -8,6 +8,9 @@ import { NOTIFICATION_KINDS } from './notification-kinds';
 /**
  * Notifications that arrive while the app is open, shown as cards that do not interrupt the work.
  * Place once, in the app shell.
+ *
+ * עברית: התראות שמגיעות בזמן שהאפליקציה פתוחה, מוצגות ככרטיסים שלא קוטעים את העבודה.
+ * מציבים פעם אחת, במסגרת (shell) של האפליקציה.
  */
 @Component({
   selector: 'fs-notification-toasts',

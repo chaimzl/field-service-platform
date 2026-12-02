@@ -3,7 +3,10 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Button, DialogFrame } from '@field-service/shared/ui-design-system';
 import { Connectivity, type LocalEvent } from '@field-service/technician/data-access-offline';
 
-/** Asks the technician to confirm that the work is finished. Closes with `true` on confirmation. */
+/**
+ * Asks the technician to confirm that the work is finished. Closes with `true` on confirmation.
+ * עברית: מבקש מהטכנאי לאשר שהטיפול הסתיים. נסגר עם true כשמאשרים.
+ */
 @Component({
   selector: 'fs-finish-dialog',
   imports: [Button, DialogFrame],

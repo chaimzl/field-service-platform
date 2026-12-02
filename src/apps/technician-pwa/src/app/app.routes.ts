@@ -16,6 +16,7 @@ export const appRoutes: Route[] = [
       { path: '', pathMatch: 'full', redirectTo: 'events' },
       {
         // The list stays on screen; the open event (from another feature library) is shown next to it.
+        // עברית: הרשימה נשארת על המסך; האירוע הפתוח (מספריית feature אחרת) מוצג לצידה.
         path: 'events',
         title: 'האירועים שלי · צומת',
         loadComponent: () => import('@field-service/technician/feature-my-events').then((m) => m.MyEventsPage),

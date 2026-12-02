@@ -1,5 +1,8 @@
 # Field Service Platform - client
 
+> New to the project, or an AI agent? Read [../docs/HANDOVER.md](../docs/HANDOVER.md) first.
+> It maps the whole system; this file only covers running it.
+
 Nx monorepo with the two web clients of the Field Event Management system:
 
 - **dispatcher-web** - the dispatcher console (desktop first, always online, real time).
@@ -123,7 +126,7 @@ needs the dispatcher's answer.
 ## Commands
 
 ```bash
-npm run lint
+npm run lint               # ESLint, then the check that every comment is in English and Hebrew
 npm test                   # unit tests (Vitest)
 npx nx run-many -t e2e     # end-to-end tests (Playwright); starts the mock server and the apps
 npm run build

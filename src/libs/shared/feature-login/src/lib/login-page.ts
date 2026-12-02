@@ -16,7 +16,10 @@ const WRONG_APP_MESSAGES: Record<UserRole, string> = {
   technician: 'המשתמש הזה אינו טכנאי. סדרנים נכנסים דרך קונסולת הסדרן.',
 };
 
-/** The sign-in screen of both apps. Only users with the role of the current app are let in. */
+/**
+ * The sign-in screen of both apps. Only users with the role of the current app are let in.
+ * עברית: מסך הכניסה של שתי האפליקציות. נכנסים רק משתמשים שהתפקיד שלהם מתאים לאפליקציה הנוכחית.
+ */
 @Component({
   selector: 'fs-login-page',
   imports: [ReactiveFormsModule, Alert, Button, Icon],

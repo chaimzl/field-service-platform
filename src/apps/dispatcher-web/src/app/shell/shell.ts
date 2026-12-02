@@ -12,13 +12,19 @@ interface NavItem {
   label: string;
   icon: IconName;
   count: number;
-  /** A highlighted counter asks for the dispatcher's attention. */
+  /**
+   * A highlighted counter asks for the dispatcher's attention.
+   * עברית: מונה מודגש מבקש את תשומת הלב של הסדרן.
+   */
   highlightCount: boolean;
 }
 
 /**
  * The frame around every dispatcher screen: top bar and navigation, plus the things that live
  * as long as the dispatcher is signed in - the real-time connection and the data it keeps current.
+ *
+ * עברית: המסגרת (shell) שסביב כל מסך של הסדרן: סרגל עליון וניווט, וגם הדברים שחיים כל עוד הסדרן מחובר למערכת -
+ * החיבור בזמן אמת והנתונים שהוא שומר מעודכנים.
  */
 @Component({
   selector: 'fs-shell',
@@ -38,7 +44,10 @@ export class Shell implements OnInit, OnDestroy {
   protected readonly user = this.auth.user;
   protected readonly connectionState = this.realtime.state;
 
-  /** While the connection is down the screen may be out of date, and the dispatcher must know it. */
+  /**
+   * While the connection is down the screen may be out of date, and the dispatcher must know it.
+   * עברית: כשהחיבור (connection) נפל ייתכן שהמסך אינו מעודכן, והסדרן חייב לדעת זאת.
+   */
   protected readonly connectionLost = computed(() => ['reconnecting', 'disconnected'].includes(this.connectionState()));
 
   protected readonly navItems = computed<NavItem[]>(() => [
@@ -57,7 +66,10 @@ export class Shell implements OnInit, OnDestroy {
     void this.realtime.disconnect();
   }
 
-  /** Signing out also stops push notifications to this browser, so they never reach the next user. */
+  /**
+   * Signing out also stops push notifications to this browser, so they never reach the next user.
+   * עברית: יציאה מהמערכת מפסיקה גם את התראות ה-Push לדפדפן הזה, כדי שלא יגיעו למשתמש הבא.
+   */
   protected async signOut(): Promise<void> {
     await this.push.disable();
     this.auth.signOut();

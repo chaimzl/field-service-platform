@@ -10,6 +10,9 @@ import { FinishDialog } from './finish-dialog';
 /**
  * The technician's status buttons. Only the moves the state machine allows from the current
  * status are shown, so there is never a button that the server would refuse.
+ *
+ * עברית: כפתורי הסטטוס של הטכנאי. מוצגים רק המעברים שמכונת המצבים מתירה מהסטטוס הנוכחי,
+ * כך שאין אף פעם כפתור שהשרת היה דוחה.
  */
 @Component({
   selector: 'fs-execution-actions',
@@ -50,7 +53,10 @@ export class ExecutionActions {
     void this.store.changeStatus(this.event(), to);
   }
 
-  /** Finishing is final, so it is confirmed first. A finished event leaves the technician's list. */
+  /**
+   * Finishing is final, so it is confirmed first. A finished event leaves the technician's list.
+   * עברית: סיום הטיפול הוא סופי, ולכן מאשרים אותו קודם. אירוע שהסתיים יורד מהרשימה של הטכנאי.
+   */
   protected confirmFinish(): void {
     const event = this.event();
     this.dialogs.open<boolean, LocalEvent>(FinishDialog, event).subscribe((confirmed) => {

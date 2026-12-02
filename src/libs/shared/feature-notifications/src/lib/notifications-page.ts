@@ -4,7 +4,10 @@ import type { UserNotification } from '@field-service/shared/api-models';
 import { NOTIFICATION_TARGET, NotificationsStore } from '@field-service/shared/data-access-notifications';
 import { NotificationList } from './notification-list';
 
-/** The notifications as a full page, for apps that give them a tab of their own. */
+/**
+ * The notifications as a full page, for apps that give them a tab of their own.
+ * עברית: ההתראות כעמוד מלא, לאפליקציות שנותנות להן לשונית משלהן.
+ */
 @Component({
   selector: 'fs-notifications-page',
   imports: [NotificationList],

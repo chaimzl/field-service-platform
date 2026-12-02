@@ -11,12 +11,18 @@ const timeWithSecondsFormat = new Intl.DateTimeFormat('he-IL', {
 });
 const dateFormat = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric' });
 
-/** "14:02", or "14:02:37" with seconds. */
+/**
+ * "14:02", or "14:02:37" with seconds.
+ * עברית: שעה ודקות, או גם שניות כשמבקשים.
+ */
 export function formatTime(isoDate: string, withSeconds = false): string {
   return (withSeconds ? timeWithSecondsFormat : timeFormat).format(new Date(isoDate));
 }
 
-/** How long ago something happened, in words: "עכשיו", "לפני 5 דק׳", "לפני שעתיים", "1.12". */
+/**
+ * How long ago something happened, in words: "עכשיו", "לפני 5 דק׳", "לפני שעתיים", "1.12".
+ * עברית: לפני כמה זמן משהו קרה, במילים.
+ */
 export function formatTimeAgo(isoDate: string, now: number): string {
   const elapsed = now - new Date(isoDate).getTime();
 

@@ -5,11 +5,17 @@
  *
  * Automatic source detection is off: each app lists the folders Tailwind should scan in its
  * styles.css. Scanning the whole workspace made the dev server rebuild on unrelated file changes.
+ *
+ * עברית: ה-design tokens של שתי האפליקציות.
+ * הערכים הגולמיים נמצאים במשתני --fs-* (בהיר, ואחריו כהה); בלוק ה-@theme שלמטה חושף
+ * אותם ל-Tailwind, כך שהתבניות משתמשות ב-utilities רגילים כמו bg-surface או text-ink-2.
+ * זיהוי המקורות האוטומטי כבוי: כל אפליקציה מפרטת ב-styles.css שלה אילו תיקיות Tailwind יסרוק.
+ * סריקה של כל ה-workspace גרמה לשרת הפיתוח לבנות מחדש על שינויים לא קשורים.
  */
 @import 'tailwindcss' source(none);
 
 :root {
-  /* surfaces */
+  /* surfaces · משטחים */
   --fs-bg: #e5ebf2;
   --fs-canvas: #f3f6fa;
   --fs-surface: #ffffff;
@@ -17,12 +23,12 @@
   --fs-line: #d8e0ea;
   --fs-line-strong: #bdc9d6;
 
-  /* text */
+  /* text · טקסט */
   --fs-ink: #0c1724;
   --fs-ink-2: #405064;
   --fs-ink-3: #6f7f93;
 
-  /* brand and status colours, each with a soft background partner */
+  /* brand and status colours, each with a soft background partner · צבעי מותג וסטטוס, לכל אחד בן-זוג רך לרקע */
   --fs-accent: #1663d6;
   --fs-accent-ink: #ffffff;
   --fs-accent-soft: #e0ecfd;
@@ -43,7 +49,7 @@
   --fs-off: #a3aeba;
   --fs-on-solid: #ffffff;
 
-  /* dark top bar */
+  /* dark top bar · הסרגל העליון הכהה */
   --fs-bar: #0c1a2c;
   --fs-bar-2: #132740;
   --fs-bar-ink: #eaf1fa;
@@ -52,7 +58,7 @@
   --fs-bar-ok: #4fd08a;
   --fs-bar-crit: #ff7a66;
 
-  /* avatar colours: background and text, picked by user id */
+  /* avatar colours: background and text, picked by user id · צבעי אווטאר: רקע וטקסט, נבחרים לפי מזהה המשתמש */
   --fs-hue-1-bg: #fde6d3;
   --fs-hue-1-fg: #b14f08;
   --fs-hue-2-bg: #d2f1ec;
@@ -70,7 +76,7 @@
   --fs-hue-8-bg: #d3eff6;
   --fs-hue-8-fg: #0c708c;
 
-  /* effects */
+  /* effects · אפקטים */
   --fs-shadow: rgba(12, 30, 55, 0.24);
   --fs-elevation: rgba(12, 30, 55, 0.06);
   --fs-veil: rgba(10, 24, 42, 0.42);
@@ -247,7 +253,10 @@
   }
 }
 
-/* A white card with a hairline border: the basic container of both apps. */
+/*
+ * A white card with a hairline border: the basic container of both apps.
+ * עברית: כרטיס לבן עם מסגרת דקה: המכל הבסיסי של שתי האפליקציות.
+ */
 @utility panel {
   background: var(--fs-surface);
   border: 1px solid var(--fs-line);
@@ -255,14 +264,20 @@
   box-shadow: var(--shadow-panel);
 }
 
-/* Small secondary text: timestamps, hints, counters. */
+/*
+ * Small secondary text: timestamps, hints, counters.
+ * עברית: טקסט משני קטן: שעות, רמזים, מונים.
+ */
 @utility caption {
   font-size: 11.5px;
   line-height: 1.4;
   color: var(--fs-ink-3);
 }
 
-/* Identifiers, times and measurements: monospaced and always left-to-right inside Hebrew text. */
+/*
+ * Identifiers, times and measurements: monospaced and always left-to-right inside Hebrew text.
+ * עברית: מזהים, שעות ומדידות: גופן ברוחב קבוע, ותמיד משמאל לימין בתוך טקסט עברי.
+ */
 @utility data-text {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -270,7 +285,10 @@
   unicode-bidi: isolate;
 }
 
-/* Text inputs. */
+/*
+ * Text inputs.
+ * עברית: שדות טקסט.
+ */
 @utility field {
   width: 100%;
   height: 40px;

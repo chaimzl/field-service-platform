@@ -4,10 +4,17 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
  * Helpers shared by the end-to-end tests of both apps.
  * The tests run against the mock server (apps/mock-api), which keeps its state in memory,
  * so every test creates the event it needs instead of relying on the seed data.
+ *
+ * עברית: עזרים משותפים לבדיקות הקצה-לקצה של שתי האפליקציות.
+ * הבדיקות רצות מול שרת הדמה (apps/mock-api), ששומר את המצב שלו בזיכרון,
+ * ולכן כל בדיקה יוצרת את האירוע שהיא צריכה במקום להסתמך על נתוני ה-seed.
  */
 const MOCK_SERVER = 'http://localhost:3000';
 
-/** The password of every seeded user in the mock server (see apps/mock-api/src/seed.ts). */
+/**
+ * The password of every seeded user in the mock server (see apps/mock-api/src/seed.ts).
+ * עברית: הסיסמה של כל משתמש seed בשרת הדמה (ראו apps/mock-api/src/seed.ts).
+ */
 const MOCK_PASSWORD = process.env['E2E_PASSWORD'] ?? '1234';
 
 export async function signIn(page: Page, username: string): Promise<void> {
@@ -18,7 +25,10 @@ export async function signIn(page: Page, username: string): Promise<void> {
   await expect(page).not.toHaveURL(/login/);
 }
 
-/** Calls the mock server's REST API as a given user, for setting up and checking state behind the UI. */
+/**
+ * Calls the mock server's REST API as a given user, for setting up and checking state behind the UI.
+ * עברית: קורא ל-REST API של שרת הדמה בתור משתמש מסוים, כדי להכין ולבדוק מצב מאחורי הממשק.
+ */
 export class ApiClient {
   private constructor(
     private readonly request: APIRequestContext,
@@ -31,7 +41,10 @@ export class ApiClient {
     return new ApiClient(request, accessToken);
   }
 
-  /** Creates an event the way a source would, and returns its id. */
+  /**
+   * Creates an event the way a source would, and returns its id.
+   * עברית: יוצר אירוע כפי שמקור (source) היה יוצר, ומחזיר את המזהה שלו.
+   */
   async createIncomingEvent(): Promise<string> {
     const response = await this.request.post(`${MOCK_SERVER}/mock/events`, { data: {} });
     return (await response.json()).id;

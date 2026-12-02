@@ -11,7 +11,10 @@ const STATUS_CLASSES: Record<EventStatus, string> = {
   cancelled: 'bg-low-soft text-ink-3 line-through',
 };
 
-/** The coloured status label of an event. */
+/**
+ * The coloured status label of an event.
+ * עברית: תווית הסטטוס הצבעונית של אירוע.
+ */
 @Component({
   selector: 'fs-status-pill',
   template: `

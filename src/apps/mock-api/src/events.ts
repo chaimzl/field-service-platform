@@ -13,7 +13,10 @@ import { dispatchers, isActive, nextId, state, toEventFor, type MockUser, type S
 
 type Actor = 'dispatcher' | 'assignee' | 'dispatcherOrAssignee';
 
-/** The state machine: from -> to -> who may make the move. Anything missing is not allowed. */
+/**
+ * The state machine: from -> to -> who may make the move. Anything missing is not allowed.
+ * עברית: מכונת המצבים (state machine): ממצב -> למצב -> מי רשאי לבצע את המעבר. מה שלא מופיע כאן אסור.
+ */
 const TRANSITIONS: Partial<Record<EventStatus, Partial<Record<EventStatus, Actor>>>> = {
   new: { cancelled: 'dispatcher' },
   assigned: { inProgress: 'assignee', cancelled: 'dispatcher' },
@@ -36,7 +39,10 @@ export function findEvent(eventId: string): StoredEvent {
   return event;
 }
 
-/** A technician may only read events assigned to them, or unassigned events they could ask for. */
+/**
+ * A technician may only read events assigned to them, or unassigned events they could ask for.
+ * עברית: טכנאי רשאי לקרוא רק אירועים שהוקצו לו, או אירועים פנויים (unassigned) שהוא יכול לבקש.
+ */
 export function assertCanView(user: MockUser, event: StoredEvent): void {
   const allowed = user.role === 'dispatcher' || event.assignee?.id === user.id || event.status === 'new';
   if (!allowed) throw notFound('Event');
@@ -196,7 +202,10 @@ export function markMessagesRead(user: MockUser, eventId: string): void {
   }
 }
 
-/** Sends the event to everyone who may see it, each with their own view of it. */
+/**
+ * Sends the event to everyone who may see it, each with their own view of it.
+ * עברית: שולח את האירוע לכל מי שרשאי לראות אותו, לכל אחד בתצוגה שמותרת לו.
+ */
 export function publish(event: StoredEvent, alsoTo: string[] = [], method: 'EventUpdated' | 'EventCreated' = 'EventUpdated'): void {
   const recipientIds = new Set([...audience(event), ...alsoTo]);
   for (const user of state.users) {

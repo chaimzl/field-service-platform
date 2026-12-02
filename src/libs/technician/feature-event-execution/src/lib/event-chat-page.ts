@@ -6,7 +6,10 @@ import { AuthStore } from '@field-service/shared/util-auth';
 import { isActive } from '@field-service/shared/util-events';
 import { TechnicianEventsStore } from '@field-service/technician/data-access-offline';
 
-/** The conversation of one event as a full screen. Used on phones, where the keyboard needs the room. */
+/**
+ * The conversation of one event as a full screen. Used on phones, where the keyboard needs the room.
+ * עברית: השיחה של אירוע אחד כמסך מלא. משמש בטלפונים, שבהם המקלדת צריכה את המקום.
+ */
 @Component({
   selector: 'fs-event-chat-page',
   imports: [RouterLink, EventChat, Icon],

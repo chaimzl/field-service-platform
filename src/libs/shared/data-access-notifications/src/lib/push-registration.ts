@@ -9,12 +9,19 @@ import { firstValueFrom } from 'rxjs';
  * - `blocked`: the user refused notifications in the browser settings
  * - `off`: possible, but not turned on yet
  * - `on`: this device is registered on the server
+ *
+ * עברית: האם הדפדפן הזה יציג התראות כשהאפליקציה סגורה:
+ * unsupported - אין service worker (דפדפן ישן, או build של פיתוח); blocked - המשתמש חסם התראות בהגדרות הדפדפן;
+ * off - אפשרי, אבל עוד לא הופעל; on - המכשיר הזה רשום בשרת.
  */
 export type PushStatus = 'unsupported' | 'blocked' | 'off' | 'on';
 
 /**
  * Registers this browser for Web Push, the notification channel that works when the app is closed.
  * Used by both apps: the dispatcher must hear about a new event, the technician about a new assignment.
+ *
+ * עברית: רושם את הדפדפן הזה ל-Web Push, ערוץ ההתראות שעובד כשהאפליקציה סגורה.
+ * משמש את שתי האפליקציות: הסדרן חייב לדעת על אירוע חדש, והטכנאי על הקצאה חדשה.
  */
 @Injectable({ providedIn: 'root' })
 export class PushRegistration {
@@ -27,12 +34,16 @@ export class PushRegistration {
     if (!this.swPush.isEnabled) return;
 
     // The browser remembers the subscription between visits.
+    // עברית: הדפדפן זוכר את המנוי (subscription) בין ביקורים.
     this.swPush.subscription.subscribe((subscription) => {
       this.status.set(subscription ? 'on' : this.blockedOrOff());
     });
   }
 
-  /** Asks the browser for permission, subscribes, and stores the subscription on the server. */
+  /**
+   * Asks the browser for permission, subscribes, and stores the subscription on the server.
+   * עברית: מבקש הרשאה מהדפדפן, נרשם, ושומר את המנוי בשרת.
+   */
   async enable(): Promise<void> {
     try {
       const { publicKey } = await firstValueFrom(this.api.getPushPublicKey());
@@ -48,11 +59,15 @@ export class PushRegistration {
       );
     } catch {
       // The user dismissed or refused the browser's permission prompt.
+      // עברית: המשתמש סגר או דחה את בקשת ההרשאה של הדפדפן.
       this.status.set(this.blockedOrOff());
     }
   }
 
-  /** Removes the subscription from the server and from the browser, for example on sign-out. */
+  /**
+   * Removes the subscription from the server and from the browser, for example on sign-out.
+   * עברית: מסיר את המנוי מהשרת ומהדפדפן, למשל ביציאה מהמערכת.
+   */
   async disable(): Promise<void> {
     if (this.status() !== 'on') return;
 
@@ -66,7 +81,10 @@ export class PushRegistration {
   }
 }
 
-/** A short name for this device, shown to the dispatcher on the technicians dashboard. */
+/**
+ * A short name for this device, shown to the dispatcher on the technicians dashboard.
+ * עברית: שם קצר למכשיר הזה, שמוצג לסדרן בלוח הטכנאים.
+ */
 function deviceName(): string {
   const agent = navigator.userAgent;
   if (/android/i.test(agent)) return 'אנדרואיד';

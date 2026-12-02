@@ -13,6 +13,12 @@ import nx from '@nx/eslint-plugin';
  *   app -> feature -> ui / data-access -> util -> model
  *   A library may only depend on layers below it.
  *   e2e projects stand outside the app and use utilities only.
+ *
+ * עברית: כללי הארכיטקטורה, נאכפים על ידי lint.
+ * scope - מי הבעלים של הקוד: shared (משותף לשתי האפליקציות), dispatcher (סדרן בלבד),
+ * technician (טכנאי בלבד), tools (כלי פיתוח, שרת הדמה).
+ * type - סוג הקוד, מהשכבה העליונה למטה: app -> feature -> ui / data-access -> util -> model.
+ * ספרייה רשאית להיות תלויה רק בשכבות שמתחתיה. פרויקטי e2e עומדים מחוץ לאפליקציה ומשתמשים ב-util בלבד.
  */
 export default [
   ...nx.configs['flat/base'],
@@ -53,11 +59,13 @@ export default [
             { sourceTag: 'type:util', onlyDependOnLibsWithTags: ['type:util', 'type:model'] },
             { sourceTag: 'type:model', onlyDependOnLibsWithTags: ['type:model'] },
             // End-to-end tests drive the app from outside; they share only test helpers and API types.
+            // עברית: בדיקות קצה-לקצה מפעילות את האפליקציה מבחוץ; הן חולקות רק עזרי בדיקה וטיפוסי API.
             { sourceTag: 'type:e2e', onlyDependOnLibsWithTags: ['type:util', 'type:model'] },
           ],
         },
       ],
       // A leading underscore marks a parameter or variable that is unused on purpose.
+      // עברית: קו תחתון בתחילת השם מסמן פרמטר או משתנה שאינו בשימוש בכוונה.
       '@typescript-eslint/no-unused-vars': [
         'warn',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },

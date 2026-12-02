@@ -17,7 +17,10 @@
       </fs-alert>
     }
 
-    <!-- The dispatcher may assign to anyone; this box says how and when the technician will find out. -->
+    <!--
+      The dispatcher may assign to anyone; this box says how and when the technician will find out.
+      עברית: הסדרן רשאי להקצות לכל טכנאי; התיבה הזו מסבירה איך ומתי הטכנאי יידע על כך.
+    -->
     @if (technician.online) {
       <fs-alert tone="info" icon="check">{{ technician.name }} מחובר עכשיו. האירוע יופיע אצלו במסך מיד.</fs-alert>
     } @else if (technician.pushRegistered) {

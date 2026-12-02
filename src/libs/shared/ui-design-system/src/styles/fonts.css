@@ -1,4 +1,7 @@
-/* Self-hosted fonts (bundled with the app, so they also work offline). */
+/*
+ * Self-hosted fonts (bundled with the app, so they also work offline).
+ * עברית: גופנים שמתארחים אצלנו (נארזים עם האפליקציה, ולכן עובדים גם בלי רשת).
+ */
 @import '@fontsource/ibm-plex-sans-hebrew/400.css';
 @import '@fontsource/ibm-plex-sans-hebrew/500.css';
 @import '@fontsource/ibm-plex-sans-hebrew/600.css';

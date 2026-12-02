@@ -4,7 +4,10 @@ import { Icon, TimeAgo } from '@field-service/shared/ui-design-system';
 import { NotificationsStore } from '@field-service/shared/data-access-notifications';
 import { NOTIFICATION_KINDS } from './notification-kinds';
 
-/** The list of the user's notifications. Emits the one that was clicked. */
+/**
+ * The list of the user's notifications. Emits the one that was clicked.
+ * עברית: רשימת ההתראות של המשתמש. פולטת את ההתראה שנלחצה.
+ */
 @Component({
   selector: 'fs-notification-list',
   imports: [Icon, TimeAgo],

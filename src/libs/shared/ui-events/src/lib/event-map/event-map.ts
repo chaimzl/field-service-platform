@@ -17,7 +17,10 @@ import * as L from 'leaflet';
 const ZOOM = 16;
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
-/** The red pin, drawn in CSS so it follows the theme colours. */
+/**
+ * The red pin, drawn in CSS so it follows the theme colours.
+ * עברית: הסיכה האדומה, מצוירת כך שהיא עוקבת אחרי צבעי ערכת העיצוב.
+ */
 const PIN_ICON = L.divIcon({
   className: '',
   iconSize: [34, 42],
@@ -34,6 +37,10 @@ const PIN_ICON = L.divIcon({
  * A street map (OpenStreetMap) centred on the event's location, with a pin and the address.
  * The map can be dragged; "מרכוז" brings the pin back to the centre.
  * Give the component a height, for example `<fs-event-map class="h-[390px]" ...>`.
+ *
+ * עברית: מפת רחובות (OpenStreetMap) ממורכזת על מיקום האירוע, עם סיכה וכתובת.
+ * אפשר לגרור את המפה; כפתור המרכוז מחזיר את הסיכה למרכז.
+ * יש לתת לקומפוננטה גובה באמצעות מחלקה.
  */
 @Component({
   selector: 'fs-event-map',
@@ -51,7 +58,10 @@ export class EventMap implements OnDestroy {
   private readonly map = signal<L.Map | null>(null);
   private readonly marker = L.marker([0, 0], { icon: PIN_ICON, interactive: false });
 
-  /** True after the user dragged the map away from the pin. */
+  /**
+   * True after the user dragged the map away from the pin.
+   * עברית: true אחרי שהמשתמש גרר את המפה הרחק מהסיכה.
+   */
   protected readonly moved = signal(false);
 
   protected readonly hasCoordinates = computed(() => this.coordinates() !== null);
@@ -69,6 +79,7 @@ export class EventMap implements OnDestroy {
     afterNextRender(() => this.map.set(this.createMap()));
 
     // Follow the location: when another event is shown, move the pin and the view.
+    // עברית: עוקבים אחרי המיקום: כשמוצג אירוע אחר, מזיזים את הסיכה ואת התצוגה.
     effect(() => {
       const map = this.map();
       const point = this.coordinates();

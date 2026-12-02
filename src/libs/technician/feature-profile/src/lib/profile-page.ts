@@ -4,7 +4,10 @@ import { Avatar, Button, Icon, PushCard } from '@field-service/shared/ui-design-
 import { AuthStore } from '@field-service/shared/util-auth';
 import { Connectivity, TechnicianEventsStore, TechnicianSession } from '@field-service/technician/data-access-offline';
 
-/** The technician's own page: who is signed in, notification settings and the connection state. */
+/**
+ * The technician's own page: who is signed in, notification settings and the connection state.
+ * עברית: העמוד האישי של הטכנאי: מי מחובר, הגדרות התראות ומצב החיבור.
+ */
 @Component({
   selector: 'fs-profile-page',
   imports: [Avatar, Button, Icon, PushCard],

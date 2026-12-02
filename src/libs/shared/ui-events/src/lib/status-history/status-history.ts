@@ -6,6 +6,9 @@ import { STATUS_LABELS } from '@field-service/shared/util-events';
 /**
  * Joins a one-letter Hebrew prefix ("מ", "ל") to a name. Hebrew names take it directly ("ממוקד 106");
  * a name that starts with a Latin letter or a digit needs a hyphen ("מ-SCADA").
+ *
+ * עברית: מצרף תחילית עברית של אות אחת לשם. שם עברי מקבל אותה ישירות;
+ * שם שמתחיל באות לטינית או בספרה צריך מקף אחרי התחילית.
  */
 function withPrefix(prefix: string, name: string): string {
   const startsWithHebrew = /^[א-ת]/.test(name);
@@ -30,7 +33,10 @@ export function describeStatusChange(change: StatusChange, sourceName: string): 
   return parts.join(' · ');
 }
 
-/** The status history of an event as a timeline, newest first. */
+/**
+ * The status history of an event as a timeline, newest first.
+ * עברית: היסטוריית הסטטוסים של אירוע כציר זמן, מהחדש לישן.
+ */
 @Component({
   selector: 'fs-status-history',
   imports: [TimePipe],

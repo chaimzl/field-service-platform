@@ -6,6 +6,9 @@ const STORAGE_KEY = 'field-service.session';
 /**
  * Holds the signed-in session (token + user) and keeps it in localStorage,
  * so a page reload or reopening the PWA does not ask for a password again.
+ *
+ * עברית: מחזיק את הסשן (session) של המשתמש המחובר (token ומשתמש) ושומר אותו ב-localStorage,
+ * כדי שרענון העמוד או פתיחה מחדש של ה-PWA לא יבקשו סיסמה שוב.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthStore {

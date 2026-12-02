@@ -21,6 +21,10 @@ import { ExecutionActions } from './execution-actions';
  * The technician's screen for one event: what happened and where, the status buttons,
  * the conversation with the dispatcher and the status history. Everything is read from
  * the local copy, so the screen also opens without reception.
+ *
+ * עברית: מסך האירוע (event screen) של הטכנאי: מה קרה ואיפה, כפתורי הסטטוס,
+ * השיחה עם הסדרן והיסטוריית הסטטוסים. הכול נקרא מהעותק המקומי,
+ * ולכן המסך נפתח גם בלי קליטה.
  */
 @Component({
   selector: 'fs-event-execution-page',
@@ -69,6 +73,7 @@ export class EventExecutionPage implements OnDestroy {
     });
 
     // Opening a newly assigned event is what tells the dispatcher that the technician saw it.
+    // עברית: פתיחה של אירוע שהוקצה זה עתה היא מה שמודיע לסדרן שהטכנאי ראה אותו.
     effect(() => {
       const event = this.openEvent();
       if (event && !event.acknowledged) untracked(() => void this.store.acknowledge(event));

@@ -8,6 +8,9 @@ import { dispatchers, nextId, state, type StoredEvent } from './state';
 /**
  * Stands in for the Agent pipeline (source -> Agent -> server): creates a new event the way
  * the server would after receiving one, then notifies the dispatchers in real time.
+ *
+ * עברית: מחליף את שרשרת ה-Agent (מקור -> Agent -> שרת): יוצר אירוע חדש כפי שהשרת
+ * היה יוצר אחרי שקיבל אחד, ואז מודיע לסדרנים בזמן אמת.
  */
 export function createIncomingEvent(template: EventTemplate = randomTemplate()): StoredEvent {
   const source = SOURCES[template.source];
@@ -59,7 +62,10 @@ export function createIncomingEvent(template: EventTemplate = randomTemplate()):
 
 const randomTemplate = () => EVENT_TEMPLATES[Math.floor(Math.random() * EVENT_TEMPLATES.length)];
 
-/** Creates an event every `intervalMs`, so the dispatcher screen shows live traffic. */
+/**
+ * Creates an event every `intervalMs`, so the dispatcher screen shows live traffic.
+ * עברית: יוצר אירוע כל intervalMs, כדי שמסך הסדרן יציג תנועה חיה.
+ */
 export function startSimulator(intervalMs: number): void {
   setInterval(() => createIncomingEvent(), intervalMs);
 }
@@ -67,6 +73,9 @@ export function startSimulator(intervalMs: number): void {
 /**
  * Endpoints that exist only in the mock, for demos and end-to-end tests.
  * POST /mock/events creates an incoming event on demand.
+ *
+ * עברית: נקודות קצה שקיימות רק בשרת הדמה, להדגמות ולבדיקות קצה-לקצה.
+ * POST /mock/events יוצר אירוע נכנס לפי דרישה.
  */
 export const mockControls = Router();
 

@@ -9,6 +9,10 @@ import { describeCommand, TechnicianEventsStore } from '@field-service/technicia
  * The technician's home screen: the events assigned to them, read from the local copy.
  * Above the list it reports what needs attention - notifications that are off, changes waiting
  * to be sent, and changes the server refused. The open event is a child route.
+ *
+ * עברית: מסך הבית של הטכנאי: האירועים שהוקצו לו, נקראים מהעותק המקומי.
+ * מעל הרשימה מוצג מה שדורש תשומת לב - התראות כבויות, שינויים שממתינים
+ * לשליחה, ושינויים שהשרת דחה. האירוע הפתוח הוא נתיב-בן.
  */
 @Component({
   selector: 'fs-my-events-page',
@@ -23,7 +27,10 @@ export class MyEventsPage {
 
   protected readonly eventIsOpen = computed(() => this.store.openEventId() !== null);
 
-  /** Without push the technician would miss an assignment while the app is closed. */
+  /**
+   * Without push the technician would miss an assignment while the app is closed.
+   * עברית: בלי Push הטכנאי היה מפספס הקצאה כשהאפליקציה סגורה.
+   */
   protected readonly pushIsOff = computed(() => ['off', 'blocked'].includes(this.push.status()));
 
   protected readonly pendingChanges = computed(() =>

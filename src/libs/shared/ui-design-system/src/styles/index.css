@@ -1,4 +1,7 @@
-/* Everything an app needs in its global stylesheet. Import this file once, from the app's styles.css. */
+/*
+ * Everything an app needs in its global stylesheet. Import this file once, from the app's styles.css.
+ * עברית: כל מה שאפליקציה צריכה בגיליון הסגנונות הגלובלי שלה. מייבאים את הקובץ הזה פעם אחת, מתוך styles.css של האפליקציה.
+ */
 @import './fonts.css';
 @import '@angular/cdk/overlay-prebuilt.css';
 @import 'leaflet/dist/leaflet.css';

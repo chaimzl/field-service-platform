@@ -7,6 +7,9 @@ import { StatusPill } from '../status-pill/status-pill';
 /**
  * An event as a card in the technician's lists. Extra content (a button, a note) is projected below the address.
  * `isNew` adds the "new for you" banner; `pendingSync` replaces the status with "waiting to be sent".
+ *
+ * עברית: אירוע ככרטיס ברשימות של הטכנאי. תוכן נוסף (כפתור, הערה) מוקרן מתחת לכתובת.
+ * isNew מוסיף את פס 'חדש לך'; pendingSync מחליף את הסטטוס ב'ממתין לשליחה'.
  */
 @Component({
   selector: 'fs-event-card',

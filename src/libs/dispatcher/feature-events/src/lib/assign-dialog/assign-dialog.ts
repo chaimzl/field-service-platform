@@ -9,11 +9,17 @@ import { TechnicianPicker } from './technician-picker';
 
 export interface AssignDialogData {
   event: FieldEvent;
-  /** `assign` gives a new event to a technician; `transfer` moves an assigned event to another one. */
+  /**
+   * `assign` gives a new event to a technician; `transfer` moves an assigned event to another one.
+   * עברית: assign נותן אירוע חדש לטכנאי; transfer מעביר אירוע מוקצה לטכנאי אחר.
+   */
   mode: 'assign' | 'transfer';
 }
 
-/** Choose the technician who gets an event. Closes with `true` after the server accepted the change. */
+/**
+ * Choose the technician who gets an event. Closes with `true` after the server accepted the change.
+ * עברית: בחירת הטכנאי שיקבל את האירוע. נסגר עם true אחרי שהשרת קיבל את השינוי.
+ */
 @Component({
   selector: 'fs-assign-dialog',
   imports: [Alert, Button, DialogFrame, TechnicianPicker],
@@ -32,7 +38,10 @@ export class AssignDialog {
   protected readonly error = signal<string | null>(null);
   protected readonly saving = signal(false);
 
-  /** A transfer cannot target the technician who already has the event. */
+  /**
+   * A transfer cannot target the technician who already has the event.
+   * עברית: אי אפשר להעביר אירוע לטכנאי שכבר מחזיק בו.
+   */
   protected readonly candidates = computed(() =>
     this.store.technicians().filter((t) => t.id !== this.data.event.assignee?.id),
   );

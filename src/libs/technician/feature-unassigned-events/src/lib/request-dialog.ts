@@ -5,7 +5,10 @@ import { errorMessage } from '@field-service/shared/data-access-api';
 import { Alert, Button, DialogFrame } from '@field-service/shared/ui-design-system';
 import { UnassignedEventsStore } from './unassigned-events.store';
 
-/** Lets the technician ask for an unassigned event, with an optional note for the dispatcher. */
+/**
+ * Lets the technician ask for an unassigned event, with an optional note for the dispatcher.
+ * עברית: מאפשר לטכנאי לבקש אירוע פנוי (unassigned), עם הערה אופציונלית לסדרן.
+ */
 @Component({
   selector: 'fs-request-dialog',
   imports: [Alert, Button, DialogFrame],

@@ -36,6 +36,7 @@ describe('SyncEngine', () => {
     online.set(true);
 
     // By default the server accepts everything and holds one event, already in progress.
+    // עברית: כברירת מחדל השרת מקבל הכול ומחזיק אירוע אחד, שכבר בטיפול.
     eventsApi.transitionEvent.mockReturnValue(of({}));
     eventsApi.acknowledgeEvent.mockReturnValue(of(undefined));
     messagesApi.sendMessage.mockReturnValue(of({}));
@@ -56,6 +57,7 @@ describe('SyncEngine', () => {
     engine = TestBed.inject(SyncEngine);
 
     // The engine syncs once on start-up. Let that finish, so each test observes only its own sync.
+    // עברית: המנוע מסנכרן פעם אחת בעלייה. נותנים לזה להסתיים, כדי שכל בדיקה תראה רק את הסנכרון שלה.
     await engine.sync();
     await db.events.clear();
     vi.clearAllMocks();

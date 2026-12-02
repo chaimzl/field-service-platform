@@ -6,6 +6,11 @@ import { defineConfig } from 'orval';
  *
  * - models   -> libs/shared/api-models        (plain types, usable from any library)
  * - services -> libs/shared/data-access-api   (Angular HttpClient services)
+ *
+ * עברית: מייצר את לקוח ה-REST המטופס מתוך חוזה ה-API.
+ * מריצים npm run api:generate אחרי כל שינוי ב-contract/openapi.yaml.
+ * המודלים נכתבים ל-libs/shared/api-models (טיפוסים בלבד, זמינים לכל ספרייה),
+ * והשירותים ל-libs/shared/data-access-api (שירותי HttpClient של Angular).
  */
 export default defineConfig({
   fieldService: {

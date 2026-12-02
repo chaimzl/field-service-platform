@@ -1,7 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import type { Problem, ProblemCode } from '@field-service/shared/api-models';
 
-/** Text shown to the user for each rejection reason the server can return. */
+/**
+ * Text shown to the user for each rejection reason the server can return.
+ * עברית: הטקסט שמוצג למשתמש עבור כל סיבת דחייה שהשרת יכול להחזיר.
+ */
 const MESSAGES: Record<ProblemCode, string> = {
   invalid_credentials: 'שם המשתמש או הסיסמה שגויים',
   forbidden: 'אין לך הרשאה לבצע את הפעולה הזו',
@@ -18,13 +21,19 @@ const MESSAGES: Record<ProblemCode, string> = {
 const OFFLINE_MESSAGE = 'אין חיבור לשרת. נסו שוב בעוד רגע';
 const UNKNOWN_MESSAGE = 'הפעולה נכשלה. נסו שוב';
 
-/** The server's problem details from a failed HTTP call, or null when the call never reached the server. */
+/**
+ * The server's problem details from a failed HTTP call, or null when the call never reached the server.
+ * עברית: פרטי הבעיה (problem) מהשרת עבור קריאת HTTP שנכשלה, או null כשהקריאה כלל לא הגיעה לשרת.
+ */
 export function problemOf(error: unknown): Problem | null {
   const body = error instanceof HttpErrorResponse ? error.error : null;
   return body && typeof body === 'object' && 'code' in body ? (body as Problem) : null;
 }
 
-/** A message that can be shown to the user for any failed HTTP call. */
+/**
+ * A message that can be shown to the user for any failed HTTP call.
+ * עברית: הודעה שאפשר להציג למשתמש עבור כל קריאת HTTP שנכשלה.
+ */
 export function errorMessage(error: unknown): string {
   const problem = problemOf(error);
   if (problem) return MESSAGES[problem.code] ?? UNKNOWN_MESSAGE;

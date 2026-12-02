@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { EventField } from '@field-service/shared/api-models';
 
-/** The values that arrived with an event (readings, tags) as a list of label and value. Abnormal values are red. */
+/**
+ * The values that arrived with an event (readings, tags) as a list of label and value. Abnormal values are red.
+ * עברית: הערכים שהגיעו עם האירוע (קריאות חיישן, תגים) כרשימה של תווית וערך. ערכים חריגים מוצגים באדום.
+ */
 @Component({
   selector: 'fs-event-field-list',
   template: `

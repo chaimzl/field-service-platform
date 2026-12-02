@@ -10,7 +10,10 @@ import { isActive, state, technicians, toEventDetailsFor, toEventFor, type MockU
 
 type Handler = (user: MockUser, req: Request, res: Response) => unknown;
 
-/** Runs a handler for the signed-in user and sends what it returns (204 when it returns nothing). */
+/**
+ * Runs a handler for the signed-in user and sends what it returns (204 when it returns nothing).
+ * עברית: מריץ handler עבור המשתמש המחובר ושולח את מה שהוא מחזיר (204 כשהוא לא מחזיר דבר).
+ */
 const route =
   (handler: Handler, status = 200): RequestHandler =>
   (req, res) => {
@@ -22,6 +25,9 @@ const route =
 /**
  * Commands that carry an Idempotency-Key run once; a repeat returns the first result.
  * This is what lets the technician app replay its offline queue safely.
+ *
+ * עברית: פקודות (commands) שנושאות Idempotency-Key רצות פעם אחת; חזרה עליהן מחזירה את התוצאה הראשונה.
+ * זה מה שמאפשר לאפליקציית הטכנאי לשדר מחדש בבטחה את התור שנצבר בלי קליטה.
  */
 const idempotent =
   (handler: Handler): Handler =>
@@ -46,7 +52,7 @@ api.use(requireUser);
 
 api.get('/auth/me', route((user) => ({ id: user.id, name: user.name, role: user.role })));
 
-// ── events ──────────────────────────────────────────────────────────────────
+// ── events · אירועים ──────────────────────────────────────────────────────────────────
 
 api.get(
   '/events',
@@ -82,12 +88,12 @@ api.post(
 api.put('/events/:eventId/priority', route((user, req) => toEventFor(user, setPriority(user, req.params['eventId'], req.body.priority))));
 api.post('/events/:eventId/acknowledge', route((user, req) => acknowledge(user, req.params['eventId'])));
 
-// ── messages ────────────────────────────────────────────────────────────────
+// ── messages · הודעות ────────────────────────────────────────────────────────────────
 
 api.post('/events/:eventId/messages', route(idempotent((user, req) => sendMessage(user, req.params['eventId'], req.body.text)), 201));
 api.post('/events/:eventId/messages/read', route((user, req) => markMessagesRead(user, req.params['eventId'])));
 
-// ── technicians ─────────────────────────────────────────────────────────────
+// ── technicians · טכנאים ─────────────────────────────────────────────────────────────
 
 api.get(
   '/technicians',
@@ -97,14 +103,14 @@ api.get(
   }),
 );
 
-// ── assignment requests ─────────────────────────────────────────────────────
+// ── assignment requests · בקשות הקצאה ─────────────────────────────────────────────────────
 
 api.get('/assignment-requests', route((user) => listRequestsFor(user)));
 api.post('/events/:eventId/assignment-requests', route((user, req) => createRequest(user, req.params['eventId'], req.body?.note), 201));
 api.delete('/assignment-requests/:requestId', route((user, req) => withdrawRequest(user, req.params['requestId'])));
 api.post('/assignment-requests/:requestId/decision', route((user, req) => decideRequest(user, req.params['requestId'], req.body.approve)));
 
-// ── notifications ───────────────────────────────────────────────────────────
+// ── notifications · התראות ───────────────────────────────────────────────────────────
 
 api.get(
   '/notifications',
@@ -121,7 +127,7 @@ api.post(
   }),
 );
 
-// ── push ────────────────────────────────────────────────────────────────────
+// ── push · מנויי Push ────────────────────────────────────────────────────────────────────
 
 api.get('/push/public-key', route(() => ({ publicKey: pushPublicKey })));
 

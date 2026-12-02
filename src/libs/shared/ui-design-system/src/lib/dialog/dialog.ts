@@ -4,7 +4,10 @@ import { ChangeDetectionStrategy, Component, inject, Injectable, input } from '@
 import { Observable } from 'rxjs';
 import { Icon } from '../icon/icon';
 
-/** Opens a modal dialog with the app's backdrop. The observable emits the dialog's result when it closes. */
+/**
+ * Opens a modal dialog with the app's backdrop. The observable emits the dialog's result when it closes.
+ * עברית: פותח חלון דו-שיח מודאלי עם הרקע של האפליקציה. ה-observable פולט את תוצאת החלון כשהוא נסגר.
+ */
 @Injectable({ providedIn: 'root' })
 export class DialogService {
   private readonly dialog = inject(Dialog);
@@ -25,6 +28,8 @@ export class DialogService {
  *     ...body...
  *     <ng-container dialogActions> ...buttons... </ng-container>
  *   </fs-dialog-frame>
+ *
+ * עברית: המסגרת של כל חלון דו-שיח: כותרת עם כפתור סגירה, גוף נגלל, ותחתית לכפתורים.
  */
 @Component({
   selector: 'fs-dialog-frame',

@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { EmptyState } from '@field-service/shared/ui-design-system';
 
-/** Shown next to the list on a wide screen until the technician opens an event. */
+/**
+ * Shown next to the list on a wide screen until the technician opens an event.
+ * עברית: מוצג לצד הרשימה במסך רחב, עד שהטכנאי פותח אירוע.
+ */
 @Component({
   selector: 'fs-no-event-selected',
   imports: [EmptyState],

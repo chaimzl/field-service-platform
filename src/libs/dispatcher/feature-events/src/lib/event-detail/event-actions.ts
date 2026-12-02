@@ -12,6 +12,10 @@ import { CloseEventDialog, type CloseEventDialogData } from '../close-event-dial
  * The dispatcher's actions on an active event: assign or transfer, mark priority, close, cancel.
  * Only actions the state machine allows are offered; "close" stays visible but disabled,
  * so the dispatcher sees that it exists and why it is not available yet.
+ *
+ * עברית: הפעולות של הסדרן על אירוע פעיל: הקצאה או העברה, סימון עדיפות, סגירה, ביטול.
+ * מוצעות רק פעולות שמכונת המצבים מתירה; כפתור הסגירה נשאר גלוי אך כבוי,
+ * כדי שהסדרן יראה שהוא קיים ולמה עדיין אינו זמין.
  */
 @Component({
   selector: 'fs-event-actions',

@@ -15,6 +15,8 @@ const TONE_CLASSES: Record<AlertTone, { box: string; icon: string }> = {
  * An inline message box with an icon. The content is projected, so it can hold text and buttons.
  *
  *   <fs-alert tone="danger" icon="alert">שם המשתמש או הסיסמה שגויים</fs-alert>
+ *
+ * עברית: תיבת הודעה בתוך העמוד, עם אייקון. התוכן מוקרן (projected), כך שהיא יכולה להכיל טקסט וכפתורים.
  */
 @Component({
   selector: 'fs-alert',

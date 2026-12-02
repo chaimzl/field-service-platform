@@ -4,6 +4,9 @@ import type { EventField } from '@field-service/shared/api-models';
 /**
  * The description of an event, cut to two lines with a "show more" toggle,
  * and optionally the values that arrived with the event on one line below it.
+ *
+ * עברית: תיאור האירוע, מקוצר לשתי שורות עם כפתור 'הצג עוד',
+ * ואופציונלית הערכים שהגיעו עם האירוע בשורה אחת מתחתיו.
  */
 @Component({
   selector: 'fs-event-description',
@@ -16,7 +19,10 @@ export class EventDescription {
   readonly fields = input<EventField[]>([]);
 
   protected readonly expanded = signal(false);
-  /** True when the text does not fit in two lines, so the toggle is worth showing. */
+  /**
+   * True when the text does not fit in two lines, so the toggle is worth showing.
+   * עברית: true כשהטקסט לא נכנס בשתי שורות, ולכן כדאי להציג את הכפתור.
+   */
   protected readonly overflows = signal(false);
 
   private readonly text = viewChild<ElementRef<HTMLElement>>('text');

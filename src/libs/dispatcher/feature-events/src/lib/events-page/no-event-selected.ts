@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { DispatchStore } from '@field-service/dispatcher/data-access-dispatch';
 import { EmptyState } from '@field-service/shared/ui-design-system';
 
-/** Shown next to the queue until the dispatcher opens an event. */
+/**
+ * Shown next to the queue until the dispatcher opens an event.
+ * עברית: מוצג לצד התור עד שהסדרן פותח אירוע.
+ */
 @Component({
   selector: 'fs-no-event-selected',
   imports: [EmptyState],

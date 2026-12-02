@@ -1,7 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { ProblemCode } from '@field-service/shared/api-models';
 
-/** A rejected request. Thrown anywhere in the mock and turned into an RFC 7807 response. */
+/**
+ * A rejected request. Thrown anywhere in the mock and turned into an RFC 7807 response.
+ * עברית: בקשה שנדחתה (problem). נזרקת מכל מקום בשרת הדמה והופכת לתשובת RFC 7807.
+ */
 export class ProblemError extends Error {
   constructor(
     readonly status: number,

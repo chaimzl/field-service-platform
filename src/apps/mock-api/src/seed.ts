@@ -11,7 +11,10 @@ import type {
 } from '@field-service/shared/api-models';
 import type { MockState, MockUser, StoredEvent } from './state';
 
-/** Every seeded user signs in with this password. It exists only in the mock. */
+/**
+ * Every seeded user signs in with this password. It exists only in the mock.
+ * עברית: כל משתמש ב-seed נכנס עם הסיסמה הזו. היא קיימת רק בשרת הדמה.
+ */
 export const MOCK_PASSWORD = '1234';
 
 const user = (id: string, username: string, name: string, role: UserRole, pushDeviceName: string | null = null): MockUser => ({
@@ -46,7 +49,10 @@ export const SOURCES = {
 
 export type SourceKey = keyof typeof SOURCES;
 
-/** An event as a source would report it. The simulator turns templates into new events. */
+/**
+ * An event as a source would report it. The simulator turns templates into new events.
+ * עברית: אירוע כפי שמקור (source) היה מדווח עליו. הסימולטור הופך תבניות לאירועים חדשים.
+ */
 export interface EventTemplate {
   source: SourceKey;
   title: string;
@@ -103,7 +109,10 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
   },
 ];
 
-/** Builds the starting state: the same events, requests and notifications the design shows. */
+/**
+ * Builds the starting state: the same events, requests and notifications the design shows.
+ * עברית: בונה את מצב הפתיחה: אותם אירועים, בקשות והתראות שמופיעים בעיצוב.
+ */
 export function createSeedState(): MockState {
   const now = Date.now();
   const minutesAgo = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
@@ -354,7 +363,10 @@ export function createSeedState(): MockState {
     ],
     pushSubscriptions: [],
     lastSeenAt: { dana: minutesAgo(46), igor: minutesAgo(15 * 60), michal: minutesAgo(16 * 60) },
-    /** Technicians shown as connected even without a real browser, so the dispatcher dashboard looks alive. */
+    /**
+     * Technicians shown as connected even without a real browser, so the dispatcher dashboard looks alive.
+     * עברית: טכנאים שמוצגים כמחוברים גם בלי דפדפן אמיתי, כדי שלוח הטכנאים של הסדרן ייראה חי.
+     */
     simulatedOnline: new Set(['yossi', 'avi', 'muhammad', 'ronit', 'samer']),
     handledIdempotencyKeys: new Map(),
     nextEventNumber: 1873,
