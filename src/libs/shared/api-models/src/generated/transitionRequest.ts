@@ -10,6 +10,6 @@ export interface TransitionRequest {
      * @maxLength 500
      */
   note?: string;
-  /** Omitted by the technician's offline replay, where the transition rule alone decides. */
+  /** Sent by a dispatcher. A technician omits it; the transition rule alone decides. */
   expectedVersion?: number;
 }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, OnDestroy, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Icon } from '@field-service/shared/ui-design-system';
+import { EmptyState, Icon } from '@field-service/shared/ui-design-system';
 import { EventChat } from '@field-service/shared/ui-events';
 import { AuthStore } from '@field-service/shared/util-auth';
 import { isActive } from '@field-service/shared/util-events';
@@ -12,7 +12,7 @@ import { TechnicianEventsStore } from '@field-service/technician/data-access-off
  */
 @Component({
   selector: 'fs-event-chat-page',
-  imports: [RouterLink, EventChat, Icon],
+  imports: [RouterLink, EmptyState, EventChat, Icon],
   template: `
     @if (openEvent(); as event) {
       <a class="flex shrink-0 items-center gap-1 border-b border-line px-4 py-2.5 text-[13px] font-medium text-accent" [routerLink]="['/events', event.id]">
@@ -27,6 +27,11 @@ import { TechnicianEventsStore } from '@field-service/technician/data-access-off
         [readOnlyReason]="readOnlyReason()"
         (send)="store.sendMessage(event, $event)"
       />
+    } @else {
+      <fs-empty-state icon="inbox" heading="האירוע לא ברשימה שלך" class="m-auto">
+        ייתכן שהוא הושלם, בוטל או הועבר לטכנאי אחר.
+        <a emptyStateAction class="text-[13px] font-medium text-accent" routerLink="/events">חזרה לאירועים שלי</a>
+      </fs-empty-state>
     }
   `,
   host: { class: 'flex h-full flex-col' },

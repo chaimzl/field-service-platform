@@ -21,7 +21,6 @@ import type {
 
 import type {
   LoginRequest,
-  LoginResponse,
   User
 } from '@field-service/shared/api-models';
 
@@ -79,16 +78,17 @@ type HttpClientObserveOptions = HttpClientOptions & {
 export class AuthService {
   private readonly http = inject(HttpClient);
 /**
+ * Sets the session cookie and the `XSRF-TOKEN` cookie. Returns the signed-in user.
  * @summary Sign in with user name and password
  */
- login<TData = LoginResponse>(loginRequest: LoginRequest, options?: HttpClientBodyOptions): Observable<TData>;
- login<TData = LoginResponse>(loginRequest: LoginRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- login<TData = LoginResponse>(loginRequest: LoginRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  login<TData = LoginResponse>(
+ login<TData = User>(loginRequest: LoginRequest, options?: HttpClientBodyOptions): Observable<TData>;
+ login<TData = User>(loginRequest: LoginRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ login<TData = User>(loginRequest: LoginRequest, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  login<TData = User>(
     loginRequest: LoginRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
-      `/api/auth/login`,
+      `api/auth/login`,
       loginRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -98,7 +98,7 @@ export class AuthService {
 
     if (options?.observe === 'response') {
       return this.http.post<TData>(
-      `/api/auth/login`,
+      `api/auth/login`,
       loginRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -107,8 +107,44 @@ export class AuthService {
     }
 
     return this.http.post<TData>(
-      `/api/auth/login`,
+      `api/auth/login`,
       loginRequest,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * @summary End the session and delete its cookies
+ */
+ logout<TData = void>( options?: HttpClientBodyOptions): Observable<TData>;
+ logout<TData = void>( options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ logout<TData = void>( options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  logout<TData = void>(
+     options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `api/auth/logout`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `api/auth/logout`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `api/auth/logout`,
+      undefined,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -124,7 +160,7 @@ export class AuthService {
      options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.get<TData>(
-      `/api/auth/me`,{
+      `api/auth/me`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -133,7 +169,7 @@ export class AuthService {
 
     if (options?.observe === 'response') {
       return this.http.get<TData>(
-      `/api/auth/me`,{
+      `api/auth/me`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -141,7 +177,7 @@ export class AuthService {
     }
 
     return this.http.get<TData>(
-      `/api/auth/me`,{
+      `api/auth/me`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -149,5 +185,6 @@ export class AuthService {
   }
 };
 
-export type LoginClientResult = NonNullable<LoginResponse>
+export type LoginClientResult = NonNullable<User>
+export type LogoutClientResult = NonNullable<void>
 export type GetCurrentUserClientResult = NonNullable<User>

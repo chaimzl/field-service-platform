@@ -1,0 +1,39 @@
+{
+  "name": "server",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "server/src",
+  "tags": ["scope:server", "type:app"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet build",
+        "cwd": "server"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet test",
+        "cwd": "server"
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet run --project src/FieldService.Backend",
+        "cwd": "server"
+      }
+    },
+    "serve-agent": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet run --project src/FieldService.Agent",
+        "cwd": "server"
+      }
+    }
+  }
+}

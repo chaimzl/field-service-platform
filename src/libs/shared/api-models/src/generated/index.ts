@@ -3,12 +3,14 @@
  */
 
 export * from './assignmentRequest';
+export * from './assignmentRequestRef';
 export * from './assignmentRequestStatus';
 export * from './assignRequest';
 export * from './createAssignmentRequest';
 export * from './decideAssignmentRequest';
 export * from './eventField';
 export * from './eventLocation';
+export * from './eventRef';
 export * from './eventStateFilter';
 export * from './eventStatus';
 export * from './fieldEvent';
@@ -18,11 +20,11 @@ export * from './fieldEventSource';
 export * from './idempotencyKeyParameter';
 export * from './listEventsParams';
 export * from './loginRequest';
-export * from './loginResponse';
 export * from './markNotificationsReadRequest';
 export * from './message';
 export * from './notificationChannel';
 export * from './notificationKind';
+export * from './notificationRef';
 export * from './problem';
 export * from './problemCode';
 export * from './problemResponse';

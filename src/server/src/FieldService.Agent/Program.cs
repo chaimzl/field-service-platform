@@ -1,0 +1,53 @@
+using FieldService.Agent.Ingress;
+using FieldService.Agent.Outbox;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+// The Agent: a separate process that stands between the external sources and the Backend.
+// It identifies the source, checks the report, stores it in its own database, and delivers it.
+// It does not assign technicians and knows nothing about the life of an event.
+// Because it stores before it answers, a source is never told "accepted" for a report that can be lost,
+// and the sources can go on reporting while the Backend is down.
+//
+// עברית: ה-Agent: תהליך נפרד שעומד בין המקורות החיצוניים ל-Backend.
+// הוא מזהה את המקור, בודק את הדיווח, שומר אותו במסד הנתונים שלו, ומוסר אותו.
+// הוא לא מקצה טכנאים ולא יודע דבר על מחזור החיים של אירוע.
+// מכיוון שהוא שומר לפני שהוא עונה, מקור לעולם לא שומע "התקבל" על דיווח שעלול ללכת לאיבוד,
+// והמקורות יכולים להמשיך לדווח כשה-Backend למטה.
+
+var builder = WebApplication.CreateBuilder(args);
+var services = builder.Services;
+var configuration = builder.Configuration;
+
+services.Configure<AgentOptions>(configuration.GetSection("Agent"));
+services.Configure<BackendOptions>(configuration.GetSection("Backend"));
+services.AddSingleton(TimeProvider.System);
+
+services.AddDbContext<AgentDbContext>(options =>
+    options.UseSqlServer(AgentDbContext.ConnectionString(configuration, builder.Environment.ContentRootPath)));
+
+services.AddHttpClient(OutboxForwarder.HttpClientName, (provider, client) =>
+{
+    client.BaseAddress = new Uri(provider.GetRequiredService<IOptions<BackendOptions>>().Value.Url);
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+services.AddHostedService<OutboxForwarder>();
+
+var app = builder.Build();
+
+if (configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<AgentDbContext>().Database.MigrateAsync();
+}
+
+app.MapIngress();
+
+// "Ready" means the Agent can store a report. It does not depend on the Backend:
+// accepting reports while the Backend is down is the reason the Agent exists.
+// עברית: "מוכן" פירושו שה-Agent יכול לשמור דיווח. זה לא תלוי ב-Backend:
+// קבלת דיווחים כשה-Backend למטה היא הסיבה שה-Agent קיים.
+app.MapGet("/health", async (AgentDbContext db) =>
+    await db.Database.CanConnectAsync() ? Results.Ok(new { status = "ok" }) : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
+
+app.Run();

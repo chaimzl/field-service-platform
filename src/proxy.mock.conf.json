@@ -1,0 +1,20 @@
+{
+  "/dispatcher/api": {
+    "target": "http://localhost:3000",
+    "secure": false
+  },
+  "/dispatcher/hubs": {
+    "target": "http://localhost:3000",
+    "secure": false,
+    "ws": true
+  },
+  "/technician/api": {
+    "target": "http://localhost:3000",
+    "secure": false
+  },
+  "/technician/hubs": {
+    "target": "http://localhost:3000",
+    "secure": false,
+    "ws": true
+  }
+}

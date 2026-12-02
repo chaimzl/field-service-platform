@@ -32,7 +32,7 @@ test('a new event reaches the dispatcher in real time and can be assigned to a t
 });
 
 test('a technician cannot enter the dispatcher console', async ({ page }) => {
-  await page.goto('/login');
+  await page.goto('login');
   await page.getByLabel('שם משתמש').fill('yossi.a');
   await page.getByLabel('סיסמה').fill(process.env['E2E_PASSWORD'] ?? '1234');
   await page.getByRole('button', { name: 'כניסה' }).click();

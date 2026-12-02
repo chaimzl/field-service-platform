@@ -1,31 +1,43 @@
-# Field Service Platform - client
+# Field Service Platform
 
 > New to the project, or an AI agent? Read [../docs/HANDOVER.md](../docs/HANDOVER.md) first.
 > It maps the whole system; this file only covers running it.
 
-Nx monorepo with the two web clients of the Field Event Management system:
+One Nx workspace with the whole Field Event Management system:
 
 - **dispatcher-web** - the dispatcher console (desktop first, always online, real time).
 - **technician-pwa** - the technician app (mobile first, installable, local-first).
-
-Both are standalone Angular apps. Everything they can share lives in `libs/shared`.
+- **server** - the .NET solution: the **Backend** (API, real-time hub, notifications) and the
+  **Agent** (receives reports from external sources and delivers them to the Backend).
+- **mock-api** - an in-memory stand-in for the Backend, for the end-to-end tests and for client work without .NET.
 
 ## Run it
 
-Requires Node 22.22+ (developed on Node 26).
+Requires Node 22.22+ (developed on Node 26), the .NET SDK 10 and SQL Server LocalDB
+(it comes with Visual Studio and with SQL Server Express).
 
 ```bash
 npm install
-npm run start:mock         # mock server on http://localhost:3000
-npm run start:dispatcher   # http://localhost:4200
-npm run start:technician   # http://localhost:4300
+npm run build          # builds the two client apps and the server
+npm run start:server   # Backend on http://localhost:5080
+npm run start:agent    # Agent   on http://localhost:5090
 ```
 
-The apps proxy `/api` and `/hubs` to the mock server (`proxy.conf.json`).
+Then open:
 
-### Test users (mock server only)
+- the dispatcher console: http://localhost:5080/dispatcher/
+- the technician app: http://localhost:5080/technician/
 
-Every user signs in with the password `1234`.
+The Backend serves both client apps from its own address, each under its prefix, and each app calls
+the API under the same prefix. One browser can be signed in to both at the same time.
+
+On its first start the Backend creates its database (`server/.data/`, not in git), runs the
+migrations and adds demo data. The Agent creates its own database the same way.
+
+### Test users
+
+The users are demo data, the same in the Backend and in the mock. Every user signs in with the
+password `1234`.
 
 | User name | Name | Role |
 |---|---|---|
@@ -35,11 +47,67 @@ Every user signs in with the password `1234`.
 | `dana.c` | דנה כהן | technician |
 | `avi.l` | אבי לוי | technician |
 
-The full list is in `apps/mock-api/src/seed.ts`.
+The full list is in `server/src/FieldService.Backend/Persistence/DemoSeed.cs`
+(and in `apps/mock-api/src/seed.ts` for the mock). Each app accepts only users of its own role.
+
+### Send an event
+
+Events enter the system the way they do in production: a source reports to the Agent, the Agent
+delivers to the Backend, and both clients see it at once. `server/requests/send-event.http` holds a
+ready report (it runs from Visual Studio, Rider or the VS Code REST Client). The same with curl,
+where `report.json` holds the body shown in that file:
+
+```bash
+curl -X POST http://localhost:5090/ingress/v1/events \
+  -H "X-Api-Key: dev-key-pressure" -H "Content-Type: application/json" \
+  --data-binary @report.json
+```
+
+The keys of the development sources are in `server/src/FieldService.Agent/appsettings.Development.json`.
+
+### Start again from the demo data
+
+Stop both servers, then from `server/`:
+
+```bash
+dotnet ef database drop --force --project src/FieldService.Backend
+dotnet ef database drop --force --project src/FieldService.Agent
+```
+
+The next start creates the databases again. Do not delete the files in `server/.data/` by hand:
+LocalDB would still list the databases.
+
+### A real SQL Server
+
+Set `ConnectionStrings:Backend` and `ConnectionStrings:Agent` (two databases). Nothing else changes:
+it is the same engine and the same migrations.
+
+## Client development
+
+With live reload, against the running Backend:
+
+```bash
+npm run start:dispatcher   # http://localhost:4200/dispatcher/
+npm run start:technician   # http://localhost:4300/technician/
+```
+
+Without .NET, against the mock:
+
+```bash
+npm run start:mock              # mock server on http://localhost:3000
+npm run start:dispatcher:mock   # http://localhost:4200/dispatcher/
+npm run start:technician:mock   # http://localhost:4300/technician/
+```
+
+The dev servers forward `/dispatcher/api`, `/dispatcher/hubs`, `/technician/api` and
+`/technician/hubs` to the Backend (`proxy.conf.json`) or to the mock (`proxy.mock.conf.json`).
+The mock keeps its state in memory and creates an incoming event every 90 seconds;
+`POST http://localhost:3000/mock/events` creates one on demand.
 
 ## API contract
 
-`contract/openapi.yaml` is the single source of truth for the REST API and the SignalR messages.
+`contract/openapi.yaml` is the single source of truth for the REST API and the real-time messages.
+The Backend and the mock both implement it.
 
 ```bash
 npm run api:generate   # Orval: contract -> typed models and Angular services
@@ -50,23 +118,19 @@ Generated code is never edited by hand:
 - models go to `libs/shared/api-models/src/generated`
 - REST services go to `libs/shared/data-access-api/src/generated`
 
-`apps/mock-api` implements the same contract in memory (REST + a SignalR-compatible hub), so the
-clients run end to end before the real server exists. It also creates an incoming event every
-90 seconds; `POST http://localhost:3000/mock/events` creates one on demand.
-
 ## Structure
 
 ```
 apps/
   dispatcher-web/      dispatcher console
   technician-pwa/      technician app (PWA)
-  mock-api/            in-memory mock of the server (development tool)
+  mock-api/            in-memory mock of the Backend (development tool)
 libs/
   shared/
     api-models/            generated API types
-    data-access-api/       generated REST services, SignalR connection, error messages
+    data-access-api/       generated REST services, real-time connection, error messages
     data-access-notifications/  notifications in real time, Web Push registration, where a notification leads
-    util-auth/             session store, route guards, bearer-token interceptor
+    util-auth/             who is signed in, route guards, sign-out on 401
     util-events/           event rules shared by both apps (statuses, allowed transitions)
     util-e2e/              helpers for the Playwright tests
     ui-design-system/      Tailwind theme and basic components (button, icon, avatar ...)
@@ -84,21 +148,44 @@ libs/
     feature-event-execution/     event screen: status updates and conversation
     feature-unassigned-events/   unassigned events I can ask for
     feature-profile/             signed-in user, notification settings, connection state
+server/
+  src/
+    FieldService.Domain/          the rules of an event: state machine, version, who may do what
+    FieldService.IngestContract/  the one message the Agent sends to the Backend
+    FieldService.Backend/         API, session, hub, notifications, Web Push; serves the client apps
+    FieldService.Agent/           receives reports from sources, keeps them in an outbox, delivers them
+  tests/
+    FieldService.Domain.Tests/    unit tests of the rules
+    FieldService.Backend.Tests/   integration tests: the real Backend in memory, on its own database file
 ```
 
-### Dependency rules
+### Dependency rules of the client
 
 Enforced by lint (`eslint.config.mjs`):
 
 - **scope** - `shared` code never depends on an app; `dispatcher` and `technician` never depend on each other.
 - **type** - `app -> feature -> ui / data-access -> util -> model`; a library depends only on layers below it.
 
+## Session
+
+The session is a cookie that scripts cannot read, limited to the app's prefix. A call that changes
+something also carries a CSRF token in a header, which Angular adds on its own. The client stores
+only who is signed in, never a token.
+
+## Real time
+
+The server tells the clients *that* something changed, not *what*: a hub message carries only ids
+(`EventChanged { eventId }`), and the client reads the current data over REST. A technician who loses
+an event is told only that it left (`EventAccessRevoked`).
+
 ## Notifications
 
-There are two channels, chosen by the server per user:
+Every notification is stored, and reaches the user in one of two ways:
 
-- **Live** - the user has an open SignalR connection: the notification arrives over the hub and is shown as a toast.
-- **Web Push** - no open connection: the browser shows a system notification, also when the app is closed.
+- **Live** - the user has an open connection: the server announces the notification over the hub,
+  the app confirms that it received it, and shows a toast.
+- **Web Push** - the user has no open connection, or the app did not confirm within 5 seconds: the
+  browser shows a system notification, also when the app is closed.
 
 Both apps register for Web Push: the dispatcher must hear about a new event, the technician about a
 new assignment. The mechanism is shared (`shared/data-access-notifications`); each app supplies what is its own:
@@ -106,8 +193,9 @@ new assignment. The mechanism is shared (`shared/data-access-notifications`); ea
 - registration of the service worker and its cache rules (`app.config.ts`, `ngsw-config.json`)
 - where each kind of notification leads (`notification-target.ts`)
 
-A push click opens `/notifications/open?kind=...&eventId=...`; the app redirects to its own screen for it.
-The service worker exists only in production builds, so push cannot be tried with `nx serve`.
+A push click opens `notifications/open?kind=...&eventId=...` inside the app, which redirects to its
+own screen for it. The service worker exists only in production builds, so push cannot be tried with
+the dev servers; use the Backend's address after `npm run build`.
 
 ## Local-first (technician)
 
@@ -116,7 +204,8 @@ The technician app reads and writes a local database, never the network directly
 1. Every screen reads events from IndexedDB (`TechnicianDb`), so it opens without reception.
 2. A command (status change, message) is applied to the local copy and added to an **outbox**, in one transaction.
 3. The **sync engine** sends the outbox in order when there is reception, each command with an
-   `Idempotency-Key` so a retry is applied once. Then it replaces the local events with the server's version.
+   `Idempotency-Key`. The Backend stores its answer under that key, so a retry is applied once.
+   Then the engine replaces the local events with the server's version.
 4. A command the server refuses (for example the event was transferred meanwhile) is dropped and shown
    to the technician with the reason.
 
@@ -127,11 +216,14 @@ needs the dispatcher's answer.
 
 ```bash
 npm run lint               # ESLint, then the check that every comment is in English and Hebrew
-npm test                   # unit tests (Vitest)
+npm test                   # client unit tests (Vitest) and server tests (dotnet test)
 npx nx run-many -t e2e     # end-to-end tests (Playwright); starts the mock server and the apps
-npm run build
+npm run build              # the two client apps and the server
 ```
 
-The end-to-end tests include working without reception: a status change made offline is kept and
-reaches the server when reception returns. Stop any running `start:*` servers before running them,
-because the test runner starts its own on the same ports.
+Stop the Backend and the Agent before `npm run build` or `npm test`: a running process locks its
+files. Stop any running `start:*` server before the end-to-end tests, because the test runner starts
+its own on the same ports.
+
+The end-to-end tests run against the mock and include working without reception: a status change
+made offline is kept and reaches the server when reception returns.

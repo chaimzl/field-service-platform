@@ -2,7 +2,11 @@ import { workspaceRoot } from '@nx/devkit';
 import { nxE2EPreset } from '@nx/playwright/preset';
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = process.env['BASE_URL'] || 'http://localhost:4200';
+/**
+ * The app lives under its prefix. The address ends with "/" so the tests can use relative paths ("login").
+ * עברית: האפליקציה נמצאת תחת הקידומת שלה. הכתובת מסתיימת ב-"/" כדי שהבדיקות ישתמשו בנתיבים יחסיים ("login").
+ */
+const baseURL = process.env['BASE_URL'] || 'http://localhost:4200/dispatcher/';
 
 /**
  * End-to-end tests for dispatcher-web. They run in a real browser against the app and the mock server;
@@ -22,7 +26,7 @@ export default defineConfig({
       cwd: workspaceRoot,
     },
     {
-      command: 'npx nx run dispatcher-web:serve',
+      command: 'npx nx run dispatcher-web:serve-mock',
       url: baseURL,
       reuseExistingServer: true,
       cwd: workspaceRoot,

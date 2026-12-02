@@ -1,31 +1,38 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import type {
-  AssignmentRequest,
-  FieldEvent,
-  Message,
+  AssignmentRequestRef,
+  EventRef,
+  NotificationRef,
   TechnicianPresence,
-  UserNotification,
 } from '@field-service/shared/api-models';
-import { AuthStore } from '@field-service/shared/util-auth';
 import { Observable, Subject } from 'rxjs';
 
 /**
  * What the server pushes over the hub, as listed in contract/openapi.yaml.
+ * The messages are thin: they say what changed, by id. The store that hears one reads the data
+ * through the REST API, where the server applies this user's permissions.
+ *
  * עברית: מה שהשרת דוחף דרך ה-hub, כפי שמפורט ב-contract/openapi.yaml.
+ * ההודעות רזות: הן אומרות מה השתנה, לפי מזהה. ה-store ששומע הודעה קורא את הנתונים
+ * דרך ה-REST API, ושם השרת מחיל את ההרשאות של המשתמש הזה.
  */
 export interface RealtimeMessages {
-  EventCreated: FieldEvent;
-  EventUpdated: FieldEvent;
-  MessageAdded: Message;
-  AssignmentRequestChanged: AssignmentRequest;
+  EventCreated: EventRef;
+  EventChanged: EventRef;
+  EventAccessRevoked: EventRef;
+  AssignmentRequestChanged: AssignmentRequestRef;
   TechnicianPresenceChanged: TechnicianPresence;
-  NotificationReceived: UserNotification;
+  NotificationAvailable: NotificationRef;
 }
 
 export type RealtimeState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
-const HUB_URL = '/hubs/events';
+/**
+ * Relative to the app's base address, like the REST calls, so each app reaches the hub under its own prefix.
+ * עברית: יחסי לכתובת הבסיס של האפליקציה, כמו קריאות ה-REST, כך שכל אפליקציה מגיעה ל-hub תחת הקידומת שלה.
+ */
+const HUB_URL = 'hubs/events';
 const MAX_RETRY_DELAY_MS = 15_000;
 
 /**
@@ -35,19 +42,18 @@ const MAX_RETRY_DELAY_MS = 15_000;
 const retryDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, MAX_RETRY_DELAY_MS);
 
 /**
- * The single SignalR connection of the app.
+ * The single SignalR connection of the app. The browser identifies the user with the session cookie.
  * `state` drives the connection indicator. `connected` fires every time the connection comes up,
  * the first time and after every drop; stores use it to reload, because whatever the server
  * sent while there was no connection is gone.
  *
- * עברית: חיבור ה-SignalR היחיד של האפליקציה.
+ * עברית: חיבור ה-SignalR היחיד של האפליקציה. הדפדפן מזהה את המשתמש באמצעות ה-cookie של הסשן.
  * state מפעיל את מחוון החיבור. connected נורה בכל פעם שהחיבור עולה,
  * בפעם הראשונה ואחרי כל נפילה; ה-stores נטענים מחדש לפיו, כי מה שהשרת
  * שלח בזמן שלא היה חיבור אבד.
  */
 @Injectable({ providedIn: 'root' })
 export class RealtimeService {
-  private readonly auth = inject(AuthStore);
   private readonly connection = this.buildConnection();
   private readonly connectedSubject = new Subject<void>();
   private wantConnection = false;
@@ -100,8 +106,10 @@ export class RealtimeService {
 
   private buildConnection(): HubConnection {
     const connection = new HubConnectionBuilder()
-      .withUrl(HUB_URL, { accessTokenFactory: () => this.auth.accessToken() ?? '' })
-      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (context) => retryDelay(context.previousRetryCount) })
+      .withUrl(HUB_URL)
+      .withAutomaticReconnect({
+        nextRetryDelayInMilliseconds: (context) => retryDelay(context.previousRetryCount),
+      })
       .configureLogging(LogLevel.Warning)
       .build();
 

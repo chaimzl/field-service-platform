@@ -87,7 +87,7 @@ export class NotificationsService {
      options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.get<TData>(
-      `/api/notifications`,{
+      `api/notifications`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -96,7 +96,7 @@ export class NotificationsService {
 
     if (options?.observe === 'response') {
       return this.http.get<TData>(
-      `/api/notifications`,{
+      `api/notifications`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -104,7 +104,45 @@ export class NotificationsService {
     }
 
     return this.http.get<TData>(
-      `/api/notifications`,{
+      `api/notifications`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Called by a connected client after `NotificationAvailable`. The server records the
+ * receipt and does not send the same notification as a Web Push message.
+ * @summary Read one notification and confirm that it reached the screen
+ */
+ receiveNotification<TData = UserNotification>(notificationId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ receiveNotification<TData = UserNotification>(notificationId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ receiveNotification<TData = UserNotification>(notificationId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  receiveNotification<TData = UserNotification>(
+    notificationId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.post<TData>(
+      `api/notifications/${notificationId}/received`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.post<TData>(
+      `api/notifications/${notificationId}/received`,
+      undefined,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.post<TData>(
+      `api/notifications/${notificationId}/received`,
+      undefined,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -120,7 +158,7 @@ export class NotificationsService {
     markNotificationsReadRequest: MarkNotificationsReadRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
-      `/api/notifications/read`,
+      `api/notifications/read`,
       markNotificationsReadRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -130,7 +168,7 @@ export class NotificationsService {
 
     if (options?.observe === 'response') {
       return this.http.post<TData>(
-      `/api/notifications/read`,
+      `api/notifications/read`,
       markNotificationsReadRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -139,7 +177,7 @@ export class NotificationsService {
     }
 
     return this.http.post<TData>(
-      `/api/notifications/read`,
+      `api/notifications/read`,
       markNotificationsReadRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
@@ -149,4 +187,5 @@ export class NotificationsService {
 };
 
 export type ListNotificationsClientResult = NonNullable<UserNotification[]>
+export type ReceiveNotificationClientResult = NonNullable<UserNotification>
 export type MarkNotificationsReadClientResult = NonNullable<void>

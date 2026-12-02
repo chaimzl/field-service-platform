@@ -17,28 +17,37 @@ const MOCK_SERVER = 'http://localhost:3000';
  */
 const MOCK_PASSWORD = process.env['E2E_PASSWORD'] ?? '1234';
 
+/**
+ * Paths are relative ("login", not "/login"): each app lives under its own prefix, which is part of the base URL.
+ * עברית: הנתיבים יחסיים ("login", לא "/login"): כל אפליקציה נמצאת תחת הקידומת שלה, שהיא חלק מכתובת הבסיס.
+ */
 export async function signIn(page: Page, username: string): Promise<void> {
-  await page.goto('/login');
+  await page.goto('login');
   await page.getByLabel('שם משתמש').fill(username);
   await page.getByLabel('סיסמה').fill(MOCK_PASSWORD);
   await page.getByRole('button', { name: 'כניסה' }).click();
   await expect(page).not.toHaveURL(/login/);
 }
 
+const DISPATCHER_API = `${MOCK_SERVER}/dispatcher/api`;
+
 /**
- * Calls the mock server's REST API as a given user, for setting up and checking state behind the UI.
- * עברית: קורא ל-REST API של שרת הדמה בתור משתמש מסוים, כדי להכין ולבדוק מצב מאחורי הממשק.
+ * Calls the mock server's REST API as a dispatcher, for setting up and checking state behind the UI.
+ * The request context keeps the session cookie like a browser; the XSRF-TOKEN cookie is repeated in a header.
+ *
+ * עברית: קורא ל-REST API של שרת הדמה בתור סדרן, כדי להכין ולבדוק מצב מאחורי הממשק.
+ * ה-request context שומר את ה-cookie של הסשן כמו דפדפן; ה-cookie בשם XSRF-TOKEN חוזר בתוך header.
  */
 export class ApiClient {
   private constructor(
     private readonly request: APIRequestContext,
-    private readonly token: string,
+    private readonly csrfToken: string,
   ) {}
 
   static async signIn(request: APIRequestContext, username: string): Promise<ApiClient> {
-    const response = await request.post(`${MOCK_SERVER}/api/auth/login`, { data: { username, password: MOCK_PASSWORD } });
-    const { accessToken } = await response.json();
-    return new ApiClient(request, accessToken);
+    await request.post(`${DISPATCHER_API}/auth/login`, { data: { username, password: MOCK_PASSWORD } });
+    const { cookies } = await request.storageState();
+    return new ApiClient(request, cookies.find((cookie) => cookie.name === 'XSRF-TOKEN')?.value ?? '');
   }
 
   /**
@@ -51,19 +60,15 @@ export class ApiClient {
   }
 
   async getEvent(eventId: string): Promise<{ status: string; version: number; acknowledged: boolean; assignee: { id: string } | null }> {
-    const response = await this.request.get(`${MOCK_SERVER}/api/events/${eventId}`, { headers: this.headers });
+    const response = await this.request.get(`${DISPATCHER_API}/events/${eventId}`);
     return response.json();
   }
 
   async assign(eventId: string, technicianId: string): Promise<void> {
     const { version } = await this.getEvent(eventId);
-    await this.request.post(`${MOCK_SERVER}/api/events/${eventId}/assign`, {
-      headers: this.headers,
+    await this.request.post(`${DISPATCHER_API}/events/${eventId}/assign`, {
+      headers: { 'X-XSRF-TOKEN': this.csrfToken },
       data: { technicianId, expectedVersion: version },
     });
-  }
-
-  private get headers() {
-    return { Authorization: `Bearer ${this.token}` };
   }
 }

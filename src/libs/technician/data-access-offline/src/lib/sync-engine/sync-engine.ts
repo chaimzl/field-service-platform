@@ -51,9 +51,11 @@ export class SyncEngine {
       if (this.connectivity.online()) void this.sync();
     });
 
-    // The server pushed a change that concerns this technician.
-    // עברית: השרת דחף שינוי שנוגע לטכנאי הזה.
-    merge(this.realtime.on('EventUpdated'), this.realtime.on('MessageAdded'), this.realtime.connected)
+    // The server says that one of this technician's events changed, or is no longer theirs.
+    // The message carries only the event's id; the sync reads the current state.
+    // עברית: השרת מודיע שאחד האירועים של הטכנאי הזה השתנה, או שהוא כבר לא שלו.
+    // ההודעה נושאת רק את מזהה האירוע; הסנכרון קורא את המצב הנוכחי.
+    merge(this.realtime.on('EventChanged'), this.realtime.on('EventAccessRevoked'), this.realtime.connected)
       .pipe(takeUntilDestroyed())
       .subscribe(() => void this.sync());
   }
@@ -105,7 +107,9 @@ export class SyncEngine {
       try {
         await this.send(entry);
       } catch (error) {
-        if (neverReachedServer(error)) return false;
+        // Without reception, or without a session, the commands stay in the outbox for the next sync.
+        // עברית: בלי קליטה, או בלי סשן, הפקודות נשארות בתור היוצא לסנכרון הבא.
+        if (neverReachedServer(error) || sessionEnded(error)) return false;
 
         // The server refused the command (for example the event was transferred meanwhile).
         // Drop it and tell the technician; the pull below restores the event's real state.
@@ -166,6 +170,16 @@ function refusalReason(error: unknown): string {
   // עברית: המקרה הנפוץ ביותר בפער גדול: הסדרן העביר בינתיים את האירוע לטכנאי אחר.
   const noLongerAssigned = error instanceof HttpErrorResponse && error.status === 403;
   return noLongerAssigned ? 'האירוע כבר לא מוקצה לך.' : errorMessage(error);
+}
+
+/**
+ * True when the server no longer knows the session (the cookie expired). The app returns to the
+ * login page; what waits in the outbox is sent after the technician signs in again.
+ * עברית: true כשהשרת כבר לא מכיר את הסשן (ה-cookie פג). האפליקציה חוזרת למסך הכניסה;
+ * מה שממתין בתור היוצא נשלח אחרי שהטכנאי נכנס שוב.
+ */
+function sessionEnded(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === 401;
 }
 
 /**

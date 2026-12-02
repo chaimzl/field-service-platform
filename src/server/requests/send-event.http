@@ -1,0 +1,37 @@
+# Reports an event the way an external source does: source -> Agent -> Backend -> both clients.
+# Run the Backend and the Agent first (see src/README.md). The key is one of the development
+# sources in src/FieldService.Agent/appsettings.Development.json.
+#
+# עברית: מדווח על אירוע כמו שמקור חיצוני עושה: מקור -> Agent -> Backend -> שני הלקוחות.
+# קודם מריצים את ה-Backend ואת ה-Agent (ראו src/README.md). המפתח הוא אחד ממקורות הפיתוח
+# שב-src/FieldService.Agent/appsettings.Development.json.
+
+@agent = http://localhost:5090
+@sourceKey = dev-key-pressure
+
+### Report an event · דיווח על אירוע
+# 202 means the Agent stored the report and will deliver it. Change externalEventId for a new event:
+# the same id with the same content returns the same receipt, and with other content returns 409.
+# עברית: 202 פירושו שה-Agent שמר את הדיווח וימסור אותו. משנים את externalEventId כדי ליצור אירוע חדש:
+# אותו מזהה עם אותו תוכן מחזיר את אותה קבלה, ועם תוכן אחר מחזיר 409.
+# @name report
+POST {{agent}}/ingress/v1/events
+X-Api-Key: {{sourceKey}}
+Content-Type: application/json
+
+{
+  "externalEventId": "DEMO-0001",
+  "title": "ירידת לחץ בקו ראשי",
+  "description": "חיישן דיווח על ירידת לחץ חדה",
+  "location": { "address": "רחוב הרצל 12, חיפה", "latitude": 32.8103, "longitude": 34.9896 },
+  "fields": [
+    { "label": "לחץ", "value": "1.2 בר", "abnormal": true },
+    { "label": "טלפון מדווח", "value": "050-0000000", "dispatcherOnly": true }
+  ]
+}
+
+### What happened to the report · מה קרה לדיווח
+# "pending" until the Backend confirms, then "delivered" with the id of the event.
+# עברית: "pending" עד שה-Backend מאשר, ואז "delivered" עם מזהה האירוע.
+GET {{agent}}/ingress/v1/receipts/{{report.response.body.receiptId}}
+X-Api-Key: {{sourceKey}}

@@ -1,0 +1,121 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using FieldService.Backend.Api;
+using FieldService.Backend.Application;
+using FieldService.Backend.Notifications;
+using FieldService.Backend.Persistence;
+using FieldService.Backend.Realtime;
+using FieldService.Domain;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+// The Backend: one process that holds the REST API of both clients, the real-time hub,
+// the entry for reports from the Agent, and the worker that sends Web Push.
+// Folders: Api (HTTP), Application (use cases), Persistence (database), Realtime (hub), Notifications (push).
+// The rules of an event are in the FieldService.Domain project, which knows none of these.
+//
+// עברית: ה-Backend: תהליך אחד שמחזיק את ה-REST API של שני הלקוחות, את ה-hub לזמן אמת,
+// את הכניסה לדיווחים מה-Agent, ואת ה-worker ששולח התראות Push.
+// תיקיות: Api (HTTP), Application (תרחישי שימוש), Persistence (מסד נתונים), Realtime (hub), Notifications (push).
+// הכללים של אירוע נמצאים בפרויקט FieldService.Domain, שלא מכיר אף אחד מאלה.
+
+var builder = WebApplication.CreateBuilder(args);
+var services = builder.Services;
+var configuration = builder.Configuration;
+var contentRoot = builder.Environment.ContentRootPath;
+
+// ── database · מסד נתונים ───────────────────────────────────────────────────────────
+
+services.AddDbContext<BackendDbContext>(options => options.UseSqlServer(LocalDatabase.ConnectionString(configuration, contentRoot)));
+
+// ── session and roles · סשן ותפקידים ────────────────────────────────────────────────────
+
+services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = Session.CookieName;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = Session.Length;
+        options.SlidingExpiration = false;
+
+        // An API answers with a status code, not with a redirect to a login page.
+        // עברית: API עונה בקוד סטטוס, לא בהפניה למסך כניסה.
+        options.Events.OnRedirectToLogin = context =>
+            ProblemHandling.WriteAsync(context.HttpContext, StatusCodes.Status401Unauthorized, ProblemCode.InvalidCredentials, "Sign in again");
+        options.Events.OnRedirectToAccessDenied = context =>
+            ProblemHandling.WriteAsync(context.HttpContext, StatusCodes.Status403Forbidden, ProblemCode.Forbidden, "Your role may not do this");
+    });
+
+services.AddAuthorizationBuilder()
+    .AddPolicy(Session.DispatcherPolicy, policy => policy.RequireRole(Session.RoleName(UserRole.Dispatcher)));
+
+services.AddHttpContextAccessor();
+services.AddScoped<ICurrentUser, CurrentUser>();
+services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+
+// ── application services · שירותי האפליקציה ──────────────────────────────────────────────
+
+services.AddSingleton(TimeProvider.System);
+services.AddScoped<UserDirectory>();
+services.AddScoped<EventCommands>();
+services.AddScoped<EventQueries>();
+services.AddScoped<AssignmentRequests>();
+services.AddScoped<IncomingEvents>();
+services.AddScoped<IdempotentCommands>();
+services.AddScoped<Notifier>();
+services.AddScoped<ApiMapper>();
+
+// ── real time · זמן אמת ───────────────────────────────────────────────────────────────
+
+services.AddSignalR();
+services.AddSingleton<Presence>();
+services.AddSingleton<RealtimePublisher>();
+
+// ── notifications · התראות ───────────────────────────────────────────────────────────
+
+services.Configure<NotificationOptions>(configuration.GetSection("Notifications"));
+services.Configure<PushOptions>(configuration.GetSection("Push"));
+services.AddSingleton(provider => VapidKeys.Load(provider.GetRequiredService<IOptions<PushOptions>>().Value, contentRoot));
+services.AddHttpClient<IWebPushSender, WebPushSender>();
+services.AddHostedService<PushDeliveryWorker>();
+
+// Enum values travel as the contract writes them: "inProgress", "eventAssigned".
+// עברית: ערכי enum עוברים כפי שהחוזה כותב אותם: "inProgress", "eventAssigned".
+services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
+
+var app = builder.Build();
+
+await Startup.PrepareDatabaseAsync(app);
+
+// Each client calls the server under its own prefix; from here on the paths are the same for both.
+// The prefix is kept in `PathBase`, and the session cookies are limited to it (see Api/Session.cs).
+// Routing must come after it, so that an endpoint is chosen by the path without the prefix.
+// עברית: כל לקוח קורא לשרת תחת הקידומת שלו; מכאן והלאה הנתיבים זהים לשניהם.
+// הקידומת נשמרת ב-PathBase, וה-cookies של הסשן מוגבלים אליה (ראו Api/Session.cs).
+// הניתוב (routing) חייב לבוא אחריו, כדי שנקודת קצה תיבחר לפי הנתיב בלי הקידומת.
+app.UseClientPrefix();
+app.UseRouting();
+
+app.UseProblemHandling();
+app.UseAuthentication();
+app.UseCsrfProtection();
+app.UseAuthorization();
+
+app.MapApi();
+app.MapIngest();
+app.MapHub<EventsHub>(EventsHub.Path);
+app.MapGet("/health", () => new { status = "ok" });
+app.MapClientApps();
+
+app.Run();
+
+/// <summary>
+/// Makes the entry point visible to the integration tests.
+/// עברית: חושף את נקודת הכניסה לבדיקות האינטגרציה.
+/// </summary>
+public partial class Program;

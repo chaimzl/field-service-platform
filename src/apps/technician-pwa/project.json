@@ -32,7 +32,8 @@
         ],
         "styles": [
           "apps/technician-pwa/src/styles.css"
-        ]
+        ],
+        "baseHref": "/technician/"
       },
       "configurations": {
         "production": {
@@ -76,6 +77,18 @@
         "development": {
           "buildTarget": "technician-pwa:build:development"
         }
+      }
+    },
+    "serve-mock": {
+      "continuous": true,
+      "readyWhen": {
+        "signal": true
+      },
+      "executor": "@angular/build:dev-server",
+      "options": {
+        "port": 4300,
+        "buildTarget": "technician-pwa:build:development",
+        "proxyConfig": "proxy.mock.conf.json"
       }
     },
     "test": {

@@ -12,18 +12,22 @@ import { extname, join, relative } from 'node:path';
 import { findCommentBlocks } from './comment-blocks.mjs';
 
 /**
- * Hand-written code. Generated code and tool boilerplate are not checked.
- * עברית: קוד שנכתב ביד. קוד מיוצר וקובצי תצורה של כלים אינם נבדקים.
+ * Hand-written code, of the clients and of the server. Generated code (the API client, the database
+ * migrations, build output) and tool boilerplate are not checked.
+ * עברית: קוד שנכתב ביד, של הלקוחות ושל השרת. קוד מיוצר (לקוח ה-API, ה-migrations של מסד הנתונים,
+ * תוצרי build) וקובצי תצורה של כלים אינם נבדקים.
  */
-const ROOTS = ['apps', 'libs', 'tools', 'eslint.config.mjs', 'orval.config.ts'];
-const EXTENSIONS = new Set(['ts', 'mts', 'mjs', 'html', 'css']);
-const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'generated', '.angular', 'test-output']);
+const ROOTS = ['apps', 'libs', 'server', 'tools', 'eslint.config.mjs', 'orval.config.ts'];
+const EXTENSIONS = new Set(['ts', 'mts', 'mjs', 'html', 'css', 'cs']);
+const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'generated', '.angular', 'test-output', 'bin', 'obj', 'Migrations']);
 const SKIPPED_FILES = new Set(['test-setup.ts', 'vite.config.mts']);
 /**
- * Config files of each project; only our own Playwright config carries comments worth translating.
- * עברית: קובצי התצורה של כל פרויקט; רק תצורת ה-Playwright שלנו מכילה הערות שכדאי לתרגם.
+ * Tool config files of each project (eslint, vitest). Our own Playwright config and the Angular
+ * "app.config" and "auth.config" files are code we wrote, so they are checked.
+ * עברית: קובצי התצורה של הכלים בכל פרויקט (eslint, vitest). תצורת ה-Playwright שלנו וקובצי
+ * app.config ו-auth.config של Angular הם קוד שכתבנו, ולכן הם נבדקים.
  */
-const SKIPPED_PROJECT_CONFIGS = /^(?!playwright\.config).*\.config\.m?[jt]s$/;
+const SKIPPED_PROJECT_CONFIGS = /^(?!playwright\.config|app\.config|auth\.config).*\.config\.m?[jt]s$/;
 
 /**
  * Comments that are instructions to a tool, not explanations for a reader.

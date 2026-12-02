@@ -1,10 +1,10 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import type { Technician } from '@field-service/shared/api-models';
 import { assignAndSettle, createRequest, decideRequest, listRequestsFor, transitionAndSettle, withdrawRequest } from './assignment-requests';
-import { login, requireUser, type AuthenticatedRequest } from './auth';
+import { login, logout, requireUser, type AuthenticatedRequest } from './auth';
 import { acknowledge, assertCanView, findEvent, markMessagesRead, sendMessage, setPriority, transfer } from './events';
 import { isConnected } from './hub';
-import { pushPublicKey, toNotification } from './notifications';
+import { markReceived, pushPublicKey, toNotification } from './notifications';
 import { forbidden } from './problem';
 import { isActive, state, technicians, toEventDetailsFor, toEventFor, type MockUser } from './state';
 
@@ -45,7 +45,12 @@ const idempotent =
 export const api = Router();
 
 api.post('/auth/login', (req, res) => {
-  res.send(login(req.body));
+  res.send(login(req, res));
+});
+
+api.post('/auth/logout', (req, res) => {
+  logout(req, res);
+  res.status(204).end();
 });
 
 api.use(requireUser);
@@ -115,6 +120,13 @@ api.post('/assignment-requests/:requestId/decision', route((user, req) => decide
 api.get(
   '/notifications',
   route((user) => state.notifications.filter((n) => n.userId === user.id).map(toNotification)),
+);
+
+// The client's answer to NotificationAvailable: it reads the notification, and the server learns it arrived.
+// עברית: התשובה של הלקוח ל-NotificationAvailable: הוא קורא את ההתראה, והשרת לומד שהיא הגיעה.
+api.post(
+  '/notifications/:notificationId/received',
+  route((user, req) => toNotification(markReceived(user, req.params['notificationId']))),
 );
 
 api.post(

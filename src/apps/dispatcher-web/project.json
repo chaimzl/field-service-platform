@@ -32,7 +32,8 @@
         ],
         "styles": [
           "apps/dispatcher-web/src/styles.css"
-        ]
+        ],
+        "baseHref": "/dispatcher/"
       },
       "configurations": {
         "production": {
@@ -76,6 +77,18 @@
         "development": {
           "buildTarget": "dispatcher-web:build:development"
         }
+      }
+    },
+    "serve-mock": {
+      "continuous": true,
+      "readyWhen": {
+        "signal": true
+      },
+      "executor": "@angular/build:dev-server",
+      "options": {
+        "port": 4200,
+        "buildTarget": "dispatcher-web:build:development",
+        "proxyConfig": "proxy.mock.conf.json"
       }
     },
     "test": {

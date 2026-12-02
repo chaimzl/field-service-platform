@@ -88,7 +88,7 @@ export class PushService {
      options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.get<TData>(
-      `/api/push/public-key`,{
+      `api/push/public-key`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -97,7 +97,7 @@ export class PushService {
 
     if (options?.observe === 'response') {
       return this.http.get<TData>(
-      `/api/push/public-key`,{
+      `api/push/public-key`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -105,7 +105,7 @@ export class PushService {
     }
 
     return this.http.get<TData>(
-      `/api/push/public-key`,{
+      `api/push/public-key`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -121,7 +121,7 @@ export class PushService {
     pushSubscriptionRequest: PushSubscriptionRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.put<TData>(
-      `/api/push/subscriptions`,
+      `api/push/subscriptions`,
       pushSubscriptionRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -131,7 +131,7 @@ export class PushService {
 
     if (options?.observe === 'response') {
       return this.http.put<TData>(
-      `/api/push/subscriptions`,
+      `api/push/subscriptions`,
       pushSubscriptionRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -140,7 +140,7 @@ export class PushService {
     }
 
     return this.http.put<TData>(
-      `/api/push/subscriptions`,
+      `api/push/subscriptions`,
       pushSubscriptionRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
@@ -157,7 +157,7 @@ export class PushService {
     removePushSubscriptionRequest: RemovePushSubscriptionRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
-      `/api/push/subscriptions/remove`,
+      `api/push/subscriptions/remove`,
       removePushSubscriptionRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -167,7 +167,7 @@ export class PushService {
 
     if (options?.observe === 'response') {
       return this.http.post<TData>(
-      `/api/push/subscriptions/remove`,
+      `api/push/subscriptions/remove`,
       removePushSubscriptionRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -176,7 +176,7 @@ export class PushService {
     }
 
     return this.http.post<TData>(
-      `/api/push/subscriptions/remove`,
+      `api/push/subscriptions/remove`,
       removePushSubscriptionRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
