@@ -1,0 +1,45 @@
+<div class="h-full overflow-y-auto bg-canvas">
+  <div class="grid min-h-full place-items-center px-4 py-10">
+    <div class="grid w-full max-w-[400px] gap-5">
+      <div class="flex items-center gap-2.5">
+        <span class="grid size-9 place-items-center rounded-lg bg-accent text-accent-ink">
+          <fs-icon name="logo" class="size-5" />
+        </span>
+        <span class="text-lg font-semibold">צומת</span>
+        <span class="data-text text-[10.5px] tracking-[0.14em] text-ink-3">FIELD EVENTS</span>
+      </div>
+
+      <div>
+        <h1 class="text-[26px] font-semibold tracking-tight">כניסה למערכת</h1>
+        <p class="caption mt-1">{{ appName }} · מוקד תפעול · תאגיד המים</p>
+      </div>
+
+      @if (error(); as message) {
+        <fs-alert tone="danger">{{ message }}</fs-alert>
+      }
+
+      <form class="grid gap-4" [formGroup]="form" (ngSubmit)="submit()">
+        <div class="grid gap-1.5">
+          <label class="text-[12.5px] font-medium text-ink-2" for="username">שם משתמש</label>
+          <input
+            id="username"
+            class="field data-text text-left"
+            formControlName="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+        </div>
+
+        <div class="grid gap-1.5">
+          <label class="text-[12.5px] font-medium text-ink-2" for="password">סיסמה</label>
+          <input id="password" class="field" type="password" formControlName="password" autocomplete="current-password" />
+        </div>
+
+        <button fsButton variant="primary" size="lg" type="submit" class="w-full" [disabled]="submitting()">
+          {{ submitting() ? 'נכנסים…' : 'כניסה' }}
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

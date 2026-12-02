@@ -1,0 +1,52 @@
+<div class="mx-auto grid max-w-[1100px] gap-3 p-3 md:p-6">
+  <header class="flex flex-wrap items-baseline justify-between gap-2 px-1">
+    <h1 class="text-base font-semibold">
+      אירועים פנויים <span class="data-text font-normal text-ink-3">{{ items().length }}</span>
+    </h1>
+    <span class="caption">הסדרן מחליט אם להקצות לך. תקבל תשובה כאן ובהתראה.</span>
+  </header>
+
+  @if (!online()) {
+    <fs-alert tone="warning" icon="wifi-off">אין קליטה. הרשימה עלולה להיות לא עדכנית, ואי אפשר לשלוח בקשות.</fs-alert>
+  }
+
+  <div class="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+    @for (item of items(); track item.event.id) {
+      <fs-event-card [event]="item.event">
+        @if (item.event.description; as description) {
+          <p class="mt-2 line-clamp-2 text-[12.5px] leading-relaxed text-ink-2">{{ description }}</p>
+        }
+
+        @switch (item.request?.status) {
+          @case ('pending') {
+            <div class="mt-3 flex h-10 items-center gap-2 rounded-lg bg-surface-2 px-3 text-[12.5px] text-ink-2">
+              <fs-icon name="clock" class="text-ink-3" />הבקשה נשלחה · ממתין לסדרן
+              <button type="button" class="ms-auto text-xs font-medium text-accent" (click)="withdraw(item.request!)">ביטול</button>
+            </div>
+          }
+          @case ('rejected') {
+            <div class="mt-3 flex items-center gap-2 text-[12.5px] text-ink-2">
+              <fs-icon name="x" class="text-ink-3" />הבקשה הקודמת לא אושרה
+            </div>
+          }
+          @default {
+            <button
+              fsButton
+              variant="primary"
+              type="button"
+              class="mt-3 h-10 w-full"
+              [disabled]="!online()"
+              (click)="openRequestDialog(item.event)"
+            >
+              <fs-icon name="flag" />בקשה לקחת את האירוע
+            </button>
+          }
+        }
+      </fs-event-card>
+    }
+  </div>
+
+  @if (loaded() && items().length === 0) {
+    <fs-empty-state icon="check" heading="כל האירועים הוקצו" class="panel">אירוע פנוי חדש יופיע כאן.</fs-empty-state>
+  }
+</div>

@@ -1,0 +1,825 @@
+openapi: 3.0.3
+info:
+  title: Field Event Management API
+  version: 0.1.0
+  description: |
+    Contract between the server and the two web clients (dispatcher, technician).
+    The clients generate their types and REST calls from this file with Orval.
+
+    ## Roles
+    Every call except `POST /auth/login` needs a bearer token. The server decides what a
+    user may see and do from the role in the token; the client never sends a role.
+
+    * **dispatcher** sees every event and may assign, transfer, mark priority, close and cancel.
+    * **technician** sees only the events assigned to them, plus the list of unassigned
+      events they may ask for.
+
+    ## State machine
+    ```
+    new ──assign──▶ assigned ──▶ inProgress ◀──▶ waitingForInfo
+                                     │
+                                     ▼
+                                    done
+    new / assigned / inProgress / waitingForInfo ──▶ cancelled   (dispatcher only)
+    ```
+    * `assigned → inProgress`, `inProgress ⇄ waitingForInfo`: the assigned technician only.
+    * `inProgress → done`: the assigned technician or a dispatcher.
+    * `→ cancelled`: a dispatcher, from any active status.
+    * Transfer to another technician returns the event to `assigned`.
+
+    Any other transition is rejected with `409` and code `invalid_transition`.
+
+    ## Concurrency
+    Each event carries a `version` that grows by one on every change. Commands accept
+    `expectedVersion`; when it no longer matches, the server answers `409` with code
+    `version_conflict` and the client reloads the event.
+
+    ## Offline replay (technician)
+    The technician app queues commands while offline and replays them later. Each queued
+    command is sent with an `Idempotency-Key` header, so a command that was already applied
+    is not applied twice.
+
+    ## Real time (SignalR)
+    Hub URL: `/hubs/events` (token passed as `access_token`). The server pushes:
+
+    | Method | Payload | Sent to |
+    |---|---|---|
+    | `EventCreated` | `FieldEvent` | dispatchers |
+    | `EventUpdated` | `FieldEvent` | dispatchers, the assigned technician, a technician who just lost the event |
+    | `MessageAdded` | `Message` | dispatchers, the assigned technician |
+    | `AssignmentRequestChanged` | `AssignmentRequest` | dispatchers, the requesting technician |
+    | `TechnicianPresenceChanged` | `TechnicianPresence` | dispatchers |
+    | `NotificationReceived` | `UserNotification` | the user it belongs to |
+
+    A user with no open hub connection gets the same notification as a Web Push message,
+    if a device is registered. Either way the notification is stored and returned by
+    `GET /notifications`.
+
+    Clicking a push notification opens `/notifications/open?kind={kind}&eventId={eventId}` in the
+    client. The server only says what the notification is about; each client maps it to a screen.
+servers:
+  - url: /api
+security:
+  - bearerAuth: []
+tags:
+  - name: auth
+  - name: events
+  - name: messages
+  - name: technicians
+  - name: assignment-requests
+  - name: notifications
+  - name: push
+
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Sign in with user name and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: getCurrentUser
+      summary: The signed-in user
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /events:
+    get:
+      tags: [events]
+      operationId: listEvents
+      summary: Events the caller may see
+      description: |
+        Dispatcher: all events. Technician: only events assigned to the caller
+        (the `state` filter still applies).
+      parameters:
+        - name: state
+          in: query
+          description: '`active` = new, assigned, inProgress, waitingForInfo. `closed` = done, cancelled.'
+          schema: { $ref: '#/components/schemas/EventStateFilter' }
+      responses:
+        '200':
+          description: Events, priority first, then newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FieldEvent' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /events/unassigned:
+    get:
+      tags: [events]
+      operationId: listUnassignedEvents
+      summary: Events in status `new` that a technician may ask for
+      responses:
+        '200':
+          description: Unassigned events
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FieldEvent' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  /events/{eventId}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      tags: [events]
+      operationId: getEvent
+      summary: One event with its status history and messages
+      responses:
+        '200':
+          description: Event details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FieldEventDetails' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /events/{eventId}/assign:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      tags: [events]
+      operationId: assignEvent
+      summary: Assign a new event to a technician (dispatcher)
+      description: The technician does not have to be connected. Pending requests for the event are settled.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/FieldEvent' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /events/{eventId}/transfer:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      tags: [events]
+      operationId: transferEvent
+      summary: Move an assigned event to another technician (dispatcher)
+      description: The event returns to `assigned`. Both technicians are notified.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransferRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/FieldEvent' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /events/{eventId}/transition:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+    post:
+      tags: [events]
+      operationId: transitionEvent
+      summary: Change the status of an event along the state machine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransitionRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/FieldEvent' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /events/{eventId}/priority:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    put:
+      tags: [events]
+      operationId: setEventPriority
+      summary: Mark or unmark an event as priority (dispatcher)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetPriorityRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/FieldEvent' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /events/{eventId}/acknowledge:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      tags: [events]
+      operationId: acknowledgeEvent
+      summary: The assigned technician opened the event for the first time
+      responses:
+        '204': { description: Acknowledged }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /events/{eventId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      tags: [messages]
+      operationId: sendMessage
+      summary: Add a message to the event conversation
+      description: Allowed for dispatchers and for the assigned technician, while the event is active.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendMessageRequest' }
+      responses:
+        '201':
+          description: Message stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /events/{eventId}/messages/read:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      tags: [messages]
+      operationId: markMessagesRead
+      summary: Reset the caller's unread counter for this event
+      responses:
+        '204': { description: Marked as read }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /technicians:
+    get:
+      tags: [technicians]
+      operationId: listTechnicians
+      summary: All technicians with connection state and active events (dispatcher)
+      responses:
+        '200':
+          description: Technicians
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Technician' }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /assignment-requests:
+    get:
+      tags: [assignment-requests]
+      operationId: listAssignmentRequests
+      summary: Requests by technicians to take an unassigned event
+      description: Dispatcher - all requests from today. Technician - the caller's own requests.
+      responses:
+        '200':
+          description: Requests, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AssignmentRequest' }
+
+  /events/{eventId}/assignment-requests:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      tags: [assignment-requests]
+      operationId: requestAssignment
+      summary: Ask to take an unassigned event (technician)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateAssignmentRequest' }
+      responses:
+        '201':
+          description: Request created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssignmentRequest' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /assignment-requests/{requestId}:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
+    delete:
+      tags: [assignment-requests]
+      operationId: withdrawAssignmentRequest
+      summary: Withdraw a pending request (the technician who created it)
+      responses:
+        '204': { description: Withdrawn }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /assignment-requests/{requestId}/decision:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      tags: [assignment-requests]
+      operationId: decideAssignmentRequest
+      summary: Approve or reject a request (dispatcher)
+      description: Approval assigns the event and rejects the other pending requests for it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecideAssignmentRequest' }
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssignmentRequest' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /notifications:
+    get:
+      tags: [notifications]
+      operationId: listNotifications
+      summary: The caller's notifications, newest first
+      responses:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UserNotification' }
+
+  /notifications/read:
+    post:
+      tags: [notifications]
+      operationId: markNotificationsRead
+      summary: Mark notifications as read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MarkNotificationsReadRequest' }
+      responses:
+        '204': { description: Marked as read }
+
+  /push/public-key:
+    get:
+      tags: [push]
+      operationId: getPushPublicKey
+      summary: VAPID public key for the browser's push subscription
+      responses:
+        '200':
+          description: Public key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PushPublicKey' }
+
+  /push/subscriptions:
+    put:
+      tags: [push]
+      operationId: savePushSubscription
+      summary: Register this browser for Web Push (one record per device)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PushSubscriptionRequest' }
+      responses:
+        '204': { description: Saved }
+
+  /push/subscriptions/remove:
+    post:
+      tags: [push]
+      operationId: removePushSubscription
+      summary: Remove this browser's push subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RemovePushSubscriptionRequest' }
+      responses:
+        '204': { description: Removed }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    EventId:
+      name: eventId
+      in: path
+      required: true
+      schema: { type: string, example: EV-1873 }
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Client-generated id of a queued command. A repeated key returns the first result.
+      schema: { type: string, format: uuid }
+
+  responses:
+    FieldEvent:
+      description: The event after the change
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/FieldEvent' }
+    Problem:
+      description: The request was rejected
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    UserRole:
+      type: string
+      enum: [dispatcher, technician]
+
+    User:
+      type: object
+      required: [id, name, role]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        role: { $ref: '#/components/schemas/UserRole' }
+
+    UserRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string, format: password }
+
+    LoginResponse:
+      type: object
+      required: [accessToken, expiresAt, user]
+      properties:
+        accessToken: { type: string }
+        expiresAt: { type: string, format: date-time }
+        user: { $ref: '#/components/schemas/User' }
+
+    EventStatus:
+      type: string
+      enum: [new, assigned, inProgress, waitingForInfo, done, cancelled]
+
+    EventStateFilter:
+      type: string
+      enum: [active, closed]
+      default: active
+
+    EventLocation:
+      type: object
+      required: [address]
+      properties:
+        address: { type: string, example: 'רח׳ הכרמל 22' }
+        latitude: { type: number, format: double, nullable: true }
+        longitude: { type: number, format: double, nullable: true }
+
+    FieldEventSource:
+      type: object
+      required: [id, name, externalId]
+      properties:
+        id: { type: string, example: pressure-sensors-acme }
+        name: { type: string, example: 'חיישני לחץ ACME' }
+        agentName: { type: string, example: 'חיישנים-מרכז' }
+        externalId:
+          type: string
+          description: The event id in the source system. Used by the server to drop duplicates.
+          example: ACME-ALM-55812
+
+    EventField:
+      type: object
+      description: One labelled value that arrived with the event (a reading, a tag, a reporter).
+      required: [label, value]
+      properties:
+        label: { type: string, example: 'לחץ נמדד' }
+        value: { type: string, example: '1.4 bar' }
+        abnormal:
+          type: boolean
+          default: false
+          description: The source flagged this value as out of range.
+
+    FieldEvent:
+      type: object
+      required: [id, title, status, priority, location, source, fields, version, createdAt, acknowledged, unreadMessages]
+      properties:
+        id: { type: string, example: EV-1873 }
+        title: { type: string }
+        description: { type: string }
+        status: { $ref: '#/components/schemas/EventStatus' }
+        priority:
+          type: boolean
+          description: Marked by a dispatcher. Priority events sort first.
+        location: { $ref: '#/components/schemas/EventLocation' }
+        source: { $ref: '#/components/schemas/FieldEventSource' }
+        fields:
+          type: array
+          description: Reporter contact details are returned to dispatchers only.
+          items: { $ref: '#/components/schemas/EventField' }
+        assignee:
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+        version: { type: integer, format: int32 }
+        createdAt: { type: string, format: date-time }
+        assignedAt: { type: string, format: date-time, nullable: true }
+        closedAt: { type: string, format: date-time, nullable: true }
+        acknowledged:
+          type: boolean
+          description: False until the assigned technician opens the event.
+        unreadMessages:
+          type: integer
+          format: int32
+          description: Messages the caller has not read yet.
+
+    FieldEventDetails:
+      allOf:
+        - $ref: '#/components/schemas/FieldEvent'
+        - type: object
+          required: [history, messages]
+          properties:
+            history:
+              type: array
+              items: { $ref: '#/components/schemas/StatusChange' }
+            messages:
+              type: array
+              items: { $ref: '#/components/schemas/Message' }
+
+    StatusChange:
+      type: object
+      description: One step in the event's life. The first entry is the creation (`from` is null, `to` is `new`).
+      required: [id, at, to]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        from:
+          allOf: [{ $ref: '#/components/schemas/EventStatus' }]
+          nullable: true
+        to: { $ref: '#/components/schemas/EventStatus' }
+        actor:
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+          description: Null when the system made the change.
+        assignee:
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+          description: Set on assignment and on transfer - the technician who received the event.
+        previousAssignee:
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+          description: Set on transfer only.
+        note:
+          type: string
+          nullable: true
+
+    Message:
+      type: object
+      required: [id, eventId, sender, senderRole, text, sentAt]
+      properties:
+        id: { type: string }
+        eventId: { type: string }
+        sender: { $ref: '#/components/schemas/UserRef' }
+        senderRole: { $ref: '#/components/schemas/UserRole' }
+        text: { type: string }
+        sentAt: { type: string, format: date-time }
+
+    AssignRequest:
+      type: object
+      required: [technicianId, expectedVersion]
+      properties:
+        technicianId: { type: string }
+        expectedVersion: { type: integer, format: int32 }
+
+    TransferRequest:
+      type: object
+      required: [technicianId, expectedVersion]
+      properties:
+        technicianId: { type: string }
+        expectedVersion: { type: integer, format: int32 }
+        note: { type: string, maxLength: 500 }
+
+    TransitionRequest:
+      type: object
+      required: [to]
+      properties:
+        to: { $ref: '#/components/schemas/EventStatus' }
+        note:
+          type: string
+          maxLength: 500
+          description: Why the event is waiting or cancelled, or a closing summary.
+        expectedVersion:
+          type: integer
+          format: int32
+          description: Omitted by the technician's offline replay, where the transition rule alone decides.
+
+    SetPriorityRequest:
+      type: object
+      required: [priority]
+      properties:
+        priority: { type: boolean }
+
+    SendMessageRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 1000 }
+
+    Technician:
+      type: object
+      required: [id, name, online, pushRegistered, activeEventIds]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        online:
+          type: boolean
+          description: True while the technician has an open hub connection.
+        lastSeenAt: { type: string, format: date-time, nullable: true }
+        pushRegistered:
+          type: boolean
+          description: False means the technician is not notified while the app is closed.
+        pushDeviceName: { type: string, nullable: true }
+        activeEventIds:
+          type: array
+          items: { type: string }
+
+    TechnicianPresence:
+      type: object
+      required: [technicianId, online]
+      properties:
+        technicianId: { type: string }
+        online: { type: boolean }
+        lastSeenAt: { type: string, format: date-time, nullable: true }
+
+    AssignmentRequestStatus:
+      type: string
+      enum: [pending, approved, rejected, withdrawn]
+
+    AssignmentRequest:
+      type: object
+      required: [id, eventId, technician, status, createdAt]
+      properties:
+        id: { type: string }
+        eventId: { type: string }
+        technician: { $ref: '#/components/schemas/UserRef' }
+        note: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/AssignmentRequestStatus' }
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time, nullable: true }
+        decidedBy:
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+          description: Null when the request was rejected automatically (the event went to someone else or was cancelled).
+
+    CreateAssignmentRequest:
+      type: object
+      properties:
+        note: { type: string, maxLength: 300 }
+
+    DecideAssignmentRequest:
+      type: object
+      required: [approve]
+      properties:
+        approve: { type: boolean }
+
+    NotificationKind:
+      type: string
+      enum:
+        - eventCreated
+        - eventAssigned
+        - eventTransferredToYou
+        - eventTransferredAway
+        - statusChanged
+        - messageReceived
+        - assignmentRequested
+        - assignmentRequestApproved
+        - assignmentRequestRejected
+
+    NotificationChannel:
+      type: string
+      description: How the notification reached the user.
+      enum: [live, push, stored]
+
+    UserNotification:
+      type: object
+      required: [id, kind, title, createdAt, read, channel]
+      properties:
+        id: { type: string }
+        kind: { $ref: '#/components/schemas/NotificationKind' }
+        eventId: { type: string, nullable: true }
+        title: { type: string }
+        body: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        read: { type: boolean }
+        channel: { $ref: '#/components/schemas/NotificationChannel' }
+
+    MarkNotificationsReadRequest:
+      type: object
+      description: Send `ids` to mark specific notifications, or `all` to mark everything.
+      properties:
+        ids:
+          type: array
+          items: { type: string }
+        all: { type: boolean }
+
+    PushPublicKey:
+      type: object
+      required: [publicKey]
+      properties:
+        publicKey: { type: string }
+
+    PushSubscriptionRequest:
+      type: object
+      required: [endpoint, keys]
+      properties:
+        endpoint: { type: string, format: uri }
+        keys:
+          type: object
+          required: [p256dh, auth]
+          properties:
+            p256dh: { type: string }
+            auth: { type: string }
+        deviceName: { type: string, example: 'Galaxy A54' }
+
+    RemovePushSubscriptionRequest:
+      type: object
+      required: [endpoint]
+      properties:
+        endpoint: { type: string, format: uri }
+
+    ProblemCode:
+      type: string
+      description: Stable, machine-readable reason. The client maps it to a message.
+      enum:
+        - invalid_credentials
+        - forbidden
+        - not_found
+        - validation_failed
+        - invalid_transition
+        - version_conflict
+        - already_assigned
+        - already_requested
+        - request_already_decided
+        - event_closed
+
+    Problem:
+      type: object
+      description: RFC 7807 problem details with a `code` extension.
+      required: [title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer, format: int32 }
+        detail: { type: string }
+        code: { $ref: '#/components/schemas/ProblemCode' }
+        currentVersion:
+          type: integer
+          format: int32
+          description: Present on `version_conflict`.

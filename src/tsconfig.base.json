@@ -1,0 +1,83 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "rootDir": ".",
+    "sourceMap": true,
+    "declaration": false,
+    "moduleResolution": "bundler",
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "es2022",
+    "module": "esnext",
+    "lib": [
+      "es2022",
+      "dom",
+      "dom.iterable"
+    ],
+    "skipLibCheck": true,
+    "skipDefaultLibCheck": true,
+    "paths": {
+      "@field-service/shared/data-access-api": [
+        "./libs/shared/data-access-api/src/index.ts"
+      ],
+      "@field-service/shared/util-auth": [
+        "./libs/shared/util-auth/src/index.ts"
+      ],
+      "@field-service/shared/util-events": [
+        "./libs/shared/util-events/src/index.ts"
+      ],
+      "@field-service/shared/ui-design-system": [
+        "./libs/shared/ui-design-system/src/index.ts"
+      ],
+      "@field-service/shared/ui-events": [
+        "./libs/shared/ui-events/src/index.ts"
+      ],
+      "@field-service/shared/feature-login": [
+        "./libs/shared/feature-login/src/index.ts"
+      ],
+      "@field-service/shared/feature-notifications": [
+        "./libs/shared/feature-notifications/src/index.ts"
+      ],
+      "@field-service/dispatcher/data-access-dispatch": [
+        "./libs/dispatcher/data-access-dispatch/src/index.ts"
+      ],
+      "@field-service/dispatcher/feature-events": [
+        "./libs/dispatcher/feature-events/src/index.ts"
+      ],
+      "@field-service/dispatcher/feature-technicians": [
+        "./libs/dispatcher/feature-technicians/src/index.ts"
+      ],
+      "@field-service/dispatcher/feature-assignment-requests": [
+        "./libs/dispatcher/feature-assignment-requests/src/index.ts"
+      ],
+      "@field-service/technician/data-access-offline": [
+        "./libs/technician/data-access-offline/src/index.ts"
+      ],
+      "@field-service/technician/feature-my-events": [
+        "./libs/technician/feature-my-events/src/index.ts"
+      ],
+      "@field-service/technician/feature-event-execution": [
+        "./libs/technician/feature-event-execution/src/index.ts"
+      ],
+      "@field-service/technician/feature-unassigned-events": [
+        "./libs/technician/feature-unassigned-events/src/index.ts"
+      ],
+      "@field-service/technician/feature-profile": [
+        "./libs/technician/feature-profile/src/index.ts"
+      ],
+      "@field-service/shared/api-models": [
+        "./libs/shared/api-models/src/index.ts"
+      ],
+      "@field-service/shared/data-access-notifications": [
+        "./libs/shared/data-access-notifications/src/index.ts"
+      ],
+      "@field-service/shared/util-e2e": [
+        "./libs/shared/util-e2e/src/index.ts"
+      ]
+    }
+  },
+  "exclude": [
+    "node_modules",
+    "tmp"
+  ]
+}

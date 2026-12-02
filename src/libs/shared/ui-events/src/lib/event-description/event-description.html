@@ -1,0 +1,18 @@
+@if (description()) {
+  <p #text class="text-[15px] leading-[1.6] font-medium" [class.line-clamp-2]="!expanded()">{{ description() }}</p>
+}
+
+<div class="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[12.5px]" [class]="description() ? 'mt-1.5' : ''">
+  @for (field of fields(); track field.label) {
+    <span class="inline-flex gap-1 whitespace-nowrap">
+      <span class="text-ink-3">{{ field.label }}</span>
+      <bdi class="font-semibold" [class.text-crit]="field.abnormal">{{ field.value }}</bdi>
+    </span>
+  }
+
+  @if (overflows()) {
+    <button type="button" class="ms-auto font-medium text-accent hover:underline" (click)="expanded.set(!expanded())">
+      {{ expanded() ? 'הצג פחות' : 'הצג עוד' }}
+    </button>
+  }
+</div>

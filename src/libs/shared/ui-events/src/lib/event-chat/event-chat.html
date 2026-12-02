@@ -1,0 +1,48 @@
+<header class="flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
+  <h3 class="text-[13.5px] font-semibold">{{ heading() }}</h3>
+  <span class="caption">{{ messages().length }} הודעות</span>
+</header>
+
+<div #messageList class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto bg-canvas p-4">
+  @for (message of messages(); track message.id) {
+    @let isMine = message.sender.id === currentUserId();
+
+    <div
+      class="max-w-[82%] rounded-[14px] px-3 py-2 text-[13.5px] leading-relaxed"
+      [class]="isMine ? 'self-end bg-accent-soft' : 'self-start border border-line bg-surface'"
+    >
+      @if (!isMine) {
+        <div class="caption mb-0.5">{{ message.sender.name }}</div>
+      }
+      <div class="whitespace-pre-line">{{ message.text }}</div>
+      <div class="caption mt-0.5 text-end">
+        @if (message.pending) {
+          ממתין לשליחה
+        } @else {
+          <span class="data-text">{{ message.sentAt | fsTime }}</span>
+        }
+      </div>
+    </div>
+  } @empty {
+    <div class="caption py-4 text-center">אין הודעות עדיין</div>
+  }
+</div>
+
+@if (readOnlyReason(); as reason) {
+  <div class="caption shrink-0 border-t border-line p-3 text-center">{{ reason }}</div>
+} @else {
+  <form class="flex shrink-0 items-end gap-2 border-t border-line bg-surface p-3" (submit)="$event.preventDefault(); submit()">
+    <textarea
+      class="field h-auto min-h-10 resize-none py-2 leading-snug"
+      rows="1"
+      [placeholder]="placeholder()"
+      [attr.aria-label]="placeholder()"
+      [value]="draft()"
+      (input)="draft.set($any($event.target).value)"
+      (keydown.enter)="onEnter($event)"
+    ></textarea>
+    <button fsButton variant="primary" type="submit" class="h-10 px-3" aria-label="שליחה" [disabled]="!draft().trim()">
+      <fs-icon name="send" class="-scale-x-100" />
+    </button>
+  </form>
+}

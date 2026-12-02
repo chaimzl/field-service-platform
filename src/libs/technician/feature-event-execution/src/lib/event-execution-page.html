@@ -1,0 +1,98 @@
+@if (openEvent(); as event) {
+  <!--
+    Same arrangement as the dispatcher's event screen, with the technician's components:
+    title across, main column (description, status, actions, conversation, history), map column.
+  -->
+  <div class="@container/detail min-h-0 flex-1 overflow-y-auto">
+    <div class="grid items-start gap-4 p-4 md:p-6 @min-[620px]/detail:grid-cols-[minmax(0,1fr)_clamp(240px,34%,330px)]">
+      <header class="grid min-w-0 gap-2.5 @min-[620px]/detail:col-span-2">
+        <a class="flex items-center gap-1 text-[13px] font-medium text-accent md:hidden" routerLink="/events">
+          <fs-icon name="back" />חזרה לאירועים שלי
+        </a>
+
+        <div class="flex flex-wrap items-center gap-2">
+          @if (event.priority) {
+            <fs-priority-flag />
+          }
+          <span class="data-text text-xs text-ink-3">{{ event.id }}</span>
+          @if (hasPendingChanges()) {
+            <span class="inline-flex h-[22px] items-center rounded bg-med-soft px-2 text-[11.5px] font-semibold text-med">
+              ממתין לשליחה
+            </span>
+          } @else {
+            <fs-status-pill [status]="event.status" />
+          }
+        </div>
+
+        <h1 class="text-[21px] leading-snug font-semibold tracking-tight md:text-2xl">{{ event.title }}</h1>
+
+        <div class="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-ink-2">
+          <span class="flex items-center gap-1.5"><fs-icon name="pin" class="text-ink-3" />{{ event.location.address }}</span>
+          @if (event.assignedAt; as assignedAt) {
+            <span class="flex items-center gap-1.5">
+              <fs-icon name="clock" class="text-ink-3" />הוקצה <span class="data-text">{{ assignedAt | fsTime }}</span>
+            </span>
+          }
+        </div>
+      </header>
+
+      <div class="grid min-w-0 gap-4">
+        @if (event.description; as description) {
+          <fs-event-description [description]="description" />
+        }
+
+        <div class="panel px-4 py-4"><fs-status-stepper [status]="event.status" /></div>
+
+        <!-- Wide screens: the buttons sit in the page. On a phone they are in the bar at the bottom. -->
+        <fs-execution-actions class="max-md:hidden" [event]="event" />
+      </div>
+
+      <aside class="grid min-w-0 gap-4 @min-[620px]/detail:sticky @min-[620px]/detail:top-5 @min-[620px]/detail:row-span-2">
+        <fs-event-map class="h-[300px] @min-[620px]/detail:h-[390px]" [location]="event.location" />
+        @if (event.fields.length) {
+          <fs-event-field-list [fields]="event.fields" />
+        }
+      </aside>
+
+      <div class="@container/talk min-w-0">
+        <div class="grid items-start gap-4 @min-[420px]/talk:grid-cols-2">
+          <!-- On a phone the conversation is a screen of its own, to leave room for the keyboard. -->
+          <a class="panel flex items-center gap-3 p-3.5 md:hidden" [routerLink]="['/events', event.id, 'chat']">
+            <fs-icon name="msg" class="text-accent" />
+            <span class="block min-w-0 flex-1">
+              <span class="block text-[13.5px] font-semibold">שיחה עם הסדרן · {{ event.messages.length }}</span>
+              <span class="caption block truncate">{{ event.messages.at(-1)?.text ?? 'אין הודעות עדיין' }}</span>
+            </span>
+            <fs-icon name="chev" class="text-ink-3" />
+          </a>
+
+          <fs-event-chat
+            class="max-md:hidden"
+            [class]="event.messages.length ? 'h-[420px]' : ''"
+            heading="שיחה עם הסדרן"
+            placeholder="הודעה לסדרן"
+            [messages]="event.messages"
+            [currentUserId]="currentUserId"
+            [readOnlyReason]="chatReadOnlyReason()"
+            (send)="sendMessage($event)"
+          />
+
+          <section class="panel p-4">
+            <h3 class="mb-3 flex items-center gap-2 text-[13px] font-semibold">
+              <fs-icon name="history" class="text-ink-3" />מה קרה עד עכשיו
+            </h3>
+            <fs-status-history [history]="event.history" [sourceName]="event.source.name" />
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phone: status buttons within thumb reach. -->
+  <fs-execution-actions class="shrink-0 border-t border-line bg-surface p-3 md:hidden" [event]="event" />
+} @else {
+  <fs-empty-state icon="inbox" heading="האירוע לא ברשימה שלך" class="m-auto">
+    ייתכן שהוא הושלם, בוטל או הועבר לטכנאי אחר.
+    <a emptyStateAction class="text-[13px] font-medium text-accent" routerLink="/events">חזרה לאירועים שלי</a>
+  </fs-empty-state>
+}

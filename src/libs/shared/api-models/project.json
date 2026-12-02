@@ -1,0 +1,13 @@
+{
+  "name": "shared-api-models",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/api-models/src",
+  "prefix": "fs",
+  "projectType": "library",
+  "tags": [
+    "scope:shared",
+    "type:model"
+  ],
+  "// targets": "to see all targets run: nx show project shared-api-models --web",
+  "targets": {}
+}

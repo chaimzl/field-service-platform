@@ -1,0 +1,13 @@
+{
+  "name": "dispatcher-data-access-dispatch",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/dispatcher/data-access-dispatch/src",
+  "prefix": "fs",
+  "projectType": "library",
+  "tags": [
+    "scope:dispatcher",
+    "type:data-access"
+  ],
+  "// targets": "to see all targets run: nx show project dispatcher-data-access-dispatch --web",
+  "targets": {}
+}

@@ -1,0 +1,30 @@
+<!-- Leaflet lays out left-to-right; the tile filter mutes the colours and inverts them in dark mode. -->
+<div #map dir="ltr" class="absolute inset-0 z-0 [&_.leaflet-tile-pane]:[filter:var(--fs-map-filter)]"></div>
+
+<span
+  class="absolute start-2 top-2 z-10 rounded-full border border-line bg-surface/85 px-2 py-1 text-[10px] leading-none text-ink-2 backdrop-blur"
+  dir="ltr"
+>
+  © OpenStreetMap
+</span>
+
+@if (moved()) {
+  <button
+    type="button"
+    class="absolute start-2 top-9 z-10 inline-flex h-[26px] items-center gap-1.5 rounded-full border border-line bg-surface/85 px-2.5 text-[11.5px] font-medium text-ink-2 backdrop-blur"
+    (click)="recenter()"
+  >
+    <fs-icon name="pin" class="size-3" />מרכוז
+  </button>
+}
+
+<div
+  class="absolute inset-x-2.5 bottom-2.5 z-10 rounded-xl border border-line bg-surface/90 px-3 py-2 shadow-popover backdrop-blur"
+>
+  <div class="truncate text-sm font-semibold">{{ location().address }}</div>
+  @if (hasCoordinates()) {
+    <div class="data-text mt-0.5 text-[11px] leading-tight text-ink-3">{{ coordinatesText() }}</div>
+  } @else {
+    <div class="caption mt-0.5">אין מיקום מדויק לאירוע הזה</div>
+  }
+</div>

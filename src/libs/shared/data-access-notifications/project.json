@@ -1,0 +1,13 @@
+{
+  "name": "shared-data-access-notifications",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/data-access-notifications/src",
+  "prefix": "fs",
+  "projectType": "library",
+  "tags": [
+    "scope:shared",
+    "type:data-access"
+  ],
+  "// targets": "to see all targets run: nx show project shared-data-access-notifications --web",
+  "targets": {}
+}

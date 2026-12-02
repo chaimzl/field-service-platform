@@ -1,0 +1,128 @@
+<!--
+  Layout follows the width of this pane, not of the window (the queue and the technicians rail take
+  their share first). Narrow: one column. Wide: title across, then the main column next to the map column.
+-->
+@if (openEvent(); as event) {
+  <div class="grid items-start gap-4 px-4 pt-4 pb-8 md:px-6 md:pt-5 @min-[620px]/detail:grid-cols-[minmax(0,1fr)_clamp(240px,34%,330px)]">
+    <!-- Title: status, name, where and when -->
+    <header class="grid min-w-0 gap-2.5 @min-[620px]/detail:col-span-2">
+      <!-- On a phone the queue is hidden while an event is open, so offer the way back. -->
+      <a class="flex items-center gap-1 text-[13px] font-medium text-accent md:hidden" routerLink="/events">
+        <fs-icon name="back" />חזרה לרשימת האירועים
+      </a>
+
+      <div class="flex flex-wrap items-center gap-2">
+        @if (event.priority) {
+          <fs-priority-flag />
+        }
+        <span class="data-text text-xs text-ink-3">{{ event.id }}</span>
+        <fs-status-pill [status]="event.status" />
+
+        @if (event.assignee; as assignee) {
+          <span class="flex items-center gap-1.5 text-[12.5px] text-ink-2">
+            <fs-avatar size="sm" [userId]="assignee.id" [name]="assignee.name" />
+            {{ assignee.name }} ·
+            <span [class.text-ok]="assigneeOnline()">{{ assigneeOnline() ? 'מחובר' : 'לא מחובר' }}</span>
+          </span>
+        } @else if (isActive()) {
+          <span class="caption">ממתין להקצאה</span>
+        }
+      </div>
+
+      <h1 class="text-xl leading-snug font-semibold tracking-tight md:text-2xl">{{ event.title }}</h1>
+
+      <div class="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-ink-2">
+        <span class="flex items-center gap-1.5"><fs-icon name="pin" class="text-ink-3" />{{ event.location.address }}</span>
+        <span class="flex items-center gap-1.5"><fs-icon name="radio" class="text-ink-3" />{{ event.source.name }}</span>
+        <span class="flex items-center gap-1.5">
+          <fs-icon name="clock" class="text-ink-3" />נקלט <span class="data-text">{{ event.createdAt | fsTime: true }}</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main column: what happened, where the event stands, what can be done -->
+    <div class="grid min-w-0 gap-4">
+      @if (event.description || event.fields.length) {
+        <fs-event-description [description]="event.description ?? ''" [fields]="event.fields" />
+      }
+
+      @if (event.status !== 'cancelled') {
+        <div class="panel px-4 py-4"><fs-status-stepper [status]="event.status" /></div>
+      }
+
+      @for (request of pendingRequests(); track request.id) {
+        <fs-pending-request-alert [request]="request" />
+      }
+
+      @if (isActive()) {
+        <fs-event-actions [event]="event" />
+      } @else if (event.closedAt; as closedAt) {
+        <fs-alert [tone]="event.status === 'done' ? 'success' : 'neutral'" [icon]="event.status === 'done' ? 'check' : 'x'">
+          <span class="font-semibold">
+            {{ event.status === 'done' ? 'האירוע הושלם' : 'האירוע בוטל' }} ·
+            <span class="data-text">{{ closedAt | fsTime }}</span>
+          </span>
+        </fs-alert>
+      }
+
+      <div class="grid grid-cols-3 rounded-lg bg-surface-2 p-1 text-center text-[13px] md:hidden" role="tablist">
+        @for (tab of mobileTabs(); track tab.id) {
+          <button
+            type="button"
+            role="tab"
+            class="py-2"
+            [class]="tab.id === mobileTab() ? 'rounded-md bg-surface font-semibold shadow-sm' : 'text-ink-2'"
+            [attr.aria-selected]="tab.id === mobileTab()"
+            (click)="mobileTab.set(tab.id)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Map column: stays in view while the main column scrolls -->
+    <aside
+      class="grid min-w-0 gap-4 @min-[620px]/detail:sticky @min-[620px]/detail:top-5 @min-[620px]/detail:row-span-2"
+      [class]="hiddenOnPhoneUnless('details')"
+    >
+      <fs-event-map class="h-[300px] @min-[620px]/detail:h-[390px]" [location]="event.location" />
+
+      <div class="panel grid gap-2 p-4">
+        <h3 class="mb-1 text-[13px] font-semibold">פרטי מקור</h3>
+        <dl class="grid grid-cols-[88px_minmax(0,1fr)] gap-y-1.5 text-[12.5px]">
+          <dt class="caption">מקור</dt>
+          <dd>{{ event.source.name }}</dd>
+          <dt class="caption">Agent</dt>
+          <dd>{{ event.source.agentName }}</dd>
+          <dt class="caption">מזהה במקור</dt>
+          <dd><span class="data-text">{{ event.source.externalId }}</span></dd>
+          <dt class="caption">גרסה</dt>
+          <dd><span class="data-text">v{{ event.version }}</span></dd>
+        </dl>
+      </div>
+    </aside>
+
+    <!-- Conversation and history, side by side when there is room -->
+    <div class="@container/talk min-w-0">
+      <div class="grid items-start gap-4 @min-[420px]/talk:grid-cols-2">
+        <fs-event-chat
+          [class]="[hiddenOnPhoneUnless('chat'), event.messages.length ? 'h-[420px]' : '']"
+          heading="עדכונים מהשטח"
+          [messages]="event.messages"
+          [currentUserId]="currentUserId"
+          [placeholder]="'הודעה ל' + (event.assignee?.name ?? '')"
+          [readOnlyReason]="chatReadOnlyReason()"
+          (send)="sendMessage($event)"
+        />
+
+        <section class="panel p-4" [class]="hiddenOnPhoneUnless('history')">
+          <h3 class="mb-3 flex items-center gap-2 text-[13px] font-semibold">
+            <fs-icon name="history" class="text-ink-3" />היסטוריית האירוע
+          </h3>
+          <fs-status-history [history]="event.history" [sourceName]="event.source.name" />
+        </section>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,104 @@
+{
+  "name": "technician-pwa",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "fs",
+  "sourceRoot": "apps/technician-pwa/src",
+  "tags": [
+    "scope:technician",
+    "type:app"
+  ],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": [
+        "{options.outputPath}"
+      ],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/technician-pwa",
+        "browser": "apps/technician-pwa/src/main.ts",
+        "tsConfig": "apps/technician-pwa/tsconfig.app.json",
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/technician-pwa/public"
+          },
+          {
+            "glob": "icons.svg",
+            "input": "libs/shared/ui-design-system/src/assets",
+            "output": "assets"
+          }
+        ],
+        "styles": [
+          "apps/technician-pwa/src/styles.css"
+        ]
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "500kb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all",
+          "serviceWorker": "apps/technician-pwa/ngsw-config.json"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "readyWhen": {
+        "signal": true
+      },
+      "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
+      "options": {
+        "port": 4300,
+        "proxyConfig": "proxy.conf.json"
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "technician-pwa:build:production"
+        },
+        "development": {
+          "buildTarget": "technician-pwa:build:development"
+        }
+      }
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false
+      }
+    },
+    "serve-static": {
+      "continuous": true,
+      "readyWhen": {
+        "signal": true
+      },
+      "dependsOn": [
+        "build"
+      ],
+      "executor": "@nx/web:file-server",
+      "options": {
+        "buildTarget": "technician-pwa:build",
+        "port": 4300,
+        "staticFilePath": "dist/apps/technician-pwa/browser",
+        "spa": true
+      }
+    }
+  }
+}

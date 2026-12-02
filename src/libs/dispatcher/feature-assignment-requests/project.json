@@ -1,0 +1,13 @@
+{
+  "name": "dispatcher-feature-assignment-requests",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/dispatcher/feature-assignment-requests/src",
+  "prefix": "fs",
+  "projectType": "library",
+  "tags": [
+    "scope:dispatcher",
+    "type:feature"
+  ],
+  "// targets": "to see all targets run: nx show project dispatcher-feature-assignment-requests --web",
+  "targets": {}
+}

@@ -1,0 +1,1923 @@
+<title>מסכי צומת</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  colors: {
+    bg:'var(--bg)', canvas:'var(--canvas)', surface:'var(--surface)', 'surface-2':'var(--surface-2)',
+    line:'var(--line)', 'line-strong':'var(--line-strong)', ink:'var(--ink)', 'ink-2':'var(--ink-2)', 'ink-3':'var(--ink-3)',
+    accent:'var(--accent)', 'accent-ink':'var(--accent-ink)', 'accent-soft':'var(--accent-soft)',
+    crit:'var(--crit)', 'crit-soft':'var(--crit-soft)', high:'var(--high)', 'high-soft':'var(--high-soft)',
+    med:'var(--med)', 'med-soft':'var(--med-soft)', low:'var(--low)', 'low-soft':'var(--low-soft)',
+    ok:'var(--ok)', 'ok-soft':'var(--ok-soft)', off:'var(--off)', onsolid:'var(--on-solid)',
+    teal:'var(--teal)', 'teal-soft':'var(--teal-soft)', violet:'var(--violet)', 'violet-soft':'var(--violet-soft)',
+    os:'var(--os-bg)', 'os-ink':'var(--os-ink)', 'os-ink-2':'var(--os-ink-2)', 'os-line':'var(--os-line)'
+  },
+  fontFamily: { sans:['"IBM Plex Sans Hebrew"','system-ui','sans-serif'], mono:['"IBM Plex Mono"','ui-monospace','monospace'] }
+}}}
+</script>
+<style>
+/* Layout: a drafting-board catalog. Sticky screen index on the start side, every screen in a real device frame on a dotted grid. */
+:root{
+  --bg:#E5EBF2; --grid:#CCD6E1; --canvas:#F3F6FA; --surface:#FFFFFF; --surface-2:#EDF2F7;
+  --line:#D8E0EA; --line-strong:#BDC9D6; --ink:#0C1724; --ink-2:#405064; --ink-3:#6F7F93;
+  --accent:#1663D6; --accent-ink:#FFFFFF; --accent-soft:#E0ECFD;
+  --teal:#0B8F84; --teal-soft:#D5F2EE; --violet:#6747D2; --violet-soft:#ECE6FD;
+  --crit:#D63A25; --crit-soft:#FDE3DE; --high:#DD6C0B; --high-soft:#FDEAD6; --med:#A87700; --med-soft:#FBEFC6;
+  --low:#5B6875; --low-soft:#E4E9EF; --ok:#14894A; --ok-soft:#D6F1E0; --off:#A3AEBA;
+  --on-solid:#FFFFFF; --bezel:#131C27; --shadow:rgba(12,30,55,.24); --scrim:#D2DBE5; --veil:rgba(10,24,42,.42);
+  --bar:#0C1A2C; --bar-2:#132740; --bar-ink:#EAF1FA; --bar-ink-2:#8EA3BC; --bar-line:#21374F;
+  --bar-ok:#4FD08A; --bar-med:#F2C14E; --bar-crit:#FF7A66;
+  --wall:#1C3550; --wall-2:#2F6A8F;
+  --os-bg:rgba(30,35,42,.94); --os-ink:#F2F4F6; --os-ink-2:#AEB6BF; --os-line:rgba(255,255,255,.1);
+  --pipe:#1F6FD1;
+  --map-filter:saturate(.5) contrast(1.06) brightness(1.03); --map-tint:rgba(22,99,214,.06); --map-fade:rgba(12,23,36,.2); --on-map:#FFFFFF; --elev:rgba(12,30,55,.06);
+  --h1b:#FDE6D3; --h1f:#B14F08; --h2b:#D2F1EC; --h2f:#08776D; --h3b:#E8E1FD; --h3f:#5838C2; --h4b:#FBDFEA; --h4f:#B01F5C;
+  --h5b:#DBE8FD; --h5f:#1858C2; --h6b:#D8F0DF; --h6f:#17763F; --h7b:#F0E4D6; --h7f:#7A501F; --h8b:#D3EFF6; --h8f:#0C708C;
+  --font-ui:"IBM Plex Sans Hebrew",system-ui,sans-serif; --font-data:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#070D14; --grid:#132030; --canvas:#0B121A; --surface:#111A24; --surface-2:#17222E;
+  --line:#21303F; --line-strong:#2F4256; --ink:#E6EDF5; --ink-2:#A7B5C4; --ink-3:#738398;
+  --accent:#5C9EFF; --accent-ink:#03122A; --accent-soft:#122A4D;
+  --teal:#3DD0C1; --teal-soft:#0D2F2C; --violet:#A994FF; --violet-soft:#211A45;
+  --crit:#FF705D; --crit-soft:#3D1913; --high:#FFA04B; --high-soft:#3A2410; --med:#F2C14E; --med-soft:#342A0E;
+  --low:#9AA7B4; --low-soft:#1D2834; --ok:#4FD08A; --ok-soft:#0E3220; --off:#56636F;
+  --on-solid:#07101A; --bezel:#2A3744; --shadow:rgba(0,0,0,.6); --scrim:#0A121B; --veil:rgba(0,0,0,.62);
+  --bar:#050A10; --bar-2:#0C1622; --bar-ink:#E6EDF5; --bar-ink-2:#7F92A8; --bar-line:#1A2736;
+  --wall:#0E1E30; --wall-2:#1B4566; --pipe:#5CA2F0;
+  --map-filter:invert(1) hue-rotate(180deg) saturate(.4) brightness(.84) contrast(.94); --map-tint:rgba(92,158,255,.07); --map-fade:rgba(0,0,0,.55); --elev:rgba(0,0,0,.3);
+  --h1b:#3A2311; --h1f:#F6A25D; --h2b:#0E2F2B; --h2f:#4FD3C3; --h3b:#241B47; --h3f:#AF9CFF; --h4b:#3B1526; --h4f:#F68DB6;
+  --h5b:#132A4B; --h5f:#7EB2FF; --h6b:#11301D; --h6f:#62D490; --h7b:#33261A; --h7f:#DCAE7F; --h8b:#0E2E37; --h8f:#5DCDE8;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#070D14; --grid:#132030; --canvas:#0B121A; --surface:#111A24; --surface-2:#17222E;
+  --line:#21303F; --line-strong:#2F4256; --ink:#E6EDF5; --ink-2:#A7B5C4; --ink-3:#738398;
+  --accent:#5C9EFF; --accent-ink:#03122A; --accent-soft:#122A4D;
+  --teal:#3DD0C1; --teal-soft:#0D2F2C; --violet:#A994FF; --violet-soft:#211A45;
+  --crit:#FF705D; --crit-soft:#3D1913; --high:#FFA04B; --high-soft:#3A2410; --med:#F2C14E; --med-soft:#342A0E;
+  --low:#9AA7B4; --low-soft:#1D2834; --ok:#4FD08A; --ok-soft:#0E3220; --off:#56636F;
+  --on-solid:#07101A; --bezel:#2A3744; --shadow:rgba(0,0,0,.6); --scrim:#0A121B; --veil:rgba(0,0,0,.62);
+  --bar:#050A10; --bar-2:#0C1622; --bar-ink:#E6EDF5; --bar-ink-2:#7F92A8; --bar-line:#1A2736;
+  --wall:#0E1E30; --wall-2:#1B4566; --pipe:#5CA2F0;
+  --map-filter:invert(1) hue-rotate(180deg) saturate(.4) brightness(.84) contrast(.94); --map-tint:rgba(92,158,255,.07); --map-fade:rgba(0,0,0,.55); --elev:rgba(0,0,0,.3);
+  --h1b:#3A2311; --h1f:#F6A25D; --h2b:#0E2F2B; --h2f:#4FD3C3; --h3b:#241B47; --h3f:#AF9CFF; --h4b:#3B1526; --h4f:#F68DB6;
+  --h5b:#132A4B; --h5f:#7EB2FF; --h6b:#11301D; --h6f:#62D490; --h7b:#33261A; --h7f:#DCAE7F; --h8b:#0E2E37; --h8f:#5DCDE8;
+  color-scheme:dark;
+}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--font-ui);-webkit-font-smoothing:antialiased}
+.page{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 80px;
+  background-image:radial-gradient(var(--grid) 1px,transparent 1.2px);background-size:22px 22px}
+.mono{font-family:var(--font-data);direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.scroller{overflow-x:auto;padding-bottom:10px;margin-inline:-4px;padding-inline:4px}
+h1,h2,h3{text-wrap:balance}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.live{position:relative;display:inline-block;width:8px;height:8px;border-radius:9999px;background:var(--ok);flex:none}
+.live::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--ok);animation:ping 1.8s ease-out infinite}
+@keyframes ping{to{transform:scale(2.6);opacity:0}}
+.spin{animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(-360deg)}}
+.badge{position:absolute;top:-5px;inset-inline-end:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:9999px;background:var(--crit);color:var(--on-solid);font:600 10px/16px var(--font-data);text-align:center}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding-inline-start:22px;padding-bottom:14px}
+.tl li::before{content:"";position:absolute;inset-inline-start:3px;top:6px;width:8px;height:8px;border-radius:9999px;background:var(--surface);border:1.5px solid var(--line-strong)}
+.tl li::after{content:"";position:absolute;inset-inline-start:7px;top:17px;bottom:2px;width:1px;background:var(--line)}
+.tl li:last-child::after{display:none}
+.tl li.tl-st::before{background:var(--accent);border-color:var(--accent)}
+.tl li.tl-sys::before{border-style:dashed}
+.notes li{position:relative;padding-inline-start:16px}
+.notes li::before{content:"";position:absolute;inset-inline-start:2px;top:.62em;width:6px;height:1.5px;background:var(--ink-3)}
+.mp-bg{fill:var(--surface-2)} .mp-road{stroke:var(--surface);stroke-width:13;fill:none} .mp-pipe{stroke:var(--pipe);stroke-width:2.5;fill:none;stroke-dasharray:7 4}
+.mp-halo{fill:var(--crit-soft)} .mp-pin{fill:var(--crit)} .mp-t{fill:var(--ink-3);font-size:10px;font-family:var(--font-ui)}
+.sm-zone{fill:none;stroke:var(--line-strong);stroke-dasharray:4 4}
+.sm-lbl{fill:var(--ink-3);font-size:11px;font-family:var(--font-ui)}
+.sm-node{fill:var(--surface);stroke:var(--line-strong);stroke-width:1.2}
+.sm-acc{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.8}
+.sm-t{fill:var(--ink);font-size:13px;font-weight:600;font-family:var(--font-ui)}
+.sm-edge{stroke:var(--ink-3);stroke-width:1.3;fill:none}
+.sm-edge-acc{stroke:var(--accent);stroke-width:1.6;fill:none}
+.sm-ah{fill:var(--ink-3)} .sm-ah-acc{fill:var(--accent)}
+.sm-acc-t{fill:var(--accent);font-size:11px;font-weight:600;font-family:var(--font-ui)}
+.spark rect{fill:var(--accent)} .spark rect.z{fill:var(--line-strong)}
+.wall{background:linear-gradient(160deg,var(--wall-2),var(--wall) 60%)}
+.os-card{background:var(--os-bg);color:var(--os-ink);backdrop-filter:blur(14px)}
+.batt{display:inline-block;width:20px;height:10px;border:1.5px solid currentColor;border-radius:3px;position:relative;opacity:.9}
+.batt::after{content:"";position:absolute;inset:1.5px;inset-inline-end:6px;background:currentColor;border-radius:1px}
+*{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:9999px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-button{display:none}
+::selection{background:var(--accent-soft)}
+.band{background:var(--bar);color:var(--bar-ink)}
+.band .dim{color:var(--bar-ink-2)}
+.band .av{border-color:var(--bar-line)}
+.band .pres{--tw-ring-color:var(--bar)}
+section[id^="d"] .code{background:var(--accent);color:var(--accent-ink)}
+section[id^="t"] .code{background:var(--teal);color:var(--on-solid)}
+section[id^="n"] .code{background:var(--violet);color:var(--on-solid)}
+.hue1{background:var(--h1b)!important;color:var(--h1f)!important;border-color:transparent!important}
+.hue2{background:var(--h2b)!important;color:var(--h2f)!important;border-color:transparent!important}
+.hue3{background:var(--h3b)!important;color:var(--h3f)!important;border-color:transparent!important}
+.hue4{background:var(--h4b)!important;color:var(--h4f)!important;border-color:transparent!important}
+.hue5{background:var(--h5b)!important;color:var(--h5f)!important;border-color:transparent!important}
+.hue6{background:var(--h6b)!important;color:var(--h6f)!important;border-color:transparent!important}
+.hue7{background:var(--h7b)!important;color:var(--h7f)!important;border-color:transparent!important}
+.hue8{background:var(--h8b)!important;color:var(--h8f)!important;border-color:transparent!important}
+.st::before{content:"";width:6px;height:6px;border-radius:9999px;background:currentColor;flex:none}
+.st-prog::before{animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.flash{animation:flash 3.6s ease-in-out infinite}
+@keyframes flash{0%,100%{background-color:transparent}40%,60%{background-color:var(--accent-soft)}}
+.pop{animation:pop .7s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes pop{from{transform:translateY(-10px) scale(.97)}to{transform:none}}
+.typing{display:inline-flex;gap:3px;align-items:center}
+.typing i{width:5px;height:5px;border-radius:9999px;background:var(--ink-3);animation:bob 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,60%,100%{transform:none}30%{transform:translateY(-3px)}}
+.flow-line{position:absolute;top:21px;right:10%;left:10%;height:2px;background:linear-gradient(to left,var(--violet),var(--accent),var(--high))}
+.flow-dot{position:absolute;top:16px;width:12px;height:12px;border-radius:9999px;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);animation:travel 3.4s cubic-bezier(.6,0,.4,1) infinite}
+@keyframes travel{from{right:10%}to{right:calc(90% - 12px)}}
+.mp-halo{transform-box:fill-box;transform-origin:center;animation:halo 2.2s ease-out infinite}
+@keyframes halo{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.7);opacity:0}}
+/* real map: OpenStreetMap tiles laid out as a 4×3 grid, cropped around the pin */
+.map{position:relative;overflow:hidden;max-width:1024px;border-radius:16px;border:1px solid var(--line-strong);background:var(--surface-2);box-shadow:0 20px 44px -28px var(--shadow);isolation:isolate}
+.map-layer{position:absolute;width:1024px;height:768px;display:grid;grid-template-columns:repeat(4,256px);grid-auto-rows:256px;direction:ltr;cursor:grab;
+  left:clamp(calc(100% - 1024px),calc(50% - var(--px)),0px);top:clamp(calc(100% - 768px),calc(42% - var(--py)),0px)}
+.map-layer img{display:block;width:256px;height:256px;max-width:none;filter:var(--map-filter);user-select:none;-webkit-user-drag:none}
+.map-layer::after{content:"";position:absolute;inset:0;background:var(--map-tint);pointer-events:none}
+.map::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 -70px 60px -50px var(--map-fade)}
+.map-pulse{position:absolute;left:var(--px);top:var(--py);width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:9999px;background:var(--crit);z-index:1;pointer-events:none;animation:mapPulse 2.2s ease-out infinite}
+@keyframes mapPulse{0%{transform:scale(.6);opacity:.5}100%{transform:scale(3.6);opacity:0}}
+.map-pin{position:absolute;left:var(--px);top:var(--py);width:34px;height:42px;transform:translate(-50%,-96%);z-index:2;pointer-events:none;filter:drop-shadow(0 6px 5px rgba(0,0,0,.3))}
+.map-card{position:absolute;inset-inline:10px;bottom:10px;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 22px -14px var(--shadow)}
+.map-narrow .map-ic{display:none}
+.map-card .mono{white-space:nowrap}
+.map-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--crit-soft);color:var(--crit);flex:none}
+.map-scale{display:flex;flex-direction:column;align-items:center;gap:3px;font:500 10.5px/1 var(--font-data);color:var(--ink-3);direction:ltr;flex:none}
+.map-scale i{display:block;width:49px;height:5px;border:1.5px solid var(--ink-3);border-top:0}
+.map-attr,.map-rc{position:absolute;top:8px;z-index:3;border-radius:9999px;background:color-mix(in srgb,var(--surface) 84%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink-2);border:1px solid var(--line)}
+.map-attr{left:8px;font-size:10px;line-height:1;padding:4px 8px;direction:ltr}
+.map-rc{right:8px;display:none;align-items:center;gap:5px;height:26px;padding:0 10px;font-size:11.5px;font-weight:500}
+.map.moved .map-rc{display:inline-flex}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style type="text/tailwindcss">
+@layer components{
+  .panel{@apply bg-surface border border-line rounded-[12px] shadow-[0_1px_2px_var(--elev)]}
+  .frame{@apply bg-canvas border border-line-strong rounded-[10px] overflow-hidden shrink-0 shadow-[0_18px_40px_-24px_var(--shadow)]}
+  .bbar{@apply flex items-center gap-3 h-9 px-3 bg-surface-2 border-b border-line}
+  .url{@apply flex items-center gap-1.5 h-6 px-2.5 rounded bg-surface border border-line text-[11.5px] text-ink-2 w-[420px]}
+  .tab{@apply inline-flex items-center gap-1.5 h-12 px-3 text-[13px] border-b-2 border-transparent text-[color:var(--bar-ink-2)]}
+  .tab-on{@apply font-semibold border-accent text-[color:var(--bar-ink)]}
+  .cnt{@apply inline-grid place-items-center min-w-[20px] h-[18px] px-1 rounded text-[11px] font-mono bg-[color:var(--bar-line)] text-[color:var(--bar-ink)]}
+  .cnt-acc{@apply bg-accent text-accent-ink}
+  .conn{@apply inline-flex items-center gap-2 h-7 px-2.5 rounded-md text-[12px] font-semibold bg-[color:var(--bar-2)] border border-[color:var(--bar-line)]}
+  .ibtn{@apply relative inline-grid place-items-center w-8 h-8 rounded-md text-ink-2 border border-transparent}
+  .btn{@apply inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-medium border border-line-strong bg-surface text-ink whitespace-nowrap}
+  .btn-pri{@apply bg-accent text-accent-ink border-accent}
+  .btn-ink{@apply bg-ink text-surface border-ink}
+  .btn-ghost{@apply bg-transparent border-transparent text-ink-2}
+  .btn-crit{@apply text-crit}
+  .btn-crit-solid{@apply bg-crit text-onsolid border-crit}
+  .btn-lg{@apply h-11 px-4 text-[14.5px] rounded-lg}
+  .btn:disabled{@apply opacity-45 cursor-not-allowed}
+  .field{@apply w-full h-9 px-3 rounded-md border border-line-strong bg-surface text-[13px] text-ink}
+  .area{@apply w-full px-3 py-2 rounded-md border border-line-strong bg-surface text-[13px] text-ink leading-relaxed resize-none}
+  .lbl{@apply block text-[12px] font-medium text-ink-2 mb-1.5}
+  .cap{@apply text-[11.5px] text-ink-3}
+  .k{@apply text-[11.5px] text-ink-3}
+  .v{@apply text-[13px] text-ink}
+  .st{@apply inline-flex items-center gap-1.5 h-[22px] px-2 rounded text-[11.5px] font-semibold whitespace-nowrap}
+  .st-new{@apply bg-accent-soft text-accent border border-accent}
+  .st-asg{@apply bg-teal-soft text-teal}
+  .st-prog{@apply bg-ok-soft text-ok}
+  .st-wait{@apply bg-med-soft text-med}
+  .st-done{@apply bg-low-soft text-low}
+  .st-cxl{@apply bg-low-soft text-ink-3 line-through}
+  .pf{@apply inline-flex items-center gap-1 h-[22px] px-2 rounded bg-high-soft text-high border border-high text-[11.5px] font-semibold whitespace-nowrap shrink-0}
+  .av{@apply relative inline-grid place-items-center w-8 h-8 rounded-full bg-surface-2 border border-line text-[11.5px] font-semibold text-ink-2 shrink-0}
+  .av-sm{@apply w-6 h-6 text-[10px]}
+  .pres{@apply absolute -bottom-0.5 -end-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-surface}
+  .qrow{@apply grid grid-cols-[1fr_auto] gap-3 items-start px-4 py-3 border-b border-line relative}
+  .qrow-sel{@apply bg-accent-soft}
+  .qrow-sel::before{content:"";@apply absolute inset-y-0 start-0 w-[3px] bg-accent}
+  .fresh{@apply inline-flex items-center h-[18px] px-1.5 rounded bg-crit-soft text-crit text-[10.5px] font-semibold}
+  .box{@apply flex gap-2.5 p-3 rounded-md text-[12.5px] leading-relaxed text-ink}
+  .box-crit{@apply bg-crit-soft}
+  .box-med{@apply bg-med-soft}
+  .box-ok{@apply bg-ok-soft}
+  .box-acc{@apply bg-accent-soft}
+  .box-low{@apply bg-surface-2}
+  .chip{@apply inline-flex items-center gap-1 h-[22px] px-2 rounded border border-line bg-surface-2 text-[11.5px] text-ink-2 whitespace-nowrap}
+  .fchip{@apply inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-line text-[12px] text-ink-2 bg-surface}
+  .fchip-on{@apply bg-ink text-surface border-ink}
+  .modal{@apply bg-surface border border-line-strong rounded-[12px] w-[440px] shrink-0 shadow-[0_24px_60px_-20px_var(--shadow)] overflow-hidden}
+  .mh{@apply flex items-start justify-between gap-3 px-5 pt-4 pb-3 border-b border-line}
+  .mf{@apply flex items-center justify-end gap-2 px-5 py-3 border-t border-line bg-canvas}
+  .opt{@apply flex items-center gap-3 px-3 py-2.5 rounded-md border border-transparent}
+  .opt-on{@apply border-accent bg-accent-soft}
+  .radio{@apply w-4 h-4 rounded-full border-[1.5px] border-line-strong shrink-0 grid place-items-center}
+  .radio-on{@apply border-accent}
+  .radio-on::after{content:"";@apply w-2 h-2 rounded-full bg-accent}
+  .sec{@apply pt-16 scroll-mt-4}
+  .sec-head{@apply flex flex-wrap items-start gap-x-4 gap-y-3 mb-6 pb-4 border-b border-line}
+  .code{@apply inline-flex items-center h-7 px-2 rounded-md bg-ink text-surface text-[12px] font-semibold}
+  .sec-head h2{@apply text-[21px] font-semibold tracking-tight leading-tight}
+  .sec-sub{@apply text-[14px] text-ink-2 max-w-[72ch] mt-1.5 leading-relaxed}
+  .tags{@apply flex flex-wrap gap-1.5 ms-auto}
+  .tag{@apply inline-flex items-center h-6 px-2 rounded text-[11px] font-semibold font-mono}
+  .tag-e2e{@apply bg-accent text-accent-ink}
+  .tag-sk{@apply border border-line-strong text-ink-2}
+  .ref{@apply inline-flex items-center h-6 px-2 rounded text-[11px] bg-surface border border-line text-ink-2}
+  .vlabel{@apply flex items-center gap-2 mb-2.5 text-[12.5px] font-medium text-ink-2}
+  .vlabel b{@apply inline-grid place-items-center w-5 h-5 rounded bg-surface border border-line-strong text-[11px] text-ink font-semibold}
+  .notes{@apply mt-6 grid gap-2 text-[13.5px] text-ink-2 max-w-[92ch] leading-relaxed}
+  .phone{@apply relative w-[340px] h-[700px] shrink-0 rounded-[40px] border-[9px] border-[var(--bezel)] bg-canvas overflow-hidden flex flex-col shadow-[0_24px_50px_-26px_var(--shadow)]}
+  .ph{@apply flex items-center gap-2 px-4 h-12 shrink-0 border-b border-line bg-surface}
+  .ph h3{@apply text-[16px] font-semibold}
+  .pbody{@apply flex-1 overflow-hidden p-3 flex flex-col gap-2.5}
+  .tc{@apply bg-surface border border-line rounded-[12px] p-3.5}
+  .sheet{@apply absolute inset-x-0 bottom-0 bg-surface rounded-t-[18px] border-t border-line-strong px-4 pt-2 pb-6 shadow-[0_-20px_40px_-20px_var(--shadow)]}
+  .grab{@apply mx-auto mb-3 w-10 h-1 rounded-full bg-line-strong}
+  .msg{@apply max-w-[80%] rounded-[12px] px-3 py-2 text-[13px] leading-relaxed}
+  .msg-them{@apply bg-surface border border-line self-start}
+  .msg-me{@apply bg-accent-soft self-end}
+  .idx a{@apply flex items-center gap-2 py-1 text-[13px] text-ink-2 hover:text-ink}
+  .idx a span.mono{@apply text-[11px] text-ink-3 w-9}
+  .th{@apply text-start text-[11.5px] font-medium text-ink-3 px-4 py-2.5 border-b border-line whitespace-nowrap}
+  .td{@apply px-4 py-3 border-b border-line align-top text-[13px]}
+  .evc{@apply inline-flex items-center gap-1.5 h-[22px] px-2 rounded border border-line bg-surface text-[11.5px]}
+  .dot{@apply inline-block w-1.5 h-1.5 rounded-full shrink-0}
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 24 24"><path d="M12 12 4.5 5.5M12 12l7.5-6.5M12 12v8.5"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M2 2l20 20"/></symbol>
+  <symbol id="wifi" viewBox="0 0 24 24"><path d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.86a10 10 0 0 1 14 0M8.5 16.43a5 5 0 0 1 7 0"/></symbol>
+  <symbol id="signal" viewBox="0 0 24 24"><path d="M3 20h.01M8 20v-4M13 20v-8M18 20V8"/></symbol>
+  <symbol id="radio" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect width="16" height="10" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="m3 3 18 9-18 9 3-9-3-9ZM6 12h15"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="plug" viewBox="0 0 24 24"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="nav" viewBox="0 0 24 24"><path d="m3 11 19-9-9 19-2-8-8-2z"/></symbol>
+  <symbol id="server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="cloud-up" viewBox="0 0 24 24"><path d="M12 13v8M8 17l4-4 4 4"/><path d="M20 16.6A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+  <symbol id="zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+</svg>
+
+<div dir="rtl" class="page">
+<div class="max-w-[1480px] mx-auto">
+
+<!-- Catalog header -->
+<header class="pt-10 pb-8 border-b border-line">
+  <div class="flex flex-wrap items-start justify-between gap-6">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2.5">
+        <span class="grid place-items-center w-8 h-8 rounded-md bg-ink text-surface"><svg class="i !w-5 !h-5"><use href="#logo"/></svg></span>
+        <span class="text-[16px] font-semibold">צומת</span>
+        <span class="mono text-[11px] text-ink-3 tracking-[.14em]">FIELD EVENT MANAGEMENT</span>
+      </div>
+      <h1 class="mt-6 text-[34px] sm:text-[44px] font-semibold tracking-tight leading-[1.08]">קטלוג מסכים ומצבים</h1>
+      <p class="mt-3 max-w-[64ch] text-[15px] text-ink-2 leading-relaxed">כל המסכים של מערכת ניהול אירועי השטח, לשני התפקידים: סדרן במוקד, שעובד בדפדפן במחשב, וטכנאי בשטח, שעובד באפליקציית ווב בטלפון. הלקוח בדוגמה הוא מוקד תפעול של תאגיד מים עירוני: 3 סדרנים ו-40 טכנאים. לכל מסך מוצגות גרסה למחשב וגרסה לטלפון.</p>
+    </div>
+    <div class="flex flex-col items-end gap-3">
+      <a href="https://claude.ai/artifact/Cv3m45EmCwPY3t8ogW45Sf" target="_blank" rel="noopener" class="btn btn-pri"><svg class="i"><use href="#zap"/></svg>לאפליקציה החיה</a>
+      <button type="button" id="themeBtn" class="btn"><svg class="i"><use href="#moon"/></svg><span id="themeLbl">ערכת צבע: מערכת</span></button>
+      <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-[12.5px]">
+        <dt class="text-ink-3">גרסת עיצוב</dt><dd class="mono text-ink">0.6</dd>
+        <dt class="text-ink-3">עודכן</dt><dd class="mono text-ink">01.12.2026</dd>
+        <dt class="text-ink-3">מסכים</dt><dd class="mono text-ink">21</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[12.5px] text-ink-2">
+    <span class="flex items-center gap-2"><span class="tag tag-e2e">E2E</span>חלק מה-Flow שממומש מקצה לקצה</span>
+    <span class="flex items-center gap-2"><span class="tag tag-sk">Skeleton</span>מבנה, ממשקים ו-stubs בלבד</span>
+    <span class="flex items-center gap-2"><span class="ref">§4</span>סעיף בדרישות המטלה</span>
+  </div>
+  <div class="mt-8 panel p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5"><div class="flex items-center gap-2"><span class="tag tag-e2e">E2E</span><span class="text-[14px] font-semibold">ה-Flow שממומש מקצה לקצה</span></div><span class="cap">מהמקור עד המסך של הסדרן · <span class="mono">~216ms</span></span></div>
+    <div class="scroller"><div class="relative grid grid-cols-5 min-w-[720px] text-center">
+      <span class="flow-line"></span><span class="flow-dot"></span>
+      <div class="relative z-10 grid justify-items-center gap-1.5"><span class="grid place-items-center w-11 h-11 rounded-full" style="background:var(--violet-soft);color:var(--violet)"><svg class="i !w-5 !h-5"><use href="#radio"/></svg></span><div class="text-[13px] font-semibold">מקור חיצוני</div><div class="mono text-[11px] text-ink-3">HTTPS · HMAC</div></div>
+      <div class="relative z-10 grid justify-items-center gap-1.5"><span class="grid place-items-center w-11 h-11 rounded-full" style="background:var(--violet-soft);color:var(--violet)"><svg class="i !w-5 !h-5"><use href="#plug"/></svg></span><div class="text-[13px] font-semibold">Agent</div><div class="mono text-[11px] text-ink-3">Outbox · 202</div></div>
+      <div class="relative z-10 grid justify-items-center gap-1.5"><span class="grid place-items-center w-11 h-11 rounded-full" style="background:var(--accent-soft);color:var(--accent)"><svg class="i !w-5 !h-5"><use href="#shield"/></svg></span><div class="text-[13px] font-semibold">שרת מרכזי</div><div class="mono text-[11px] text-ink-3">Idempotency</div></div>
+      <div class="relative z-10 grid justify-items-center gap-1.5"><span class="grid place-items-center w-11 h-11 rounded-full" style="background:var(--teal-soft);color:var(--teal)"><svg class="i !w-5 !h-5"><use href="#server"/></svg></span><div class="text-[13px] font-semibold">SQL Server</div><div class="mono text-[11px] text-ink-3">Events · History</div></div>
+      <div class="relative z-10 grid justify-items-center gap-1.5"><span class="grid place-items-center w-11 h-11 rounded-full" style="background:var(--high-soft);color:var(--high)"><svg class="i !w-5 !h-5"><use href="#bell"/></svg></span><div class="text-[13px] font-semibold">סדרן</div><div class="mono text-[11px] text-ink-3">SignalR · Push</div></div>
+    </div></div>
+  </div>
+</header>
+
+<!-- Mobile index -->
+<nav class="lg:hidden scroller mt-4"><div class="flex gap-1.5 w-max text-[12px]">
+  <a href="#ref" class="fchip">שפה משותפת</a><a href="#cov" class="fchip">כיסוי מול המסמך</a><a href="#d01" class="fchip">סדרן D-01…D-10</a><a href="#t01" class="fchip">טכנאי T-01…T-08</a><a href="#n01" class="fchip">התראות מערכת</a>
+</div></nav>
+
+<div class="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
+<aside class="hidden lg:block">
+  <nav class="idx sticky top-6 pt-14 grid gap-5">
+    <div><div class="cap mb-1.5">בסיס</div><a href="#ref"><span class="mono">R</span>שפה משותפת</a><a href="#cov"><span class="mono">C</span>כיסוי מול המסמך</a></div>
+    <div><div class="cap mb-1.5">סדרן · דפדפן במחשב</div>
+      <a href="#d01"><span class="mono">D-01</span>כניסה</a>
+      <a href="#d02"><span class="mono">D-02</span>קונסולה · אירוע נכנס</a>
+      <a href="#d03"><span class="mono">D-03</span>מצבי חיבור</a>
+      <a href="#d04"><span class="mono">D-04</span>אירוע בטיפול</a>
+      <a href="#d05"><span class="mono">D-05</span>הקצאה</a>
+      <a href="#d06"><span class="mono">D-06</span>העברה, עדיפות, ביטול</a>
+      <a href="#d07"><span class="mono">D-07</span>לוח טכנאים</a>
+      <a href="#d08"><span class="mono">D-08</span>בקשות לקיחה</a>
+      <a href="#d09"><span class="mono">D-09</span>התראות והרשאת Push</a>
+      <a href="#d10"><span class="mono">D-10</span>מצבי קצה</a>
+    </div>
+    <div><div class="cap mb-1.5">טכנאי · טלפון</div>
+      <a href="#t01"><span class="mono">T-01</span>האירועים שלי</a>
+      <a href="#t02"><span class="mono">T-02</span>פרטי אירוע</a>
+      <a href="#t03"><span class="mono">T-03</span>עדכון סטטוס</a>
+      <a href="#t04"><span class="mono">T-04</span>שיחה עם הסדרן</a>
+      <a href="#t05"><span class="mono">T-05</span>אירועים פנויים</a>
+      <a href="#t06"><span class="mono">T-06</span>העברה בין טכנאים</a>
+      <a href="#t07"><span class="mono">T-07</span>הפעלת התראות</a>
+      <a href="#t08"><span class="mono">T-08</span>עבודה בלי קליטה</a>
+    </div>
+    <div><div class="cap mb-1.5">מחוץ לאפליקציה</div>
+      <a href="#n01"><span class="mono">N-01</span>התראה במחשב</a>
+      <a href="#n02"><span class="mono">N-02</span>מסך נעילה</a>
+      <a href="#n03"><span class="mono">N-03</span>שני ערוצים</a>
+    </div>
+  </nav>
+</aside>
+
+<main class="min-w-0">
+
+<!-- R -->
+<section id="ref" class="sec">
+  <div class="sec-head">
+    <span class="code mono">R</span>
+    <div class="min-w-0 flex-1"><h2>שפה משותפת: מצבי אירוע, עדיפות ונוכחות</h2>
+      <p class="sec-sub">כל מסך נשען על המונחים האלה. המעברים בתרשים הם היחידים שהשרת מאפשר. כל ניסיון אחר נדחה בשרת עם 409, גם אם הלקוח שלח אותו.</p></div>
+    <div class="tags"><span class="ref">§5</span><span class="ref">§3</span></div>
+  </div>
+  <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div class="panel p-5 min-w-0">
+      <div class="flex items-baseline justify-between gap-3 mb-3"><h3 class="text-[14px] font-semibold">מחזור החיים של אירוע</h3><span class="cap">מימין לשמאל, לפי סדר הטיפול</span></div>
+      <div class="scroller">
+      <svg viewBox="0 0 1000 250" class="w-full min-w-[760px] h-auto block" role="img" aria-label="תרשים מעברי מצבים של אירוע">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="sm-ah"/></marker>
+          <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="sm-ah-acc"/></marker>
+        </defs>
+        <rect x="330" y="8" width="610" height="234" rx="12" class="sm-zone"/>
+        <text x="928" y="232" text-anchor="end" class="sm-lbl">מצבים פעילים</text>
+        <line x1="992" y1="90" x2="913" y2="90" class="sm-edge-acc" marker-end="url(#ah2)"/>
+        <text x="956" y="80" text-anchor="middle" class="sm-acc-t">קליטה</text>
+        <rect x="790" y="70" width="120" height="40" rx="7" class="sm-acc"/><text x="850" y="95" text-anchor="middle" class="sm-t">חדש</text>
+        <text x="850" y="130" text-anchor="middle" class="sm-acc-t">סוף ה-Flow הממומש</text>
+        <line x1="788" y1="90" x2="693" y2="90" class="sm-edge" marker-end="url(#ah)"/>
+        <text x="740" y="80" text-anchor="middle" class="sm-lbl">הקצאה</text>
+        <rect x="570" y="70" width="120" height="40" rx="7" class="sm-node"/><text x="630" y="95" text-anchor="middle" class="sm-t">מוקצה</text>
+        <path d="M612 69C612 34 648 34 648 66" class="sm-edge" marker-end="url(#ah)"/>
+        <text x="630" y="28" text-anchor="middle" class="sm-lbl">העברה בין טכנאים</text>
+        <line x1="568" y1="90" x2="483" y2="90" class="sm-edge" marker-end="url(#ah)"/>
+        <text x="526" y="80" text-anchor="middle" class="sm-lbl">התחלת טיפול</text>
+        <rect x="360" y="70" width="120" height="40" rx="7" class="sm-node"/><text x="420" y="95" text-anchor="middle" class="sm-t">בטיפול</text>
+        <path d="M405 112V172" class="sm-edge" marker-end="url(#ah)"/>
+        <text x="397" y="146" text-anchor="end" class="sm-lbl">השהיה</text>
+        <path d="M435 173V113" class="sm-edge" marker-end="url(#ah)"/>
+        <text x="444" y="146" text-anchor="start" class="sm-lbl">חזרה לטיפול</text>
+        <rect x="360" y="175" width="120" height="40" rx="7" class="sm-node"/><text x="420" y="200" text-anchor="middle" class="sm-t">ממתין למידע</text>
+        <line x1="358" y1="90" x2="213" y2="90" class="sm-edge" marker-end="url(#ah)"/>
+        <text x="268" y="80" text-anchor="middle" class="sm-lbl">סיום טיפול</text>
+        <line x1="328" y1="195" x2="213" y2="195" class="sm-edge" marker-end="url(#ah)"/>
+        <text x="268" y="185" text-anchor="middle" class="sm-lbl">ביטול · סדרן</text>
+        <text x="268" y="212" text-anchor="middle" class="sm-lbl">מכל מצב פעיל</text>
+        <rect x="90" y="70" width="120" height="40" rx="7" class="sm-node"/><rect x="94" y="74" width="112" height="32" rx="5" class="sm-node"/><text x="150" y="95" text-anchor="middle" class="sm-t">הושלם</text>
+        <rect x="90" y="175" width="120" height="40" rx="7" class="sm-node"/><rect x="94" y="179" width="112" height="32" rx="5" class="sm-node"/><text x="150" y="200" text-anchor="middle" class="sm-t">בוטל</text>
+      </svg>
+      </div>
+      <p class="cap mt-2">מסגרת כפולה = מצב סופי, בלי מעברים יוצאים. העברה בין טכנאים לא משנה מצב; היא מחליפה את הבעלים ומחזירה את האירוע ל"מוקצה".</p>
+    </div>
+    <div class="panel p-5 grid gap-5 content-start">
+      <div>
+        <h3 class="text-[13px] font-semibold mb-2.5">סימון עדיפות</h3>
+        <p class="text-[12.5px] text-ink-2 leading-relaxed"><span class="pf"><svg class="i !w-3 !h-3"><use href="#up"/></svg>עדיפות</span> הסדרן מסמן אירוע בעדיפות או מסיר את הסימון. אירוע מסומן מופיע ראשון בתור ובראש הרשימה של הטכנאי. במסמך המטלה אין רמות עדיפות, ולכן זה סימון אחד ולא סולם.</p>
+      </div>
+      <div>
+        <h3 class="text-[13px] font-semibold mb-2.5">נוכחות טכנאי</h3>
+        <ul class="grid gap-2.5 text-[12.5px] text-ink-2">
+          <li class="flex gap-2.5"><span class="w-2.5 h-2.5 mt-1 rounded-full bg-ok shrink-0"></span><span><b class="font-medium text-ink">מחובר</b> · חיבור פעיל. עדכונים מגיעים למסך מיד.</span></li>
+          <li class="flex gap-2.5"><span class="w-2.5 h-2.5 mt-1 rounded-full bg-off shrink-0"></span><span><b class="font-medium text-ink">לא מחובר</b> · אין חיבור פעיל. התראות נשלחות כ-Push למכשירים הרשומים.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-[13px] font-semibold mb-2.5">סטטוסים בממשק</h3>
+        <div class="flex flex-wrap gap-1.5"><span class="st st-new">חדש</span><span class="st st-asg">מוקצה</span><span class="st st-prog">בטיפול</span><span class="st st-wait">ממתין למידע</span><span class="st st-done">הושלם</span><span class="st st-cxl">בוטל</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- C -->
+<section id="cov" class="sec">
+  <div class="sec-head">
+    <span class="code mono">C</span>
+    <div class="min-w-0 flex-1"><h2>כיסוי מול מסמך המטלה</h2>
+      <p class="sec-sub">כל דרישת ממשק מהמסמך, והמסך שעונה עליה. מתחת לטבלה מופיעות ההנחות: מקומות שבהם המסמך לא מפרט, והעיצוב היה חייב לבחור.</p></div>
+    <div class="tags"><span class="ref">§3</span><span class="ref">§4</span><span class="ref">§5</span><span class="ref">§6</span></div>
+  </div>
+  <div class="panel overflow-hidden"><div class="overflow-x-auto"><table class="w-full min-w-[720px] border-collapse">
+    <thead><tr><th class="th">דרישה במסמך</th><th class="th">סעיף</th><th class="th">מסכים</th></tr></thead>
+    <tbody>
+      <tr><td class="td font-semibold bg-surface-2" colspan="3">סדרן</td></tr>
+      <tr><td class="td">רואה את כל האירועים הפעילים</td><td class="td mono">§3א</td><td class="td"><a href="#d02" class="evc mono">D-02</a></td></tr>
+      <tr><td class="td">התראה מיידית על אירוע חדש, גם כשהדפדפן סגור <span class="tag tag-e2e ms-1">E2E</span></td><td class="td mono">§3א · §4</td><td class="td"><a href="#d02" class="evc mono">D-02</a> <a href="#d09" class="evc mono">D-09</a> <a href="#n01" class="evc mono">N-01</a></td></tr>
+      <tr><td class="td">מקצה אירועים לטכנאים</td><td class="td mono">§3א</td><td class="td"><a href="#d05" class="evc mono">D-05</a></td></tr>
+      <tr><td class="td">הקצאה לכל טכנאי, ללא קשר למצב חיבורו</td><td class="td mono">§3א</td><td class="td"><a href="#d05" class="evc mono">D-05 ב</a></td></tr>
+      <tr><td class="td">לוח מחוונים: סטטוס חיבור של כל הטכנאים ורשימת האירועים שלהם</td><td class="td mono">§3א · §2ב</td><td class="td"><a href="#d07" class="evc mono">D-07</a></td></tr>
+      <tr><td class="td">העברת אירוע מטכנאי לטכנאי, ושני הצדדים מקבלים עדכון מיידי</td><td class="td mono">§3א · §2ב</td><td class="td"><a href="#d06" class="evc mono">D-06 א</a> <a href="#t06" class="evc mono">T-06</a></td></tr>
+      <tr><td class="td">סגירת אירוע</td><td class="td mono">§3א</td><td class="td"><a href="#d04" class="evc mono">D-04</a></td></tr>
+      <tr><td class="td">סימון עדיפות</td><td class="td mono">§3א</td><td class="td"><a href="#d06" class="evc mono">D-06 ב</a> <a href="#d04" class="evc mono">D-04</a></td></tr>
+      <tr><td class="td">התראה כשטכנאי שולח עדכון על אירוע פעיל</td><td class="td mono">§3א</td><td class="td"><a href="#d04" class="evc mono">D-04</a> <a href="#d09" class="evc mono">D-09</a></td></tr>
+      <tr><td class="td font-semibold bg-surface-2" colspan="3">טכנאי</td></tr>
+      <tr><td class="td">רואה אך ורק אירועים שמוקצים לו</td><td class="td mono">§3ב</td><td class="td"><a href="#t01" class="evc mono">T-01</a> <a href="#d10" class="evc mono">D-10 ב</a></td></tr>
+      <tr><td class="td">התראה מיידית על הקצאה, גם כשהדפדפן סגור</td><td class="td mono">§3ב · §4</td><td class="td"><a href="#t01" class="evc mono">T-01 א</a> <a href="#n02" class="evc mono">N-02</a></td></tr>
+      <tr><td class="td">עדכון סטטוס, רק במעברים מוגדרים</td><td class="td mono">§3ב · §5</td><td class="td"><a href="#t02" class="evc mono">T-02</a> <a href="#t03" class="evc mono">T-03</a></td></tr>
+      <tr><td class="td">בקשה לקבל על עצמו אירוע פנוי</td><td class="td mono">§3ב</td><td class="td"><a href="#t05" class="evc mono">T-05</a> <a href="#d08" class="evc mono">D-08</a></td></tr>
+      <tr><td class="td">הערה או עדכון לסדרן על אירוע פעיל</td><td class="td mono">§3ב</td><td class="td"><a href="#t04" class="evc mono">T-04</a></td></tr>
+      <tr><td class="td font-semibold bg-surface-2" colspan="3">חוצה תפקידים</td></tr>
+      <tr><td class="td">מצב א׳: עדכון מיידי במסך בלי רענון</td><td class="td mono">§4</td><td class="td"><a href="#d02" class="evc mono">D-02</a> <a href="#t01" class="evc mono">T-01</a></td></tr>
+      <tr><td class="td">מצב ב׳: התראה כשהדפדפן סגור, ולחיצה מנווטת למסך הרלוונטי</td><td class="td mono">§4</td><td class="td"><a href="#n01" class="evc mono">N-01</a> <a href="#n02" class="evc mono">N-02</a> <a href="#n03" class="evc mono">N-03</a></td></tr>
+      <tr><td class="td">שמירת ה-Subscription של כל משתמש</td><td class="td mono">§4</td><td class="td"><a href="#d09" class="evc mono">D-09</a> <a href="#t07" class="evc mono">T-07</a></td></tr>
+      <tr><td class="td">מצבי האירוע והמעברים המותרים ביניהם</td><td class="td mono">§5</td><td class="td"><a href="#ref" class="evc mono">R</a> <a href="#t03" class="evc mono">T-03 ב</a></td></tr>
+      <tr><td class="td">כל שינוי סטטוס נשמר עם חותמת זמן ומשתמש מבצע, וההיסטוריה מוצגת בממשק</td><td class="td mono">§5</td><td class="td"><a href="#d04" class="evc mono">D-04</a> <a href="#t02" class="evc mono">T-02</a></td></tr>
+      <tr><td class="td">אימות משתמשים</td><td class="td mono">§6</td><td class="td"><a href="#d01" class="evc mono">D-01</a></td></tr>
+      <tr><td class="td">הפרדת הרשאות בין סדרן לטכנאי</td><td class="td mono">§6</td><td class="td"><a href="#d10" class="evc mono">D-10 ב</a> <a href="#t02" class="evc mono">T-02</a></td></tr>
+      <tr><td class="td">התנהגות הממשק כשהחיבור לשרת נקטע</td><td class="td mono">§4 · §7.7</td><td class="td"><a href="#d03" class="evc mono">D-03</a></td></tr>
+      <tr><td class="td">בונוס: עבודת טכנאי בלי חיבור לרשת</td><td class="td mono">בונוס</td><td class="td"><a href="#t08" class="evc mono">T-08</a></td></tr>
+    </tbody>
+  </table></div></div>
+  <div class="mt-6">
+    <div class="panel p-5">
+      <h3 class="text-[14px] font-semibold">פרשנות לדרישה שלא מפורטת במסמך</h3>
+      <ul class="grid gap-x-8 gap-y-3 mt-3 text-[13px] text-ink-2 leading-relaxed lg:grid-cols-2">
+        <li><b class="font-medium text-ink">"לסמן עדיפות".</b> סימון אחד, בלי רמות ובלי יעדי זמן. אירוע מסומן עולה לראש התור.</li>
+        <li><b class="font-medium text-ink">סדר התור.</b> מסומנים בעדיפות קודם, ואחריהם החדשים ביותר. המסמך לא מגדיר סדר.</li>
+        <li><b class="font-medium text-ink">"לסגור אירוע".</b> הסדרן סוגר רק אירוע שנמצא בטיפול. ביטול אפשרי מכל מצב פעיל.</li>
+        <li><b class="font-medium text-ink">העברה בין טכנאים.</b> האירוע חוזר ל"מוקצה" עד שהטכנאי החדש מתחיל טיפול.</li>
+        <li><b class="font-medium text-ink">אירועים פנויים.</b> המסמך אומר שהטכנאי רואה רק את מה שהוקצה לו, וגם שהוא יכול לבקש אירוע פנוי. הפתרון כאן הוא תצוגת פנויים מצומצמת: כותרת וכתובת, בלי פרטי מדווח.</li>
+        <li><b class="font-medium text-ink">"שולח בקשה".</b> הסדרן מאשר או דוחה. המסמך מתאר רק את שליחת הבקשה.</li>
+        <li><b class="font-medium text-ink">מיקום על מפה.</b> המסמך מגדיר לכל אירוע מיקום. הוא מוצג גם על מפה אמיתית (OpenStreetMap), בלי ניווט ובלי מיקום טכנאים.</li>
+        <li><b class="font-medium text-ink">"הערה / עדכון לסדרן".</b> שיחה צמודה לאירוע, שגם הסדרן יכול לענות בה.</li>
+      </ul>
+      <p class="cap mt-4 leading-relaxed">כל מה שלא נדרש במסמך הוסר מהמסכים. הרשימה הזו היא מה שנשאר: בחירות שבלעדיהן הדרישה לא שלמה, וכדאי לציין אותן במסמך הארכיטקטורה.</p>
+    </div>
+  </div>
+</section>
+
+<!-- D-01 -->
+<section id="d01" class="sec">
+  <div class="sec-head">
+    <span class="code mono">D-01</span>
+    <div class="min-w-0 flex-1"><h2>כניסה למערכת</h2>
+      <p class="sec-sub">מסך כניסה אחד לשני התפקידים. השרת מחזיר את התפקיד בתוך הטוקן, והלקוח מפנה את הסדרן לקונסולה ואת הטכנאי לרשימה שלו. ההפניה היא נוחות בלבד; כל הרשאה נבדקת שוב בשרת.</p></div>
+    <div class="tags"><span class="tag tag-e2e">E2E</span><span class="ref">§6</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-6 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>ברירת מחדל</figcaption>
+      <div class="frame w-[540px]"><div data-bbar="dispatch.utility.local/login"></div>
+        <div class="grid place-items-center py-14">
+          <form class="w-[320px] grid gap-4" onsubmit="event.preventDefault()">
+            <div class="flex items-center gap-2"><span class="grid place-items-center w-7 h-7 rounded-md bg-ink text-surface"><svg class="i"><use href="#logo"/></svg></span><span class="font-semibold">צומת</span></div>
+            <div><h3 class="text-[20px] font-semibold">כניסה למערכת</h3><p class="cap mt-1">מוקד תפעול · תאגיד המים</p></div>
+            <div><label class="lbl" for="u1">שם משתמש</label><input id="u1" class="field mono text-left" value="shira.levi"></div>
+            <div><label class="lbl" for="p1">סיסמה</label><input id="p1" type="password" class="field" value="hunter2hunter"></div>
+            <button type="submit" class="btn btn-pri h-10">כניסה</button>
+            <p class="flex items-start gap-2 cap leading-relaxed"><svg class="i !w-3.5 !h-3.5 mt-0.5 text-ok"><use href="#lock"/></svg>החיבור מוצפן. אחרי הכניסה תועבר למסך שמתאים לתפקיד שלך.</p>
+          </form>
+        </div>
+      </div>
+    </figure>
+    <figure><figcaption class="vlabel"><b>ב</b>פרטים שגויים</figcaption>
+      <div class="frame w-[540px]"><div data-bbar="dispatch.utility.local/login"></div>
+        <div class="grid place-items-center py-14">
+          <form class="w-[320px] grid gap-4" onsubmit="event.preventDefault()">
+            <div class="flex items-center gap-2"><span class="grid place-items-center w-7 h-7 rounded-md bg-ink text-surface"><svg class="i"><use href="#logo"/></svg></span><span class="font-semibold">צומת</span></div>
+            <div><h3 class="text-[20px] font-semibold">כניסה למערכת</h3><p class="cap mt-1">מוקד תפעול · תאגיד המים</p></div>
+            <div class="box box-crit"><svg class="i text-crit mt-0.5"><use href="#alert"/></svg><span>שם המשתמש או הסיסמה שגויים.</span></div>
+            <div><label class="lbl" for="u2">שם משתמש</label><input id="u2" class="field mono text-left !border-crit" value="shira.levi"></div>
+            <div><label class="lbl" for="p2">סיסמה</label><input id="p2" type="password" class="field !border-crit" value=""></div>
+            <button type="submit" class="btn btn-pri h-10">כניסה</button>
+          </form>
+        </div>
+      </div>
+    </figure>
+    <figure><figcaption class="vlabel"><b>ג</b>מובייל</figcaption>
+      <div class="phone"><div data-sb="07:58"></div>
+        <form class="pbody !p-6 justify-center !gap-4" onsubmit="event.preventDefault()">
+          <div class="flex items-center gap-2"><span class="grid place-items-center w-8 h-8 rounded-lg bg-accent text-accent-ink"><svg class="i"><use href="#logo"/></svg></span><span class="font-semibold text-[16px]">צומת</span></div>
+          <div><h3 class="text-[24px] font-semibold">כניסה למערכת</h3><p class="cap mt-1">מוקד תפעול · תאגיד המים</p></div>
+          <div><label class="lbl" for="u4">שם משתמש</label><input id="u4" class="field !h-11 mono text-left" value="shira.levi"></div>
+          <div><label class="lbl" for="p4">סיסמה</label><input id="p4" type="password" class="field !h-11" value="hunter2hunter"></div>
+          <button type="submit" class="btn btn-pri btn-lg w-full">כניסה</button>
+          <p class="flex items-start gap-2 cap leading-relaxed"><svg class="i !w-3.5 !h-3.5 mt-0.5 text-ok"><use href="#lock"/></svg>אותו מסך לסדרן ולטכנאי. התפקיד נקבע בשרת.</p>
+        </form></div></figure>
+  </div></div>
+</section>
+
+<!-- D-02 -->
+<section id="d02" class="sec">
+  <div class="sec-head">
+    <span class="code mono">D-02</span>
+    <div class="min-w-0 flex-1"><h2>קונסולת הסדרן: אירוע חדש נכנס</h2>
+      <p class="sec-sub">המסך הראשי של הסדרן. הסדרן עובד על EV-1872, ובאותו רגע חיישן לחץ מדווח על EV-1873. השורה נכנסת לראש התור, והודעה קופצת מופיעה בלי לקטוע את מה שהוא עושה. זה סוף ה-Flow שנדרש לממש.</p></div>
+    <div class="tags"><span class="tag tag-e2e">E2E</span><span class="ref">§3א</span><span class="ref">§4 מצב א׳</span></div>
+  </div>
+  <div class="vlabel"><b>א</b>מחשב</div>
+  <div class="scroller">
+    <div class="frame w-[1440px]">
+      <div data-bbar="dispatch.utility.local/events/EV-1872"></div>
+      <div data-abar="events" data-conn="live"></div>
+      <div class="grid grid-cols-[380px_minmax(0,1fr)_272px] h-[720px] relative">
+        <!-- queue -->
+        <div class="bg-surface border-e border-line flex flex-col min-h-0">
+          <div class="px-4 pt-4 pb-3 border-b border-line grid gap-3">
+            <div class="flex items-center justify-between"><h3 class="text-[15px] font-semibold">אירועים פעילים <span class="mono text-ink-3 font-normal text-[13px]">14</span></h3></div>
+            <div class="relative"><svg class="i absolute top-2.5 start-2.5 text-ink-3"><use href="#search"/></svg><input id="q1" class="field ps-8" placeholder="חיפוש לפי מספר, כתובת או מקור"></div>
+            <div class="flex flex-wrap gap-1.5"><span class="fchip fchip-on">הכל 14</span><span class="fchip">חדש 3</span><span class="fchip">מוקצה 5</span><span class="fchip">בטיפול 4</span><span class="fchip">ממתין 2</span></div>
+            <div class="cap">מסומנים בעדיפות קודם, ואחריהם החדשים ביותר</div>
+          </div>
+          <div class="flex-1 overflow-hidden" data-queue="EV-1872"></div>
+        </div>
+        <!-- detail: main column + map column on the full height -->
+        <div class="px-6 pt-5 overflow-hidden min-w-0 bg-canvas grid content-start gap-4">
+              <div class="grid gap-2.5">
+                <div class="flex items-center gap-2 flex-wrap"><span class="mono text-[12px] text-ink-3">EV-1872</span><span class="st st-new">חדש</span><span class="cap">ממתין להקצאה</span></div>
+                <h2 class="text-[24px] font-semibold tracking-tight leading-snug">נזילה במדרכה מול בניין מגורים</h2>
+                <div class="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-ink-2">
+                  <span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#pin"/></svg>רח׳ ויצמן 96</span>
+                  <span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#radio"/></svg>מוקד 106</span>
+                  <span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#clock"/></svg>נקלט <span class="mono">13:56:22</span></span>
+                </div>
+              </div>
+          <div class="grid grid-cols-[minmax(0,1fr)_252px] gap-4 items-start">
+            <div class="grid gap-4 min-w-0">
+              <div class="panel px-4 py-3">
+                <p class="text-[15px] leading-[1.6] font-medium text-ink line-clamp-2">תושבת מדווחת על מים שנובעים מהמדרכה מול הכניסה לבניין, כשלושה מטרים מהמרזב. זרימה קבועה מהבוקר, השלולית מגיעה לכביש. לדבריה המים צלולים ואין ריח, והלחץ בברזים בדירה תקין.</p>
+                <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1 mt-1.5 text-[12.5px]"><span class="whitespace-nowrap"><span class="text-ink-3">מדווחת</span> <span class="font-semibold">תושבת · <span class="mono">054-•••-4417</span></span></span><span class="whitespace-nowrap"><span class="text-ink-3">קטגוריה</span> <span class="font-semibold">מים · קו אספקה</span></span><button type="button" class="ms-auto font-medium text-accent hover:underline">הצג עוד</button></div>
+              </div>
+              <div class="panel px-5 py-4" data-stepper="0"></div>
+              <div class="grid gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" class="btn btn-pri"><svg class="i"><use href="#users"/></svg>הקצאה לטכנאי</button>
+                  <button type="button" class="btn"><svg class="i"><use href="#up"/></svg>סימון עדיפות</button>
+                  <button type="button" class="btn" disabled title="סגירה אפשרית רק כשהאירוע בטיפול"><svg class="i"><use href="#check"/></svg>סגירת אירוע</button>
+                  <button type="button" class="btn btn-crit-solid"><svg class="i"><use href="#x"/></svg>ביטול אירוע</button>
+                </div>
+                <p class="cap">סגירה אפשרית רק כשהאירוע בטיפול.</p>
+              </div>
+              <div class="grid grid-cols-2 gap-4 items-start">
+                <div class="panel flex flex-col overflow-hidden">
+                  <div class="flex items-center justify-between px-4 py-3 border-b border-line"><h3 class="text-[13.5px] font-semibold">עדכונים מהשטח</h3><span class="cap">0 הודעות</span></div>
+                  <div class="p-4 bg-canvas cap text-center">אין הודעות עדיין</div>
+                  <div class="p-3 cap text-center border-t border-line">אין טכנאי מוקצה. אפשר לכתוב אחרי ההקצאה.</div>
+                </div>
+                <div class="panel p-4">
+                  <h3 class="text-[13px] font-semibold mb-3 flex items-center gap-2"><svg class="i text-ink-3"><use href="#history"/></svg>היסטוריית האירוע</h3>
+                  <ol class="tl text-[12.5px] leading-relaxed">
+                    <li class="tl-st"><div class="flex flex-wrap items-baseline gap-x-2"><span class="mono text-[11.5px] text-ink-3">13:56:22</span><span>חדש · נקלט ממוקד 106 דרך Agent מוקד-צפון</span></div><div class="cap">מערכת</div></li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+            <aside class="grid gap-4 min-w-0">
+              <div data-map="662,570" data-addr="רח׳ ויצמן 96" class="map-narrow h-[390px]"></div>
+              <div class="panel p-4 grid gap-2"><h3 class="text-[13px] font-semibold mb-1">פרטי מקור</h3>
+                <dl class="grid grid-cols-[88px_minmax(0,1fr)] gap-y-1.5 text-[12.5px]"><dt class="k">מקור</dt><dd>מוקד 106</dd><dt class="k">Agent</dt><dd>מוקד-צפון</dd><dt class="k">מזהה במקור</dt><dd><span class="mono">106-884213</span></dd><dt class="k">גרסה</dt><dd><span class="mono">v1</span></dd></dl></div>
+            </aside>
+          </div>
+        </div>
+        <!-- technicians rail -->
+        <div class="bg-surface border-s border-line overflow-hidden" data-rail></div>
+        <!-- toast -->
+        <div class="pop absolute top-4 end-3 w-[248px] bg-surface border border-line-strong rounded-[12px] p-4 shadow-[0_22px_50px_-18px_var(--shadow)]">
+          <div class="flex items-center gap-2 text-[12px] text-ink-2"><span class="live"></span>אירוע חדש · <span data-tick>לפני 3 שניות</span><button type="button" class="ibtn ms-auto -my-1 !w-7 !h-7" aria-label="סגור"><svg class="i"><use href="#x"/></svg></button></div>
+          <div class="flex items-start gap-2.5 mt-2"><div class="min-w-0"><div class="text-[14.5px] font-semibold leading-snug">ירידת לחץ חדה בקו ראשי</div><div class="text-[12px] text-ink-3 mt-0.5">חיישן לחץ PS-114 · רח׳ הכרמל 22</div></div></div>
+          <div class="flex gap-2 mt-3.5"><button type="button" class="btn btn-pri h-7 text-[12px]">הקצה עכשיו</button><button type="button" class="btn h-7 text-[12px]">פתח</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-10"><div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>ב</b>מובייל · התור</figcaption>
+      <div class="phone"><div data-sb="14:02"></div><div data-dmh="אירועים" data-conn="live"></div>
+        <div class="px-3 py-2.5 bg-surface border-b border-line flex gap-1.5 overflow-hidden shrink-0"><span class="fchip fchip-on">הכל 14</span><span class="fchip">חדש 3</span><span class="fchip">מוקצה 5</span><span class="fchip">בטיפול 4</span></div>
+        <div class="flex-1 overflow-hidden bg-surface relative"><div data-queue="none"></div>
+          <div class="pop absolute top-2 inset-x-2 bg-surface border border-line-strong rounded-[14px] p-3 shadow-[0_18px_40px_-14px_var(--shadow)]">
+            <div class="flex items-center gap-2 text-[11.5px] text-ink-2"><span class="live"></span>אירוע חדש · <span data-tick>לפני 3 שניות</span></div>
+            <div class="flex items-start gap-2 mt-1.5"><div class="min-w-0"><div class="text-[14px] font-semibold leading-snug">ירידת לחץ חדה בקו ראשי</div><div class="cap">PS-114 · רח׳ הכרמל 22</div></div></div>
+            <div class="grid grid-cols-2 gap-2 mt-2.5"><button type="button" class="btn btn-pri h-9">הקצה</button><button type="button" class="btn h-9">פתח</button></div>
+          </div></div>
+        <div data-dtabs="events"></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ג</b>מובייל · אירוע חדש</figcaption>
+      <div class="phone"><div data-sb="14:02"></div><div data-dmh="EV-1872" data-back></div>
+        <div class="pbody !p-4 !gap-3.5">
+          <div class="flex items-center gap-2"><span class="st st-new">חדש</span></div>
+          <h2 class="text-[20px] font-semibold leading-snug">נזילה במדרכה מול בניין מגורים</h2>
+          <div class="grid gap-1.5 text-[13px] text-ink-2"><span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#pin"/></svg>רח׳ ויצמן 96</span><span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#radio"/></svg>מוקד 106 · <span class="mono">106-884213</span></span></div>
+          <div class="tc !p-3"><p class="text-[14.5px] leading-[1.6] font-medium line-clamp-2">תושבת מדווחת על מים שנובעים מהמדרכה מול הכניסה לבניין, כשלושה מטרים מהמרזב. זרימה קבועה מהבוקר.</p><div class="flex mt-1 text-[12.5px]"><span class="text-ink-3">מים · קו אספקה</span><span class="ms-auto font-medium text-accent">הצג עוד</span></div></div>
+          <div class="tc !p-3" data-stepper="0"></div>
+          <div class="grid grid-cols-3 p-1 rounded-lg bg-surface-2 border border-line text-[12.5px] text-center shrink-0"><span class="py-1.5 rounded-md bg-surface font-semibold shadow-[0_1px_2px_var(--elev)]">מפה ומקור</span><span class="py-1.5 text-ink-2">שיחה · 0</span><span class="py-1.5 text-ink-2">היסטוריה</span></div>
+          <div data-map="662,570" data-addr="רח׳ ויצמן 96" class="h-[170px] shrink-0"></div>
+        </div>
+        <div class="p-3 pb-5 border-t border-line bg-surface grid grid-cols-[1fr_auto] gap-2"><button type="button" class="btn btn-pri btn-lg"><svg class="i"><use href="#users"/></svg>הקצה לטכנאי</button><button type="button" class="btn btn-lg" aria-label="עוד פעולות"><svg class="i"><use href="#more"/></svg></button></div>
+      </div></figure>
+  </div></div></div>
+  <ul class="notes">
+    <li>האירוע החדש נכנס לראש התור, מתחת לאירועים שסומנו בעדיפות, עם תגית "נכנס עכשיו" למשך 10 שניות. אם הסדרן גלל באמצע הרשימה, התור לא קופץ; מופיע כפתור "אירוע חדש למעלה".</li>
+    <li>ההודעה הקופצת נעלמת אחרי 8 שניות. ההתראה עצמה נשארת במרכז ההתראות עד שקוראים אותה.</li>
+    <li>"סגור אירוע" כבוי במצב חדש כי המעבר לא קיים במכונת המצבים. השרת דוחה אותו גם אם מישהו עוקף את הכפתור.</li>
+  </ul>
+</section>
+
+<!-- D-03 -->
+<section id="d03" class="sec">
+  <div class="sec-head">
+    <span class="code mono">D-03</span>
+    <div class="min-w-0 flex-1"><h2>מצבי חיבור בקונסולה</h2>
+      <p class="sec-sub">הסדרן חייב לדעת אם המסך שמולו עדכני. מסך שנראה חי אבל קפוא הוא הכשל המסוכן ביותר במוקד, ולכן מצב החיבור תמיד גלוי, וכל ירידה בו מוסברת במילים.</p></div>
+    <div class="tags"><span class="ref">§4</span><span class="ref">§7.7</span></div>
+  </div>
+  <div class="grid gap-6">
+    <figure><figcaption class="vlabel"><b>א</b>חי · מצב רגיל, בלי פס הודעה</figcaption>
+      <div class="scroller"><div class="frame w-[1100px]"><div data-abar="events" data-conn="live"></div><div class="bg-surface" data-queue="x" data-mini></div></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>מתחבר מחדש</figcaption>
+      <div class="scroller"><div class="frame w-[1100px]"><div data-abar="events" data-conn="re"></div>
+        <div class="flex items-center gap-3 px-4 h-11 bg-med-soft text-[13px]"><svg class="i text-med spin"><use href="#refresh"/></svg><span>החיבור לשרת נקטע. מתחבר מחדש, ניסיון 3. הנתונים במסך נכונים ל-<span class="mono">14:05:12</span>.</span><button type="button" class="btn h-7 text-[12px] ms-auto">נסה עכשיו</button></div>
+        <div class="bg-surface" data-queue="x" data-mini></div></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ג</b>מנותק · הנתונים עלולים להיות ישנים</figcaption>
+      <div class="scroller"><div class="frame w-[1100px]"><div data-abar="events" data-conn="off"></div>
+        <div class="flex items-center gap-3 px-4 h-11 bg-crit-soft text-[13px]"><svg class="i text-crit"><use href="#wifi-off"/></svg><span>אין חיבור לשרת כבר 2 דקות. ייתכן שאירועים חדשים לא מופיעים כאן. התראות Push ממשיכות להגיע למחשב הזה.</span><button type="button" class="btn h-7 text-[12px] ms-auto">נסה שוב</button></div>
+        <div class="bg-surface opacity-55 grayscale" data-queue="x" data-mini></div></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ד</b>החיבור חזר · השלמת פערים</figcaption>
+      <div class="scroller"><div class="frame w-[1100px]"><div data-abar="events" data-conn="live"></div>
+        <div class="flex items-center gap-3 px-4 h-11 bg-ok-soft text-[13px]"><svg class="i text-ok"><use href="#check"/></svg><span>החיבור חזר. נטענו 3 עדכונים שהתקבלו בזמן הניתוק, כולל אירוע חדש אחד.</span><button type="button" class="btn h-7 text-[12px] ms-auto">הצג מה השתנה</button></div>
+        <div class="bg-surface" data-queue="x" data-mini></div></div></div></figure>
+  </div>
+  <div class="mt-10"><div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>ה</b>מובייל · מתחבר מחדש</figcaption>
+      <div class="phone"><div data-sb="14:05"></div><div data-dmh="אירועים" data-conn="re"></div>
+        <div class="flex items-start gap-2.5 px-4 py-3 bg-med-soft text-[12.5px] leading-relaxed shrink-0"><svg class="i text-med spin mt-0.5"><use href="#refresh"/></svg><span>מתחבר מחדש, ניסיון 3. הנתונים נכונים ל-<span class="mono">14:05:12</span>.</span></div>
+        <div class="flex-1 overflow-hidden bg-surface" data-queue="x" data-mini></div><div data-dtabs="events"></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ו</b>מובייל · מנותק</figcaption>
+      <div class="phone"><div data-sb="14:07"></div><div data-dmh="אירועים" data-conn="off"></div>
+        <div class="grid gap-2 px-4 py-3 bg-crit-soft text-[12.5px] leading-relaxed shrink-0"><div class="flex items-start gap-2.5"><svg class="i text-crit mt-0.5"><use href="#wifi-off"/></svg><span>אין חיבור לשרת כבר 2 דקות. ייתכן שחסרים אירועים חדשים. התראות Push ממשיכות להגיע.</span></div><button type="button" class="btn h-8 text-[12px] justify-self-start">נסה שוב</button></div>
+        <div class="flex-1 overflow-hidden bg-surface opacity-55 grayscale" data-queue="x" data-mini></div><div data-dtabs="events"></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ז</b>מובייל · החיבור חזר</figcaption>
+      <div class="phone"><div data-sb="14:08"></div><div data-dmh="אירועים" data-conn="live"></div>
+        <div class="flex items-start gap-2.5 px-4 py-3 bg-ok-soft text-[12.5px] leading-relaxed shrink-0"><svg class="i text-ok mt-0.5"><use href="#check"/></svg><span>החיבור חזר. נטענו 3 עדכונים, כולל אירוע חדש אחד.</span></div>
+        <div class="flex-1 overflow-hidden bg-surface" data-queue="x" data-mini></div><div data-dtabs="events"></div></div></figure>
+  </div></div></div>
+  <ul class="notes">
+    <li>בחיבור מחדש הלקוח מבקש מהשרת את כל מה שהשתנה מאז העדכון האחרון שקיבל. הוא לא מניח שהשרת ישלח שוב את מה שפוספס.</li>
+    <li>בזמן ניתוק השרת רואה את הסדרן כלא מחובר ושולח לו Push. כך אירוע חדש לא נבלע גם כשהמסך תקוע.</li>
+    <li>"מתחבר מחדש" מוצג רק אחרי 3 שניות בלי חיבור, כדי שקפיצה רגעית ברשת לא תהבהב על המסך.</li>
+  </ul>
+</section>
+
+<!-- D-04 -->
+<section id="d04" class="sec">
+  <div class="sec-head">
+    <span class="code mono">D-04</span>
+    <div class="min-w-0 flex-1"><h2>אירוע בטיפול: שיחה והיסטוריה</h2>
+      <p class="sec-sub">כאן מוחלפת שיחת הטלפון. הטכנאי כותב מהשטח, הסדרן מקבל התראה ועונה, וכל שינוי סטטוס נרשם עם שעה ומבצע. זה המסך שמישהו יפתח בעוד חצי שנה, כשתגיע תלונה.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§3א</span><span class="ref">§5</span></div>
+  </div>
+  <div class="vlabel"><b>א</b>מחשב</div>
+  <div class="scroller">
+    <div class="frame w-[1240px]">
+      <div data-bbar="dispatch.utility.local/events/EV-1869"></div>
+      <div data-abar="events" data-conn="live"></div>
+      <div class="px-6 pt-4 text-[12.5px] text-ink-3 flex items-center gap-1.5">אירועים<svg class="i !w-3.5 !h-3.5"><use href="#chev"/></svg><span class="mono">EV-1869</span></div>
+      <div class="grid grid-cols-[minmax(0,1fr)_380px] gap-6 p-6 pt-3">
+        <div class="grid gap-5 content-start min-w-0">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap"><span class="pf"><svg class="i !w-3 !h-3"><use href="#up"/></svg>עדיפות</span><span class="mono text-[12px] text-ink-3">EV-1869</span><span class="st st-prog">בטיפול</span>
+              <span class="flex items-center gap-1.5 text-[12.5px] text-ink-2 ms-3"><span class="av av-sm">יא<span class="pres bg-ok"></span></span>יוסי אברהם · מחובר</span></div>
+            <h2 class="text-[24px] font-semibold tracking-tight mt-3">תקלת משאבה בתחנת שאיבה 3</h2>
+            <div class="flex flex-wrap gap-x-5 gap-y-1.5 mt-2 text-[13px] text-ink-2">
+              <span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#pin"/></svg>תחנה 3, רח׳ קרן היסוד</span>
+              <span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#radio"/></svg>SCADA · תג <span class="mono">PS3.P2.FAULT</span></span>
+              <span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#clock"/></svg>נקלט <span class="mono">12:54:10</span></span>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn"><svg class="i"><use href="#swap"/></svg>העבר לטכנאי אחר</button>
+            <button type="button" class="btn !border-high !text-high"><svg class="i"><use href="#up"/></svg>הסרת עדיפות</button>
+            <button type="button" class="btn btn-ink"><svg class="i"><use href="#check"/></svg>סגור אירוע</button>
+            <button type="button" class="btn btn-ghost btn-crit">בטל אירוע</button>
+          </div>
+          <div class="panel px-5 py-4" data-stepper="2"></div>
+          <div class="panel flex flex-col">
+            <div class="flex items-center justify-between px-5 py-3 border-b border-line"><h3 class="text-[13px] font-semibold">עדכונים מהשטח</h3><span class="cap">3 הודעות</span></div>
+            <div class="flex flex-col gap-3 p-5">
+              <div class="msg msg-them"><div class="cap mb-0.5">יוסי אברהם · <span class="mono">13:31</span></div>הגעתי לתחנה. משאבה 2 לא מתניעה, יש ריח שרוף מהמנוע.</div>
+              <div class="msg msg-me"><div class="cap mb-0.5">את · <span class="mono">13:33</span></div>שולחת לך את הטלפון של הספק בהודעה הבאה. צריך גיבוי?</div>
+              <div class="msg msg-them"><div class="flex items-center gap-2 cap mb-0.5">יוסי אברהם · <span class="mono">13:52</span><span class="fresh">חדש</span></div>הפעלתי את משאבת הגיבוי. מחכה 20 דקות לבדיקת לחץ לפני שאני סוגר.</div>
+            </div>
+            <div class="flex items-end gap-2 p-3 border-t border-line">
+              <textarea id="c1" rows="2" class="area" placeholder="הודעה ליוסי…"></textarea>
+              <button type="button" class="btn btn-pri h-9"><svg class="i"><use href="#send"/></svg>שלח</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid gap-4 content-start">
+          <div class="panel p-5">
+            <h3 class="text-[13px] font-semibold mb-3.5 flex items-center gap-2"><svg class="i text-ink-3"><use href="#history"/></svg>היסטוריית האירוע</h3>
+            <ol class="tl text-[12.5px] leading-relaxed">
+              <li class="tl-st"><div class="mono text-ink-3 text-[11.5px]">12:54:10</div><b class="font-medium">חדש</b> · נקלט מ-SCADA תחנות שאיבה<div class="cap">מערכת</div></li>
+              <li class="tl-st"><div class="mono text-ink-3 text-[11.5px]">12:58:40</div><b class="font-medium">חדש ← מוקצה</b> · ליוסי אברהם<div class="cap">שירה לוי</div></li>
+              <li class="tl-st"><div class="mono text-ink-3 text-[11.5px]">13:31:06</div><b class="font-medium">מוקצה ← בטיפול</b><div class="cap">יוסי אברהם</div></li>
+              <li><div class="mono text-ink-3 text-[11.5px]">13:52:47</div>הודעה מיוסי · התראה נשלחה לסדרנית<div class="cap">יוסי אברהם</div></li>
+            </ol>
+          </div>
+          <div class="panel p-5 grid gap-3">
+            <h3 class="text-[13px] font-semibold">פרטי מקור</h3>
+            <dl class="grid grid-cols-[110px_1fr] gap-y-2 text-[12.5px]">
+              <dt class="k">מקור</dt><dd>SCADA תחנות שאיבה</dd>
+              <dt class="k">Agent</dt><dd>תחנות-שאיבה <span class="mono text-ink-3">v1.4.2</span></dd>
+              <dt class="k">מזהה במקור</dt><dd class="mono">PS3-20261201-0047</dd>
+              <dt class="k">התקבל בשרת</dt><dd class="mono">12:54:10.318</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-10"><div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>ב</b>מובייל · לשונית שיחה</figcaption>
+      <div class="phone"><div data-sb="13:53"></div><div data-dmh="EV-1869" data-back></div>
+        <div class="px-4 pt-3 pb-3 bg-surface border-b border-line grid gap-2.5 shrink-0">
+          <div class="flex items-center gap-2"><span class="pf"><svg class="i !w-3 !h-3"><use href="#up"/></svg>עדיפות</span><span class="st st-prog">בטיפול</span><span class="ms-auto flex items-center gap-1.5 text-[12px] text-ink-2"><span class="av av-sm">יא<span class="pres bg-ok"></span></span>יוסי · מחובר</span></div>
+          <div class="text-[16px] font-semibold leading-snug">תקלת משאבה בתחנת שאיבה 3</div>
+          <div class="grid grid-cols-3 p-1 rounded-lg bg-surface-2 text-[12.5px] text-center"><span class="py-1.5 text-ink-2">פרטים</span><span class="py-1.5 rounded-md bg-surface font-semibold shadow-sm">שיחה · 3</span><span class="py-1.5 text-ink-2">היסטוריה</span></div>
+        </div>
+        <div class="pbody !gap-2.5">
+          <div class="msg msg-them">הגעתי לתחנה. משאבה 2 לא מתניעה, יש ריח שרוף מהמנוע.<div class="cap mt-0.5 mono text-left">13:31</div></div>
+          <div class="msg msg-me">שולחת לך את הטלפון של הספק. צריך גיבוי?<div class="cap mt-0.5 mono text-left">13:33</div></div>
+          <div class="msg msg-them"><span class="fresh">חדש</span> הפעלתי את משאבת הגיבוי. מחכה 20 דקות לבדיקת לחץ.<div class="cap mt-0.5 mono text-left">13:52</div></div>
+        </div>
+        <div class="flex items-end gap-2 p-3 pb-5 border-t border-line bg-surface"><input id="m2" class="field !h-11 !rounded-full !px-4" placeholder="הודעה ליוסי"><button type="button" class="grid place-items-center w-11 h-11 rounded-full bg-accent text-accent-ink shrink-0" aria-label="שליחה"><svg class="i !w-5 !h-5 -scale-x-100"><use href="#send"/></svg></button></div>
+      </div></figure>
+    <figure><figcaption class="vlabel"><b>ג</b>מובייל · לשונית היסטוריה</figcaption>
+      <div class="phone"><div data-sb="13:53"></div><div data-dmh="EV-1869" data-back></div>
+        <div class="px-4 pt-3 pb-3 bg-surface border-b border-line grid gap-2.5 shrink-0">
+          <div class="flex items-center gap-2"><span class="pf"><svg class="i !w-3 !h-3"><use href="#up"/></svg>עדיפות</span><span class="st st-prog">בטיפול</span><span class="ms-auto flex items-center gap-1.5 text-[12px] text-ink-2"><span class="av av-sm">יא<span class="pres bg-ok"></span></span>יוסי · מחובר</span></div>
+          <div class="text-[16px] font-semibold leading-snug">תקלת משאבה בתחנת שאיבה 3</div>
+          <div class="grid grid-cols-3 p-1 rounded-lg bg-surface-2 text-[12.5px] text-center"><span class="py-1.5 text-ink-2">פרטים</span><span class="py-1.5 text-ink-2">שיחה · 3</span><span class="py-1.5 rounded-md bg-surface font-semibold shadow-sm">היסטוריה</span></div>
+        </div>
+        <div class="pbody !p-4">
+          <ol class="tl text-[12.5px] leading-relaxed">
+            <li class="tl-st"><span class="mono text-ink-3">12:54</span> <b class="font-medium">חדש</b> · נקלט מ-SCADA<div class="cap">מערכת</div></li>
+            <li class="tl-st"><span class="mono text-ink-3">12:58</span> <b class="font-medium">חדש ← מוקצה</b> · ליוסי<div class="cap">שירה לוי</div></li>
+            <li class="tl-st"><span class="mono text-ink-3">13:31</span> <b class="font-medium">מוקצה ← בטיפול</b><div class="cap">יוסי אברהם</div></li>
+            <li><span class="mono text-ink-3">13:52</span> הודעה מיוסי<div class="cap">יוסי אברהם</div></li>
+          </ol>
+        </div>
+        <div class="p-3 pb-5 border-t border-line bg-surface grid grid-cols-2 gap-2"><button type="button" class="btn btn-lg"><svg class="i"><use href="#swap"/></svg>העבר</button><button type="button" class="btn btn-ink btn-lg"><svg class="i"><use href="#check"/></svg>סגור אירוע</button></div>
+      </div></figure>
+  </div></div></div>
+  <ul class="notes">
+    <li>ההיסטוריה מבחינה בין שלושה סוגים: מעבר סטטוס (נקודה מלאה), פעולת משתמש, ופעולת מערכת (מסגרת מקווקוות). לכל שורה יש שעה ומבצע.</li>
+    <li>"סגור אירוע" פעיל כאן כי המעבר מ"בטיפול" ל"הושלם" מותר לסדרן. אותו כפתור כבוי ב-D-02.</li>
+    <li>הודעה מהטכנאי מייצרת התראה לסדרן (§3א). התגית "חדש" נשארת עד שהסדרן גולל אליה.</li>
+  </ul>
+</section>
+
+<!-- D-05 -->
+<section id="d05" class="sec">
+  <div class="sec-head">
+    <span class="code mono">D-05</span>
+    <div class="min-w-0 flex-1"><h2>הקצאה לטכנאי</h2>
+      <p class="sec-sub">הרגע שבו לאירוע יש בעלים. אפשר להקצות לכל טכנאי, גם לא מחובר; מה שמשתנה הוא הערוץ שבו הוא יידע על כך. אם שני סדרנים מקצים את אותו אירוע באותו זמן, רק אחד מצליח.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§3א</span><span class="ref">§2ב</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-6 w-max items-start p-6 rounded-[12px]" style="background:var(--scrim)">
+    <figure><figcaption class="vlabel"><b>א</b>טכנאי מחובר</figcaption>
+      <div class="modal">
+        <div class="mh"><div><div class="mono cap">EV-1873</div><h3 class="text-[17px] font-semibold mt-0.5">הקצאת אירוע</h3></div><button type="button" class="ibtn" aria-label="סגור"><svg class="i"><use href="#x"/></svg></button></div>
+        <div class="p-5 grid gap-3">
+          <div class="relative"><svg class="i absolute top-2.5 start-2.5 text-ink-3"><use href="#search"/></svg><input id="a1" class="field ps-8" placeholder="חיפוש לפי שם"></div>
+          <div class="flex gap-1.5"><span class="fchip fchip-on">כולם</span><span class="fchip">מחוברים</span></div>
+          <div class="grid gap-1" data-opts="אל"></div>
+          <div class="box box-acc"><svg class="i text-accent mt-0.5"><use href="#check"/></svg><span>אבי מחובר עכשיו. האירוע יופיע אצלו במסך מיד.</span></div>
+        </div>
+        <div class="mf"><button type="button" class="btn btn-ghost">ביטול</button><button type="button" class="btn btn-pri">הקצה לאבי לוי</button></div>
+      </div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>טכנאי לא מחובר</figcaption>
+      <div class="modal">
+        <div class="mh"><div><div class="mono cap">EV-1873</div><h3 class="text-[17px] font-semibold mt-0.5">הקצאת אירוע</h3></div><button type="button" class="ibtn" aria-label="סגור"><svg class="i"><use href="#x"/></svg></button></div>
+        <div class="p-5 grid gap-3">
+          <div class="relative"><svg class="i absolute top-2.5 start-2.5 text-ink-3"><use href="#search"/></svg><input id="a2" class="field ps-8" value="דנה"></div>
+          <div class="grid gap-1" data-opts="דכ" data-only="דכ"></div>
+          <div class="box box-med"><svg class="i text-med mt-0.5"><use href="#alert"/></svg><span>דנה לא מחוברת מאז <span class="mono">13:20</span>. ההקצאה תישמר והיא תקבל התראת Push לטלפון.</span></div>
+        </div>
+        <div class="mf"><button type="button" class="btn btn-ghost">ביטול</button><button type="button" class="btn btn-pri">הקצה לדנה כהן</button></div>
+      </div></figure>
+    <figure><figcaption class="vlabel"><b>ג</b>מישהו הקדים אותך</figcaption>
+      <div class="modal">
+        <div class="mh"><div><div class="mono cap">EV-1873</div><h3 class="text-[17px] font-semibold mt-0.5">ההקצאה לא נשמרה</h3></div><button type="button" class="ibtn" aria-label="סגור"><svg class="i"><use href="#x"/></svg></button></div>
+        <div class="p-5 grid gap-4">
+          <div class="box box-crit"><svg class="i text-crit mt-0.5"><use href="#alert"/></svg><span>אלון מזרחי הקצה את האירוע ליוסי אברהם ב-<span class="mono">14:03:51</span>, שנייה לפני שההקצאה שלך הגיעה לשרת. לא בוצע שינוי.</span></div>
+          <div class="panel p-3.5 flex items-center gap-3"><span class="av">יא<span class="pres bg-ok"></span></span><div class="flex-1 min-w-0"><div class="text-[13px] font-medium">יוסי אברהם</div><div class="cap">מוקצה · מחובר</div></div><span class="st st-asg">מוקצה</span></div>
+          <p class="text-[12.5px] text-ink-2">אם יוסי לא מתאים, אפשר להעביר את האירוע לטכנאי אחר מתוך מסך האירוע.</p>
+        </div>
+        <div class="mf"><button type="button" class="btn btn-ghost">סגור</button><button type="button" class="btn btn-pri">פתח את האירוע</button></div>
+      </div></figure>
+  </div></div>
+  <div class="mt-10"><div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>ד</b>מובייל · בחירת טכנאי</figcaption>
+      <div class="phone"><div data-sb="14:03"></div><div data-dmh="EV-1873" data-back></div>
+        <div class="pbody opacity-40"><div class="tc"><div class="flex items-center gap-2"><span class="st st-new">חדש</span></div><div class="text-[16px] font-semibold mt-2">ירידת לחץ חדה בקו ראשי</div></div></div>
+        <div class="absolute inset-0 top-[84px]" style="background:var(--veil)"></div>
+        <div class="sheet"><div class="grab"></div>
+          <div class="flex items-baseline justify-between"><h3 class="text-[17px] font-semibold">הקצאת אירוע</h3><span class="mono cap">EV-1873</span></div>
+          <div class="grid gap-1 mt-3" data-opts="אל"></div>
+          <div class="box box-acc mt-3 !py-2 text-[12px]"><svg class="i !w-3.5 !h-3.5 text-accent mt-0.5"><use href="#check"/></svg><span>אבי מחובר. האירוע יופיע אצלו מיד.</span></div>
+          <button type="button" class="btn btn-pri btn-lg w-full mt-3">הקצה לאבי לוי</button>
+        </div></div></figure>
+    <figure><figcaption class="vlabel"><b>ה</b>מובייל · מישהו הקדים</figcaption>
+      <div class="phone"><div data-sb="14:03"></div><div data-dmh="EV-1873" data-back></div>
+        <div class="pbody opacity-40"><div class="tc"><div class="flex items-center gap-2"><span class="st st-asg">מוקצה</span></div><div class="text-[16px] font-semibold mt-2">ירידת לחץ חדה בקו ראשי</div></div></div>
+        <div class="absolute inset-0 top-[84px]" style="background:var(--veil)"></div>
+        <div class="sheet"><div class="grab"></div>
+          <h3 class="text-[17px] font-semibold">ההקצאה לא נשמרה</h3>
+          <div class="box box-crit mt-3"><svg class="i text-crit mt-0.5"><use href="#alert"/></svg><span>אלון מזרחי הקצה את האירוע ליוסי אברהם ב-<span class="mono">14:03:51</span>, שנייה לפני שההקצאה שלך הגיעה לשרת.</span></div>
+          <div class="tc !p-3 mt-3 flex items-center gap-3"><span class="av">יא<span class="pres bg-ok"></span></span><div class="flex-1"><div class="text-[13.5px] font-medium">יוסי אברהם</div><div class="cap">מחובר</div></div><span class="st st-asg">מוקצה</span></div>
+          <div class="grid gap-2 mt-4"><button type="button" class="btn btn-pri btn-lg">פתח את האירוע</button><button type="button" class="btn btn-ghost btn-lg">סגור</button></div>
+        </div></div></figure>
+  </div></div></div>
+  <ul class="notes">
+    <li>ברשימה מופיעים מצב חיבור ועומס נוכחי, כי זה המידע שהסדרן צריך כדי לבחור.</li>
+    <li>הבקשה נשלחת עם גרסת האירוע שהסדרן ראה. אם הגרסה השתנתה בינתיים, השרת מחזיר 409 והמסך מציג מי הקדים ומתי.</li>
+  </ul>
+</section>
+
+<!-- D-06 -->
+<section id="d06" class="sec">
+  <div class="sec-head">
+    <span class="code mono">D-06</span>
+    <div class="min-w-0 flex-1"><h2>העברה, עדיפות וביטול</h2>
+      <p class="sec-sub">שלוש פעולות סדרן על אירוע פתוח. ההעברה מעדכנת את שני הטכנאים באותו רגע. הביטול סופי ולכן דורש אישור.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§2ב</span><span class="ref">§3א</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-6 w-max items-start p-6 rounded-[12px]" style="background:var(--scrim)">
+    <figure><figcaption class="vlabel"><b>א</b>העברה מטכנאי לטכנאי</figcaption>
+      <div class="modal">
+        <div class="mh"><div><div class="mono cap">EV-1869</div><h3 class="text-[17px] font-semibold mt-0.5">העברת אירוע</h3></div><button type="button" class="ibtn" aria-label="סגור"><svg class="i"><use href="#x"/></svg></button></div>
+        <div class="p-5 grid gap-3">
+          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <div class="panel p-3"><div class="cap mb-1.5">מ</div><div class="flex items-center gap-2"><span class="av av-sm">יא<span class="pres bg-ok"></span></span><span class="text-[13px] font-medium">יוסי אברהם</span></div><div class="cap mt-1">בטיפול מ-<span class="mono">13:31</span></div></div>
+            <svg class="i text-ink-3"><use href="#chev"/></svg>
+            <div class="panel p-3 !border-accent"><div class="cap mb-1.5">אל</div><div class="flex items-center gap-2"><span class="av av-sm">דכ<span class="pres bg-off"></span></span><span class="text-[13px] font-medium">דנה כהן</span></div><div class="cap mt-1">לא מחוברת</div></div>
+          </div>
+          <div class="box box-low text-[12px]"><svg class="i text-ink-3 mt-0.5"><use href="#swap"/></svg><span>הסטטוס יחזור ל"מוקצה" עד שדנה תתחיל טיפול. יוסי יראה מיד שהאירוע הוסר מהרשימה שלו. דנה תקבל Push. ההודעות של יוסי נשארות באירוע.</span></div>
+        </div>
+        <div class="mf"><button type="button" class="btn btn-ghost">ביטול</button><button type="button" class="btn btn-pri">העבר לדנה כהן</button></div>
+      </div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>סימון עדיפות</figcaption>
+      <div class="w-[300px] panel p-4 grid gap-4">
+        <div class="grid gap-2"><div class="cap">לפני</div><button type="button" class="btn justify-self-start"><svg class="i"><use href="#up"/></svg>סימון עדיפות</button></div>
+        <div class="grid gap-2"><div class="cap">אחרי</div><div class="flex items-center gap-2"><span class="pf"><svg class="i !w-3 !h-3"><use href="#up"/></svg>עדיפות</span><span class="mono cap">EV-1869</span></div><button type="button" class="btn justify-self-start !border-high !text-high"><svg class="i"><use href="#up"/></svg>הסרת עדיפות</button></div>
+        <p class="cap leading-relaxed border-t border-line pt-3">לחיצה אחת, בלי חלון. הסימון נרשם בהיסטוריה עם שעה ומבצע, והאירוע עולה לראש התור ולראש הרשימה של הטכנאי.</p>
+      </div></figure>
+    <figure><figcaption class="vlabel"><b>ג</b>ביטול אירוע</figcaption>
+      <div class="modal">
+        <div class="mh"><div><div class="mono cap">EV-1872</div><h3 class="text-[17px] font-semibold mt-0.5">ביטול אירוע</h3></div><button type="button" class="ibtn" aria-label="סגור"><svg class="i"><use href="#x"/></svg></button></div>
+        <div class="p-5 grid gap-3">
+          <div class="panel p-3.5"><div class="text-[14px] font-semibold">נזילה במדרכה מול בניין מגורים</div><div class="cap mt-0.5">רח׳ ויצמן 96 · חדש, עוד לא הוקצה</div></div>
+          <div class="box box-crit"><svg class="i text-crit mt-0.5"><use href="#alert"/></svg><span>הביטול סופי. אי אפשר להחזיר אירוע מבוטל למצב פעיל. האירוע נשאר בהיסטוריה עם השעה ושם המבטל.</span></div>
+        </div>
+        <div class="mf"><button type="button" class="btn btn-ghost">חזרה</button><button type="button" class="btn btn-crit-solid">בטל את EV-1872</button></div>
+      </div></figure>
+  </div></div>
+  <div class="mt-10"><div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>ד</b>מובייל · העברה</figcaption>
+      <div class="phone"><div data-sb="14:11"></div><div data-dmh="EV-1869" data-back></div>
+        <div class="pbody opacity-40"><div class="tc"><div class="flex items-center gap-2"><span class="pf"><svg class="i !w-3 !h-3"><use href="#up"/></svg>עדיפות</span><span class="st st-prog">בטיפול</span></div><div class="text-[16px] font-semibold mt-2">תקלת משאבה בתחנת שאיבה 3</div></div></div>
+        <div class="absolute inset-0 top-[84px]" style="background:var(--veil)"></div>
+        <div class="sheet"><div class="grab"></div>
+          <div class="flex items-baseline justify-between"><h3 class="text-[17px] font-semibold">העברת אירוע</h3><span class="mono cap">EV-1869</span></div>
+          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 mt-3">
+            <div class="tc !p-2.5 flex items-center gap-2"><span class="av av-sm">יא<span class="pres bg-ok"></span></span><span class="text-[13px] font-medium">יוסי</span></div>
+            <svg class="i text-ink-3"><use href="#chev"/></svg>
+            <div class="tc !p-2.5 !border-accent flex items-center gap-2"><span class="av av-sm">דכ<span class="pres bg-off"></span></span><span class="text-[13px] font-medium">דנה</span></div>
+          </div>
+          <p class="cap mt-2 leading-relaxed">הסטטוס יחזור ל"מוקצה". יוסי יראה מיד שהאירוע הוסר. דנה תקבל Push.</p>
+          <button type="button" class="btn btn-pri btn-lg w-full mt-3">העבר לדנה כהן</button>
+        </div></div></figure>
+    <figure><figcaption class="vlabel"><b>ה</b>מובייל · ביטול</figcaption>
+      <div class="phone"><div data-sb="14:01"></div><div data-dmh="EV-1872" data-back></div>
+        <div class="pbody opacity-40"><div class="tc"><div class="flex items-center gap-2"><span class="st st-new">חדש</span></div><div class="text-[16px] font-semibold mt-2">נזילה במדרכה מול בניין מגורים</div></div></div>
+        <div class="absolute inset-0 top-[84px]" style="background:var(--veil)"></div>
+        <div class="sheet"><div class="grab"></div>
+          <h3 class="text-[17px] font-semibold">ביטול אירוע</h3>
+          <div class="box box-crit mt-3"><svg class="i text-crit mt-0.5"><use href="#alert"/></svg><span>הביטול סופי. אי אפשר להחזיר אירוע מבוטל למצב פעיל. האירוע נשאר בהיסטוריה עם השעה ושם המבטל.</span></div>
+          <button type="button" class="btn btn-crit-solid btn-lg w-full mt-3">בטל את EV-1872</button>
+        </div></div></figure>
+  </div></div></div>
+  <ul class="notes">
+    <li>ההעברה היא פעולה אחת בשרת: ההקצאה הקודמת נסגרת והחדשה נפתחת באותה טרנזקציה. אין רגע שבו לאירוע יש שני בעלים או אף אחד.</li>
+    <li>ההחלטה להחזיר ל"מוקצה" אחרי העברה היא כלל עסקי: הטכנאי החדש עוד לא בשטח, ולכן "בטיפול" לא נכון לגביו.</li>
+  </ul>
+</section>
+
+<!-- D-07 -->
+<section id="d07" class="sec">
+  <div class="sec-head">
+    <span class="code mono">D-07</span>
+    <div class="min-w-0 flex-1"><h2>לוח טכנאים</h2>
+      <p class="sec-sub">תמונת המצב: מי מחובר, מה יש לכל אחד, והאם הוא יקבל התראה כשהטלפון בכיס. עמודת ההתראות חשובה כמו הנוכחות, כי טכנאי בלי רישום ל-Push לא ידע על הקצאה עד שיפתח את האפליקציה.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§2ב</span><span class="ref">§3א</span></div>
+  </div>
+  <div class="vlabel"><b>א</b>מחשב</div>
+  <div class="scroller">
+    <div class="frame w-[1240px]">
+      <div data-abar="techs" data-conn="live"></div>
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 bg-surface border-b border-line">
+        <h3 class="text-[15px] font-semibold">טכנאים <span class="mono text-ink-3 font-normal text-[12.5px]">8</span></h3>
+        <span class="flex items-center gap-1.5 text-[12.5px]"><span class="w-2 h-2 rounded-full bg-ok"></span>5 מחוברים</span>
+        <span class="flex items-center gap-1.5 text-[12.5px]"><span class="w-2 h-2 rounded-full bg-off"></span>3 לא מחוברים</span>
+        <span class="flex items-center gap-1.5 text-[12.5px] text-crit"><svg class="i !w-3.5 !h-3.5"><use href="#alert"/></svg>1 בלי התראות</span>
+      </div>
+      <table class="w-full bg-surface border-collapse">
+        <thead><tr><th class="th">טכנאי</th><th class="th">חיבור</th><th class="th">התראות כשהאפליקציה סגורה</th><th class="th">אירועים פעילים</th><th class="th"></th></tr></thead>
+        <tbody data-board></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="mt-10"><div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>ב</b>מובייל</figcaption>
+      <div class="phone"><div data-sb="14:06"></div><div data-dmh="טכנאים" data-conn="live"></div>
+        <div class="px-3 py-2.5 bg-surface border-b border-line flex gap-1.5 overflow-hidden shrink-0"><span class="chip !bg-ok-soft !text-ok !border-transparent">5 מחוברים</span><span class="chip">3 לא מחוברים</span></div>
+        <div class="pbody"><div data-techcards></div></div>
+        <div data-dtabs="techs"></div></div></figure>
+  </div></div></div>
+  <ul class="notes">
+    <li>"מחובר" מחושב בשרת מספר החיבורים הפתוחים של המשתמש. שלושה טאבים פתוחים הם עדיין משתמש מחובר אחד, והוא נחשב מנותק רק כשהאחרון נסגר.</li>
+    <li>הנוכחות היא הערכה. ההקצאה ושליחת ההתראה לא תלויות בה, היא רק קובעת באיזה ערוץ לנסות קודם.</li>
+  </ul>
+</section>
+
+<!-- D-08 -->
+<section id="d08" class="sec">
+  <div class="sec-head">
+    <span class="code mono">D-08</span>
+    <div class="min-w-0 flex-1"><h2>בקשות לקחת אירוע</h2>
+      <p class="sec-sub">טכנאי שסיים מוקדם ונמצא קרוב יכול להציע את עצמו. זו בקשה ולא לקיחה: הסדרן מחליט, ואישור הוא הקצאה רגילה.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§3ב</span></div>
+  </div>
+  <div class="vlabel"><b>א</b>מחשב</div>
+  <div class="scroller">
+    <div class="frame w-[1000px]">
+      <div data-abar="req" data-conn="live"></div>
+      <div class="p-6 grid gap-5">
+        <div class="flex items-baseline justify-between"><h3 class="text-[15px] font-semibold">ממתינות להחלטה <span class="mono text-ink-3 font-normal">2</span></h3><span class="cap">אישור מקצה את האירוע ודוחה אוטומטית בקשות אחרות עליו</span></div>
+        <div class="panel divide-y divide-[var(--line)]">
+          <div class="p-4 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-4 items-start">
+            <span class="av">סח<span class="pres bg-ok"></span></span>
+            <div class="min-w-0">
+              <div class="text-[13.5px]"><b class="font-semibold">סאמר חורי</b> מבקש לקחת את <span class="mono">EV-1858</span> · מכסה שוחה רופף</div>
+              <div class="flex items-center gap-2 mt-1.5"><span class="cap">רח׳ הבנים 12</span></div>
+              <div class="mt-2.5 text-[13px] text-ink-2 bg-surface-2 rounded-md px-3 py-2">"אני 300 מטר משם, סיימתי את EV-1855. יש לי מכסה חלופי ברכב."</div>
+            </div>
+            <div class="flex flex-col items-end gap-2"><span class="cap">לפני 2 דק׳</span><div class="flex gap-2"><button type="button" class="btn">דחה</button><button type="button" class="btn btn-pri">אשר והקצה</button></div></div>
+          </div>
+          <div class="p-4 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-4 items-start">
+            <span class="av">אל<span class="pres bg-ok"></span></span>
+            <div class="min-w-0">
+              <div class="text-[13.5px]"><b class="font-semibold">אבי לוי</b> מבקש לקחת את <span class="mono">EV-1872</span> · נזילה במדרכה</div>
+              <div class="flex items-center gap-2 mt-1.5"><span class="cap">רח׳ ויצמן 96</span></div>
+            </div>
+            <div class="flex flex-col items-end gap-2"><span class="cap">לפני 30 שנ׳</span><div class="flex gap-2"><button type="button" class="btn">דחה</button><button type="button" class="btn btn-pri">אשר והקצה</button></div></div>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-[13px] font-semibold mb-2 text-ink-2">טופלו היום</h3>
+          <div class="panel divide-y divide-[var(--line)] text-[12.5px]">
+            <div class="flex items-center gap-3 px-4 py-2.5"><span class="st st-prog">אושרה</span><span>מוחמד חאג׳ · <span class="mono">EV-1864</span></span><span class="cap ms-auto">אושרה ע״י שירה לוי · <span class="mono">12:10</span></span></div>
+            <div class="flex items-center gap-3 px-4 py-2.5"><span class="st st-done">נדחתה</span><span>יוסי אברהם · <span class="mono">EV-1862</span></span><span class="cap ms-auto">נדחתה אוטומטית, הוקצה לרונית פרץ · <span class="mono">11:47</span></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-10"><div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>ב</b>מובייל</figcaption>
+      <div class="phone"><div data-sb="14:06"></div><div data-dmh="בקשות" data-conn="live"></div>
+        <div class="pbody">
+          <div class="cap px-1">ממתינות להחלטה · 2</div>
+          <div class="tc grid gap-3">
+            <div class="flex items-center gap-2.5"><span class="av">סח<span class="pres bg-ok"></span></span><div class="min-w-0"><div class="text-[14px] font-semibold">סאמר חורי</div><div class="cap">לפני 2 דק׳</div></div></div>
+            <div class="text-[13.5px]">מבקש לקחת את <span class="mono">EV-1858</span> · מכסה שוחה רופף</div>
+            <div class="text-[13px] text-ink-2 bg-surface-2 rounded-md px-3 py-2">"אני 300 מטר משם, יש לי מכסה חלופי ברכב."</div>
+            <div class="grid grid-cols-2 gap-2"><button type="button" class="btn h-10">דחה</button><button type="button" class="btn btn-pri h-10">אשר והקצה</button></div>
+          </div>
+          <div class="tc grid gap-3">
+            <div class="flex items-center gap-2.5"><span class="av">אל<span class="pres bg-ok"></span></span><div class="min-w-0"><div class="text-[14px] font-semibold">אבי לוי</div><div class="cap">לפני 30 שנ׳</div></div></div>
+            <div class="text-[13.5px]">מבקש לקחת את <span class="mono">EV-1872</span> · נזילה במדרכה</div>
+            <div class="grid grid-cols-2 gap-2"><button type="button" class="btn h-10">דחה</button><button type="button" class="btn btn-pri h-10">אשר והקצה</button></div>
+          </div>
+        </div>
+        <div data-dtabs="req"></div></div></figure>
+  </div></div></div>
+  <ul class="notes">
+    <li>הבקשה היא ישות נפרדת עם מחזור חיים קצר משלה: ממתינה, אושרה, נדחתה. היא לא משנה את מצב האירוע עד שהסדרן מאשר.</li>
+    <li>כדי לבקש, הטכנאי צריך לראות אירועים פנויים. לכן יש לו תצוגה מצומצמת שלהם, בלי פרטי המדווח (T-05).</li>
+  </ul>
+</section>
+
+<!-- D-09 -->
+<section id="d09" class="sec">
+  <div class="sec-head">
+    <span class="code mono">D-09</span>
+    <div class="min-w-0 flex-1"><h2>מרכז התראות והרשאת Push</h2>
+      <p class="sec-sub">כל התראה נשמרת קודם בשרת, ורק אחר כך נשלחת במסך או ב-Push. לכן מרכז ההתראות מציג את אותה רשימה בדיוק, לא משנה איך כל פריט הגיע. הדפדפן מאפשר לבקש הרשאת Push פעם אחת, ולכן מסבירים לפני שמבקשים.</p></div>
+    <div class="tags"><span class="tag tag-e2e">E2E</span><span class="ref">§4 מצב ב׳</span><span class="ref">§3א</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-6 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>מרכז ההתראות</figcaption>
+      <div class="w-[400px] bg-surface border border-line-strong rounded-[12px] shadow-[0_24px_60px_-24px_var(--shadow)] overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-line"><h3 class="text-[14px] font-semibold">התראות <span class="mono text-ink-3 font-normal">3</span></h3><button type="button" class="btn btn-ghost h-7 text-[12px] -me-2">סמני הכל כנקרא</button></div>
+        <div class="divide-y divide-[var(--line)]">
+          <div class="flex gap-3 px-4 py-3 bg-accent-soft"><span class="grid place-items-center w-6 h-6 rounded-full bg-crit-soft text-crit mt-0.5 shrink-0"><svg class="i !w-3.5 !h-3.5"><use href="#zap"/></svg></span><div class="min-w-0 flex-1"><div class="text-[13px]"><b class="font-semibold">אירוע חדש</b> · ירידת לחץ חדה בקו ראשי</div><div class="cap mt-0.5">PS-114 · רח׳ הכרמל 22 · עכשיו</div></div><span class="w-2 h-2 rounded-full bg-accent mt-1.5"></span></div>
+          <div class="flex gap-3 px-4 py-3 bg-accent-soft"><span class="av av-sm mt-0.5">יא</span><div class="min-w-0 flex-1"><div class="text-[13px]"><b class="font-semibold">יוסי אברהם</b> עדכן את <span class="mono">EV-1869</span></div><div class="text-[12.5px] text-ink-2 mt-0.5 truncate">"הפעלתי את משאבת הגיבוי. מחכה 20 דקות…"</div><div class="cap mt-0.5">לפני 14 דק׳</div></div><span class="w-2 h-2 rounded-full bg-accent mt-1.5"></span></div>
+          <div class="flex gap-3 px-4 py-3 bg-accent-soft"><span class="grid place-items-center w-6 h-6 rounded-full bg-surface border border-line text-ink-2 mt-0.5"><svg class="i !w-3.5 !h-3.5"><use href="#flag"/></svg></span><div class="min-w-0 flex-1"><div class="text-[13px]"><b class="font-semibold">סאמר חורי</b> מבקש לקחת את <span class="mono">EV-1858</span></div><div class="cap mt-0.5">לפני 2 דק׳</div></div><span class="w-2 h-2 rounded-full bg-accent mt-1.5"></span></div>
+          <div class="flex gap-3 px-4 py-3"><span class="av av-sm mt-0.5">מח</span><div class="min-w-0 flex-1"><div class="text-[13px] text-ink-2">מוחמד חאג׳ העביר את <span class="mono">EV-1864</span> ל"ממתין למידע"</div><div class="cap mt-0.5"><span class="mono">13:40</span></div></div></div>
+        </div>
+        <div class="flex items-center gap-2 px-4 py-2.5 border-t border-line bg-canvas cap"><svg class="i !w-3.5 !h-3.5 text-ok"><use href="#check"/></svg>התראות Push פעילות במחשב הזה</div>
+      </div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>לפני בקשת ההרשאה</figcaption>
+      <div class="w-[380px] panel p-5 grid gap-4">
+        <span class="grid place-items-center w-10 h-10 rounded-lg bg-accent-soft text-accent"><svg class="i !w-5 !h-5"><use href="#bell"/></svg></span>
+        <div><h3 class="text-[16px] font-semibold">לקבל התראות גם כשהמסך סגור</h3><p class="text-[13px] text-ink-2 mt-1.5 leading-relaxed">כשאירוע חדש נכנס ואין לך את צומת פתוח, תקבלי התראה של Windows. לחיצה עליה פותחת את האירוע.</p></div>
+        <ul class="grid gap-1.5 text-[12.5px] text-ink-2">
+          <li class="flex gap-2"><svg class="i !w-3.5 !h-3.5 text-ok mt-0.5"><use href="#check"/></svg>כל אירוע חדש שנכנס</li>
+          <li class="flex gap-2"><svg class="i !w-3.5 !h-3.5 text-ok mt-0.5"><use href="#check"/></svg>הודעות מטכנאים על אירועים פתוחים</li>
+        </ul>
+        <div class="flex gap-2"><button type="button" class="btn btn-pri">הפעלת התראות</button><button type="button" class="btn btn-ghost">לא עכשיו</button></div>
+        <p class="cap leading-relaxed">אחרי הלחיצה הדפדפן ישאל אם לאשר. ההתראות מגיעות כל עוד הדפדפן רץ ברקע במחשב.</p>
+      </div></figure>
+    <figure><figcaption class="vlabel"><b>ג</b>ההרשאה נחסמה</figcaption>
+      <div class="w-[380px] panel p-5 grid gap-4">
+        <span class="grid place-items-center w-10 h-10 rounded-lg bg-crit-soft text-crit"><svg class="i !w-5 !h-5"><use href="#bell"/></svg></span>
+        <div><h3 class="text-[16px] font-semibold">ההתראות חסומות בדפדפן</h3><p class="text-[13px] text-ink-2 mt-1.5 leading-relaxed">בלי הרשאה תקבלי עדכונים רק כשהמסך פתוח. אירוע חדש שנכנס כשהדפדפן ממוזער לא יקפוץ.</p></div>
+        <ol class="grid gap-2 text-[12.5px] text-ink-2">
+          <li class="flex gap-2.5"><span class="mono text-ink-3">1</span>לחצי על סמל המנעול ליד הכתובת</li>
+          <li class="flex gap-2.5"><span class="mono text-ink-3">2</span>בחרי "הגדרות אתר"</li>
+          <li class="flex gap-2.5"><span class="mono text-ink-3">3</span>שני את "התראות" ל"אפשר" ורענני את הדף</li>
+        </ol>
+        <button type="button" class="btn justify-self-start">בדקי שוב</button>
+      </div></figure>
+  </div></div>
+  <div class="mt-10"><div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>ד</b>מובייל · מרכז ההתראות</figcaption>
+      <div class="phone"><div data-sb="14:04"></div><div data-dmh="התראות" data-back></div>
+        <div class="flex items-center justify-between px-4 py-2.5 bg-surface border-b border-line shrink-0"><span class="cap">3 לא נקראו</span><button type="button" class="text-[12.5px] text-accent font-medium">סמני הכל כנקרא</button></div>
+        <div class="flex-1 overflow-hidden bg-surface divide-y divide-[var(--line)]">
+          <div class="flex gap-3 px-4 py-3.5 bg-accent-soft"><span class="grid place-items-center w-6 h-6 rounded-full bg-crit-soft text-crit mt-0.5 shrink-0"><svg class="i !w-3.5 !h-3.5"><use href="#zap"/></svg></span><div class="min-w-0 flex-1"><div class="text-[13.5px]"><b class="font-semibold">אירוע חדש</b> · ירידת לחץ חדה בקו ראשי</div><div class="cap mt-0.5">PS-114 · עכשיו</div></div></div>
+          <div class="flex gap-3 px-4 py-3.5 bg-accent-soft"><span class="av av-sm mt-0.5">יא</span><div class="min-w-0 flex-1"><div class="text-[13.5px]"><b class="font-semibold">יוסי</b> · <span class="mono">EV-1869</span></div><div class="text-[12.5px] text-ink-2 mt-0.5">"הפעלתי את משאבת הגיבוי…"</div><div class="cap mt-0.5">לפני 14 דק׳</div></div></div>
+          <div class="flex gap-3 px-4 py-3.5 bg-accent-soft"><span class="av av-sm mt-0.5">סח</span><div class="min-w-0 flex-1"><div class="text-[13.5px]"><b class="font-semibold">סאמר</b> מבקש את <span class="mono">EV-1858</span></div><div class="cap mt-0.5">לפני 2 דק׳</div></div></div>
+        </div>
+        <div class="flex items-center gap-2 px-4 py-3 pb-5 border-t border-line bg-surface cap"><svg class="i !w-3.5 !h-3.5 text-ok"><use href="#check"/></svg>Push פעיל בטלפון הזה</div>
+      </div></figure>
+  </div></div></div>
+  <ul class="notes">
+    <li>ההתראה נשמרת כרשומה לפני השליחה. אם השליחה נכשלה או שהמשתמש היה מנותק, היא מחכה במרכז ההתראות עד שייכנס.</li>
+    <li>הרישום ל-Push נשמר בשרת לכל מכשיר בנפרד. מנוי שהשרת קיבל עליו שגיאת 410 נמחק אוטומטית.</li>
+  </ul>
+</section>
+
+<!-- D-10 -->
+<section id="d10" class="sec">
+  <div class="sec-head">
+    <span class="code mono">D-10</span>
+    <div class="min-w-0 flex-1"><h2>מצבי קצה</h2>
+      <p class="sec-sub">מה רואים כשאין מה לראות, או כשאסור לראות. כל מסך כזה אומר מה קרה ומה אפשר לעשות.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§6</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-6 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>אין אירועים פעילים</figcaption>
+      <div class="frame w-[440px] bg-surface"><div class="grid place-items-center text-center px-10 py-20 gap-3">
+        <span class="grid place-items-center w-12 h-12 rounded-full bg-surface-2 text-ink-3"><svg class="i !w-6 !h-6"><use href="#inbox"/></svg></span>
+        <h3 class="text-[16px] font-semibold">אין אירועים פעילים</h3>
+        <p class="text-[13px] text-ink-2 leading-relaxed max-w-[34ch]">אירועים חדשים יופיעו כאן ברגע שייקלטו.</p>
+      </div></div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>אין הרשאה</figcaption>
+      <div class="frame w-[440px] bg-surface"><div data-bbar="dispatch.utility.local/dashboard"></div><div class="grid place-items-center text-center px-10 py-16 gap-3">
+        <span class="grid place-items-center w-12 h-12 rounded-full bg-crit-soft text-crit"><svg class="i !w-6 !h-6"><use href="#shield"/></svg></span>
+        <span class="mono cap">403</span>
+        <h3 class="text-[16px] font-semibold">המסך הזה מיועד לסדרנים</h3>
+        <p class="text-[13px] text-ink-2 leading-relaxed max-w-[34ch]">התחברת כטכנאית (דנה כהן). אפשר לראות רק אירועים שהוקצו לך.</p>
+        <button type="button" class="btn btn-pri mt-1">לאירועים שלי</button>
+      </div></div></figure>
+    <figure><figcaption class="vlabel"><b>ג</b>אירוע שלא קיים</figcaption>
+      <div class="frame w-[440px] bg-surface"><div data-bbar="dispatch.utility.local/events/EV-9999"></div><div class="grid place-items-center text-center px-10 py-16 gap-3">
+        <span class="grid place-items-center w-12 h-12 rounded-full bg-surface-2 text-ink-3"><svg class="i !w-6 !h-6"><use href="#search"/></svg></span>
+        <span class="mono cap">404</span>
+        <h3 class="text-[16px] font-semibold">לא נמצא אירוע <span class="mono">EV-9999</span></h3>
+        <p class="text-[13px] text-ink-2 leading-relaxed max-w-[34ch]">בדקו את המספר. אירועים סגורים נמצאים בהיסטוריה.</p>
+        <button type="button" class="btn mt-1">לרשימת האירועים</button>
+      </div></div></figure>
+  </div></div>
+  <div class="mt-10"><div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>ד</b>מובייל · אין אירועים</figcaption>
+      <div class="phone"><div data-sb="03:12"></div><div data-dmh="אירועים" data-conn="live"></div>
+        <div class="pbody justify-center items-center text-center px-8 gap-3">
+          <span class="grid place-items-center w-14 h-14 rounded-full bg-accent-soft text-accent"><svg class="i !w-7 !h-7"><use href="#inbox"/></svg></span>
+          <h3 class="text-[17px] font-semibold">אין אירועים פעילים</h3>
+          <p class="text-[13.5px] text-ink-2 leading-relaxed">אירועים חדשים יופיעו כאן ברגע שייקלטו.</p>
+        </div>
+        <div data-dtabs="events"></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ה</b>מובייל · אין הרשאה</figcaption>
+      <div class="phone"><div data-sb="14:20"></div>
+        <div class="pbody justify-center items-center text-center px-8 gap-3">
+          <span class="grid place-items-center w-14 h-14 rounded-full bg-crit-soft text-crit"><svg class="i !w-7 !h-7"><use href="#shield"/></svg></span>
+          <span class="mono cap">403</span>
+          <h3 class="text-[17px] font-semibold">המסך הזה מיועד לסדרנים</h3>
+          <p class="text-[13.5px] text-ink-2 leading-relaxed">התחברת כטכנאית (דנה כהן). אפשר לראות רק אירועים שהוקצו לך.</p>
+          <button type="button" class="btn btn-pri btn-lg w-full mt-2">לאירועים שלי</button>
+        </div></div></figure>
+  </div></div></div>
+  <ul class="notes">
+    <li>403 ו-404 נקבעים בשרת. טכנאי שמנחש מספר של אירוע שלא שלו מקבל 404, כדי לא לחשוף שהאירוע קיים.</li>
+  </ul>
+</section>
+
+<!-- T-01 -->
+<section id="t01" class="sec">
+  <div class="sec-head">
+    <span class="code mono">T-01</span>
+    <div class="min-w-0 flex-1"><h2>האירועים שלי</h2>
+      <p class="sec-sub">מסך הבית של הטכנאי. הוא רואה רק מה שהוקצה לו, בכרטיסים גדולים שאפשר ללחוץ עליהם עם כפפות. אירוע שהוקצה עכשיו מסומן ועולה לראש הרשימה.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§3ב</span><span class="ref">§4 מצב א׳</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>אירוע חדש הוקצה</figcaption>
+      <div class="phone"><div data-sb="14:04"></div>
+        <div class="ph"><h3>האירועים שלי</h3><span class="mono cap">3</span><span class="ms-auto flex items-center gap-1.5 text-[11.5px] text-ok font-semibold"><span class="live"></span>מחובר</span></div>
+        <div class="pbody">
+          <div data-tc="1873" data-flag="new"></div><div data-tc="1866"></div><div data-tc="1851"></div>
+        </div>
+        <div data-tabs="mine"></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>אין אירועים</figcaption>
+      <div class="phone"><div data-sb="14:04"></div>
+        <div class="ph"><h3>האירועים שלי</h3><span class="ms-auto flex items-center gap-1.5 text-[11.5px] text-ok font-semibold"><span class="live"></span>מחובר</span></div>
+        <div class="pbody justify-center items-center text-center px-8 gap-3">
+          <span class="grid place-items-center w-14 h-14 rounded-full bg-surface-2 text-ink-3"><svg class="i !w-7 !h-7"><use href="#inbox"/></svg></span>
+          <h3 class="text-[17px] font-semibold">אין אירועים שהוקצו לך</h3>
+          <p class="text-[13.5px] text-ink-2 leading-relaxed">כשהסדרן יקצה לך אירוע תקבל התראה, גם אם האפליקציה סגורה.</p>
+          <button type="button" class="btn mt-2">לאירועים הפנויים</button>
+        </div>
+        <div data-tabs="mine"></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ג</b>התראות כבויות במכשיר</figcaption>
+      <div class="phone"><div data-sb="14:04"></div>
+        <div class="ph"><h3>האירועים שלי</h3><span class="mono cap">2</span><span class="ms-auto flex items-center gap-1.5 text-[11.5px] text-ok font-semibold"><span class="live"></span>מחובר</span></div>
+        <div class="pbody">
+          <div class="box box-crit"><svg class="i text-crit mt-0.5"><use href="#bell"/></svg><div><div class="font-semibold">ההתראות כבויות בטלפון הזה</div><div class="text-[12.5px] text-ink-2 mt-0.5">לא תדע על הקצאה חדשה כשהאפליקציה סגורה.</div><button type="button" class="btn btn-crit-solid h-7 text-[12px] mt-2">הפעלת התראות</button></div></div>
+          <div data-tc="1866"></div><div data-tc="1851"></div>
+        </div>
+        <div data-tabs="mine"></div></div></figure>
+  </div></div>
+  <div class="mt-10"><div class="vlabel"><b>ד</b>מחשב · מחשב נייד ברכב השירות</div><div class="scroller">
+    <div class="frame w-[1120px]"><div data-bbar="field.utility.local/my"></div><div data-tbar="mine"></div>
+      <div class="grid grid-cols-[360px_minmax(0,1fr)] h-[560px]">
+        <div class="p-3 grid content-start gap-2.5 border-e border-line overflow-hidden">
+          <div class="flex items-center justify-between px-1 pt-1"><h3 class="text-[15px] font-semibold">האירועים שלי <span class="mono text-ink-3 font-normal">3</span></h3><span class="cap">חדשים ומסומנים בעדיפות קודם</span></div>
+          <div data-tc="1873" data-flag="new"></div><div data-tc="1866"></div><div data-tc="1851"></div>
+        </div>
+        <div class="grid place-items-center text-center p-10 bg-surface">
+          <div class="grid gap-3 justify-items-center max-w-[44ch]">
+            <span class="grid place-items-center w-14 h-14 rounded-2xl bg-teal-soft text-teal"><svg class="i !w-7 !h-7"><use href="#list"/></svg></span>
+            <h3 class="text-[18px] font-semibold">בחרו אירוע מהרשימה</h3>
+            <p class="text-[13.5px] text-ink-2 leading-relaxed">אירוע חדש מסומן עד שפותחים אותו.</p>
+            <div class="flex gap-2 mt-1"><span class="st st-asg">2 מוקצים</span><span class="st st-wait">1 ממתין</span></div>
+          </div></div>
+      </div></div>
+  </div></div>
+  <ul class="notes">
+    <li>הרשימה מסוננת בשרת לפי המשתמש שבטוקן. הלקוח לא מקבל אירועים של אחרים ומסנן אותם; הוא פשוט לא מקבל אותם.</li>
+    <li>הסימון "חדש לך" נשאר עד שהטכנאי פותח את האירוע.</li>
+  </ul>
+</section>
+
+<!-- T-02 -->
+<section id="t02" class="sec">
+  <div class="sec-head">
+    <span class="code mono">T-02</span>
+    <div class="min-w-0 flex-1"><h2>פרטי אירוע</h2>
+      <p class="sec-sub">הכפתורים בתחתית הם רק המעברים שמותרים מהמצב הנוכחי. טכנאי לא רואה "סגור" על אירוע שעוד לא התחיל לטפל בו, ולא רואה "ביטול" בכלל.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§3ב</span><span class="ref">§5</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>מוקצה · עוד לא התחיל</figcaption>
+      <div class="phone"><div data-sb="14:05"></div>
+        <div class="ph"><button type="button" class="ibtn -ms-2" aria-label="חזרה"><svg class="i !w-5 !h-5"><use href="#back"/></svg></button><span class="mono text-[13px] text-ink-2">EV-1873</span></div>
+        <div class="pbody !gap-3.5 !p-4">
+          <div class="grid gap-2"><div class="flex items-center gap-2"><span class="mono text-[12px] text-ink-3">EV-1873</span><span class="st st-asg">מוקצה</span></div>
+            <h2 class="text-[21px] font-semibold leading-snug">ירידת לחץ חדה בקו ראשי</h2>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-2"><span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#pin"/></svg>רח׳ הכרמל 22</span><span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#clock"/></svg>הוקצה <span class="mono">14:04</span></span></div></div>
+          <div class="tc !p-3"><p class="text-[14.5px] leading-[1.6] font-medium line-clamp-2">חיישן PS-114 מדווח על ירידה של 1.6 bar בתוך 5 דקות, והלחץ ממשיך לרדת. ייתכן פיצוץ בקו הראשי. כדאי לבדוק קודם את המגוף בצומת הכרמל–ויצמן ואת תא הביקורת מול מספר 22.</p><div class="flex mt-1 text-[12.5px]"><span class="ms-auto font-medium text-accent">הצג עוד</span></div></div>
+          <div class="tc !p-3 shrink-0" data-stepper="1"></div>
+          <div data-map="426,356" data-addr="רח׳ הכרמל 22" class="h-[200px] shrink-0"></div>
+          <dl class="panel divide-y divide-[var(--line)] shrink-0"><div class="flex items-center justify-between gap-4 px-4 py-2.5"><dt class="text-[13px] text-ink-2">לחץ נמדד</dt><dd class="text-[15px] font-semibold text-crit"><span class="mono">1.4 bar</span></dd></div><div class="flex items-center justify-between gap-4 px-4 py-2.5"><dt class="text-[13px] text-ink-2">סף התראה</dt><dd class="text-[15px] font-semibold "><span class="mono">3.0 bar</span></dd></div><div class="flex items-center justify-between gap-4 px-4 py-2.5"><dt class="text-[13px] text-ink-2">שינוי ב-5 דק׳</dt><dd class="text-[15px] font-semibold text-crit"><span class="mono">−1.6 bar</span></dd></div></dl>
+        </div>
+        <div class="p-3 pb-6 border-t border-line bg-surface flex gap-2">
+          <button type="button" class="btn btn-pri btn-lg flex-1">התחלת טיפול</button>
+          <button type="button" class="btn btn-lg"><svg class="i"><use href="#msg"/></svg>הודעה</button>
+        </div></div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>בטיפול · גלילה למטה: שיחה והיסטוריה</figcaption>
+      <div class="phone"><div data-sb="13:58"></div>
+        <div class="ph"><button type="button" class="ibtn -ms-2" aria-label="חזרה"><svg class="i !w-5 !h-5"><use href="#back"/></svg></button><span class="mono text-[13px] text-ink-2">EV-1869</span></div>
+        <div class="pbody !gap-3.5 !p-4">
+          <dl class="panel divide-y divide-[var(--line)] shrink-0"><div class="flex items-center justify-between gap-4 px-4 py-2.5"><dt class="text-[13px] text-ink-2">תג SCADA</dt><dd class="text-[15px] font-semibold"><span class="mono">PS3.P2.FAULT</span></dd></div><div class="flex items-center justify-between gap-4 px-4 py-2.5"><dt class="text-[13px] text-ink-2">זרם מנוע</dt><dd class="text-[15px] font-semibold text-crit"><span class="mono">0 A</span></dd></div><div class="flex items-center justify-between gap-4 px-4 py-2.5"><dt class="text-[13px] text-ink-2">לחץ יציאה</dt><dd class="text-[15px] font-semibold text-crit"><span class="mono">0.0 bar</span></dd></div></dl>
+          <button type="button" class="tc flex items-center gap-3 text-start"><svg class="i text-accent"><use href="#msg"/></svg><span class="flex-1 min-w-0 block"><span class="block text-[13.5px] font-semibold">שיחה עם הסדרן · 3</span><span class="block cap truncate">הפעלתי את משאבת הגיבוי. מחכה 20 דקות לבדיקת לחץ…</span></span><svg class="i text-ink-3"><use href="#chev"/></svg></button>
+          <div class="tc">
+            <div class="text-[13px] font-semibold mb-2.5">מה קרה עד עכשיו</div>
+            <ol class="tl text-[12px]">
+              <li class="tl-st"><span class="mono text-ink-3">13:31</span> מוקצה ← בטיפול</li>
+              <li class="tl-st"><span class="mono text-ink-3">12:58</span> חדש ← מוקצה · הוקצה לך ע״י שירה לוי</li>
+              <li class="tl-st"><span class="mono text-ink-3">12:54</span> חדש · נקלט מ-SCADA</li>
+            </ol>
+          </div>
+        </div>
+        <div class="p-3 pb-6 border-t border-line bg-surface flex gap-2">
+          <button type="button" class="btn btn-pri btn-lg flex-1"><svg class="i"><use href="#check"/></svg>סיימתי טיפול</button>
+          <button type="button" class="btn btn-lg">ממתין למידע</button>
+          <button type="button" class="btn btn-lg" aria-label="הודעה"><svg class="i"><use href="#msg"/></svg></button>
+        </div></div></figure>
+  </div></div>
+  <div class="mt-10"><div class="vlabel"><b>ג</b>מחשב · אירוע שהוקצה</div><div class="scroller">
+    <div class="frame w-[1120px]"><div data-bbar="field.utility.local/my/EV-1873"></div><div data-tbar="mine"></div>
+      <div class="grid grid-cols-[360px_minmax(0,1fr)] h-[700px]">
+        <div class="p-3 grid content-start gap-2.5 border-e border-line overflow-hidden"><div data-tc="1873" data-flag="new" data-sel></div><div data-tc="1866"></div><div data-tc="1851"></div></div>
+        <div class="p-6 grid content-start gap-4 bg-surface overflow-hidden">
+          <div class="grid gap-2.5">
+            <div class="flex items-center gap-2"><span class="mono text-[12px] text-ink-3">EV-1873</span><span class="st st-asg">מוקצה</span></div>
+            <h2 class="text-[24px] font-semibold tracking-tight leading-snug">ירידת לחץ חדה בקו ראשי</h2>
+            <div class="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-ink-2"><span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#pin"/></svg>רח׳ הכרמל 22</span><span class="flex items-center gap-1.5"><svg class="i text-ink-3"><use href="#clock"/></svg>הוקצה ע״י שירה לוי · <span class="mono">14:04</span></span></div>
+          </div>
+          <div class="grid grid-cols-[minmax(0,1fr)_242px] gap-4 items-start">
+            <div class="grid gap-4 min-w-0">
+              <div class="panel px-4 py-3"><p class="text-[15px] leading-[1.6] font-medium text-ink line-clamp-2">חיישן PS-114 מדווח על ירידה של 1.6 bar בתוך 5 דקות, והלחץ ממשיך לרדת. ייתכן פיצוץ בקו הראשי. כדאי לבדוק קודם את המגוף בצומת הכרמל–ויצמן ואת תא הביקורת מול מספר 22.</p><div class="flex mt-1.5 text-[12.5px]"><button type="button" class="ms-auto font-medium text-accent hover:underline">הצג עוד</button></div></div>
+              <div class="panel px-5 py-4" data-stepper="1"></div>
+              <div class="grid gap-2"><div class="flex gap-2"><button type="button" class="btn btn-pri btn-lg">התחלת טיפול</button></div><p class="cap">"סיימתי טיפול" יופיע אחרי התחלת הטיפול. ביטול אירוע זמין רק לסדרן.</p></div>
+              <div class="grid grid-cols-2 gap-4 items-start">
+                <div class="panel flex flex-col overflow-hidden">
+                  <div class="flex items-center justify-between px-4 py-3 border-b border-line"><h3 class="text-[13.5px] font-semibold">שיחה עם הסדרן</h3><span class="cap">0 הודעות</span></div>
+                  <div class="p-4 bg-canvas cap text-center">אין הודעות עדיין</div>
+                  <div class="flex items-center gap-2 p-3 border-t border-line"><div class="field flex-1 flex items-center text-ink-3 truncate">הודעה לסדרן</div><button type="button" class="btn btn-pri h-9 !px-2.5" aria-label="שליחה"><svg class="i -scale-x-100"><use href="#send"/></svg></button></div>
+                </div>
+                <div class="panel p-4">
+                  <h3 class="text-[13px] font-semibold mb-3 flex items-center gap-2"><svg class="i text-ink-3"><use href="#history"/></svg>מה קרה עד עכשיו</h3>
+                  <ol class="tl text-[12.5px] leading-relaxed">
+                    <li class="tl-st"><div class="flex flex-wrap items-baseline gap-x-2"><span class="mono text-[11.5px] text-ink-3">14:04:12</span><span>חדש ← מוקצה · לדנה כהן</span></div><div class="cap">שירה לוי</div></li>
+                    <li class="tl-st"><div class="flex flex-wrap items-baseline gap-x-2"><span class="mono text-[11.5px] text-ink-3">14:02:09</span><span>חדש · נקלט מחיישני לחץ ACME</span></div><div class="cap">מערכת</div></li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+            <aside class="grid gap-4 min-w-0">
+              <div data-map="426,356" data-addr="רח׳ הכרמל 22" class="map-narrow h-[390px]"></div>
+              <dl class="panel divide-y divide-[var(--line)] "><div class="flex items-center justify-between gap-4 px-4 py-2.5"><dt class="text-[13px] text-ink-2">לחץ נמדד</dt><dd class="text-[15px] font-semibold text-crit"><span class="mono">1.4 bar</span></dd></div><div class="flex items-center justify-between gap-4 px-4 py-2.5"><dt class="text-[13px] text-ink-2">סף התראה</dt><dd class="text-[15px] font-semibold "><span class="mono">3.0 bar</span></dd></div><div class="flex items-center justify-between gap-4 px-4 py-2.5"><dt class="text-[13px] text-ink-2">שינוי ב-5 דק׳</dt><dd class="text-[15px] font-semibold text-crit"><span class="mono">−1.6 bar</span></dd></div></dl>
+            </aside>
+          </div>
+        </div></div></div>
+  </div></div>
+</section>
+
+<!-- T-03 -->
+<section id="t03" class="sec">
+  <div class="sec-head">
+    <span class="code mono">T-03</span>
+    <div class="min-w-0 flex-1"><h2>עדכון סטטוס</h2>
+      <p class="sec-sub">מעבר סטטוס הוא לחיצה אחת. רק סיום טיפול מבקש אישור, כי אין ממנו חזרה. אם השרת דוחה את המעבר כי המצב השתנה בינתיים, הטכנאי רואה למה.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§5</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>סיום טיפול</figcaption>
+      <div class="phone"><div data-sb="14:16"></div>
+        <div class="ph"><span class="mono text-[13px] text-ink-2">EV-1869</span></div>
+        <div class="pbody opacity-40"><div data-tc="1869"></div></div>
+        <div class="absolute inset-0 top-[84px]" style="background:var(--scrim);opacity:.55"></div>
+        <div class="sheet"><div class="grab"></div>
+          <h3 class="text-[17px] font-semibold">סיום טיפול</h3><p class="text-[13.5px] text-ink-2 mt-2 leading-relaxed">האירוע יעבור ל"הושלם" והסדרנית תקבל עדכון. אי אפשר לפתוח מחדש אירוע שהושלם.</p>
+          <button type="button" class="btn btn-pri btn-lg w-full mt-4">עדכון ל"הושלם"</button>
+        </div></div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>השרת דחה את המעבר</figcaption>
+      <div class="phone"><div data-sb="14:08"></div>
+        <div class="ph"><span class="mono text-[13px] text-ink-2">EV-1861</span></div>
+        <div class="pbody !p-4 !gap-4">
+          <div class="box box-crit"><svg class="i text-crit mt-0.5"><use href="#alert"/></svg><div><div class="font-semibold">הסטטוס לא עודכן</div><div class="text-[13px] mt-1 leading-relaxed">שירה לוי ביטלה את האירוע ב-<span class="mono">14:07</span>. אין צורך להמשיך בטיפול.</div></div></div>
+          <div class="tc opacity-60"><div class="flex items-center gap-2"><span class="st st-cxl">בוטל</span></div><div class="text-[15px] font-semibold mt-2">בקשה לבדיקת איכות מים</div><div class="cap mt-1">רח׳ גלבוע 3</div></div>
+        </div>
+        <div class="p-3 pb-6 border-t border-line bg-surface"><button type="button" class="btn btn-lg w-full">חזרה לאירועים שלי</button></div>
+      </div></figure>
+  </div></div>
+  <div class="mt-10"><div class="vlabel"><b>ג</b>מחשב · סיום טיפול בחלון</div><div class="scroller">
+    <div class="frame w-[1120px]"><div data-bbar="field.utility.local/my/EV-1869"></div><div data-tbar="mine" data-u="יא" data-n="יוסי אברהם" data-r="טכנאי"></div>
+      <div class="relative h-[500px] grid place-items-center" style="background:var(--scrim)">
+        <div class="modal">
+          <div class="mh"><div><div class="mono cap">EV-1869</div><h3 class="text-[17px] font-semibold mt-0.5">סיום טיפול</h3></div><button type="button" class="ibtn" aria-label="סגור"><svg class="i"><use href="#x"/></svg></button></div>
+          <div class="p-5 grid gap-3">
+            <p class="text-[13.5px] text-ink-2 leading-relaxed">האירוע יעבור ל"הושלם" והסדרנית תקבל עדכון. אי אפשר לפתוח מחדש אירוע שהושלם.</p>
+          </div>
+          <div class="mf"><button type="button" class="btn btn-ghost">ביטול</button><button type="button" class="btn btn-pri">עדכון ל"הושלם"</button></div>
+        </div></div></div>
+  </div></div>
+  <ul class="notes">
+    <li>וריאציה ב׳ היא מכונת המצבים בפעולה: הטכנאי ניסה "בטיפול ← הושלם", אבל באותו זמן האירוע הפך ל"בוטל", שהוא מצב סופי. השרת מחזיר 409 עם המצב העדכני, והמסך מתרגם אותו למשפט.</li>
+  </ul>
+</section>
+
+<!-- T-04 -->
+<section id="t04" class="sec">
+  <div class="sec-head">
+    <span class="code mono">T-04</span>
+    <div class="min-w-0 flex-1"><h2>שיחה עם הסדרן</h2>
+      <p class="sec-sub">ההודעות צמודות לאירוע ולא לצ׳אט כללי, כך שהן נשמרות בהיסטוריה שלו.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§3ב</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>שיחה פעילה</figcaption>
+      <div class="phone"><div data-sb="13:53"></div>
+        <div class="ph"><button type="button" class="ibtn -ms-2" aria-label="חזרה"><svg class="i !w-5 !h-5"><use href="#back"/></svg></button><div class="min-w-0"><div class="text-[14px] font-semibold leading-tight">שיחה · <span class="mono">EV-1869</span></div><div class="cap">שירה לוי · סדרנית</div></div></div>
+        <div class="pbody !gap-2.5">
+          <div class="cap text-center py-1">היום</div>
+          <div class="msg msg-me">הגעתי לתחנה. משאבה 2 לא מתניעה, יש ריח שרוף מהמנוע.<div class="cap mt-0.5 text-left mono">13:31</div></div>
+          <div class="msg msg-them">שולחת לך את הטלפון של הספק בהודעה הבאה. צריך גיבוי?<div class="cap mt-0.5 text-left mono">13:33</div></div>
+          <div class="msg msg-them mono !text-[14px]">03-555-0142<div class="cap mt-0.5 text-left">13:33</div></div>
+          <div class="msg msg-me">הפעלתי את משאבת הגיבוי. מחכה 20 דקות לבדיקת לחץ לפני שאני סוגר.<div class="cap mt-0.5 text-left"><span class="mono">13:52</span></div></div>
+        </div>
+        <div class="flex items-end gap-2 p-3 pb-6"><input id="m1" class="field !h-11 !rounded-full !text-[14px] !px-4" placeholder="הודעה לסדרנית"><button type="button" class="grid place-items-center w-11 h-11 rounded-full bg-accent text-accent-ink shrink-0" aria-label="שליחה"><svg class="i !w-5 !h-5 -scale-x-100"><use href="#send"/></svg></button></div>
+      </div></figure>
+  </div></div>
+  <div class="mt-10"><div class="vlabel"><b>ב</b>מחשב · השיחה לצד פרטי האירוע</div><div class="scroller">
+    <div class="frame w-[1120px]"><div data-bbar="field.utility.local/my/EV-1869"></div><div data-tbar="mine" data-u="יא" data-n="יוסי אברהם" data-r="טכנאי"></div>
+      <div class="grid grid-cols-[minmax(0,1fr)_400px] h-[560px]">
+        <div class="p-6 grid content-start gap-4 bg-surface">
+          <div class="flex items-center gap-2"><span class="pf"><svg class="i !w-3 !h-3"><use href="#up"/></svg>עדיפות</span><span class="mono text-[12px] text-ink-3">EV-1869</span><span class="st st-prog">בטיפול</span><span class="cap">מ-<span class="mono">13:31</span></span></div>
+          <h2 class="text-[24px] font-semibold tracking-tight">תקלת משאבה בתחנת שאיבה 3</h2>
+          <div class="flex items-center gap-1.5 text-[13px] text-ink-2"><svg class="i text-ink-3"><use href="#pin"/></svg>תחנה 3, רח׳ קרן היסוד</div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="panel p-3"><div class="k">תג SCADA</div><div class="mono text-[14px] font-semibold mt-0.5">PS3.P2.FAULT</div></div>
+            <div class="panel p-3"><div class="k">זרם מנוע</div><div class="mono text-[18px] font-semibold text-crit">0 A</div></div>
+            <div class="panel p-3"><div class="k">לחץ יציאה</div><div class="mono text-[18px] font-semibold text-crit">0.0 bar</div></div>
+          </div>
+          <div class="flex gap-2 mt-2"><button type="button" class="btn btn-pri btn-lg"><svg class="i"><use href="#check"/></svg>סיימתי טיפול</button><button type="button" class="btn btn-lg">ממתין למידע</button></div>
+        </div>
+        <div class="flex flex-col border-s border-line bg-canvas min-h-0">
+          <div class="px-4 h-12 flex items-center justify-between border-b border-line bg-surface shrink-0"><span class="text-[14px] font-semibold">שיחה עם הסדרנית</span><span class="flex items-center gap-1.5 cap"><span class="av av-sm">של<span class="pres bg-ok"></span></span>שירה לוי</span></div>
+          <div class="flex-1 flex flex-col gap-2.5 p-4 overflow-hidden">
+            <div class="msg msg-me">הגעתי לתחנה. משאבה 2 לא מתניעה, יש ריח שרוף מהמנוע.<div class="cap mt-0.5 mono text-left">13:31</div></div>
+            <div class="msg msg-them">שולחת לך את הטלפון של הספק. צריך גיבוי?<div class="cap mt-0.5 mono text-left">13:33</div></div>
+            <div class="msg msg-them mono">03-555-0142<div class="cap mt-0.5 text-left">13:33</div></div>
+            <div class="msg msg-me">הפעלתי את משאבת הגיבוי. מחכה 20 דקות לבדיקת לחץ.<div class="cap mt-0.5 text-left"><span class="mono">13:52</span></div></div>
+          </div>
+          <div class="flex gap-2 p-3 shrink-0"><input id="m3" class="field !h-10" placeholder="הודעה לסדרנית"><button type="button" class="btn btn-pri h-10"><svg class="i -scale-x-100"><use href="#send"/></svg>שלח</button></div>
+        </div></div></div>
+  </div></div>
+</section>
+
+<!-- T-05 -->
+<section id="t05" class="sec">
+  <div class="sec-head">
+    <span class="code mono">T-05</span>
+    <div class="min-w-0 flex-1"><h2>אירועים פנויים ובקשה לקחת</h2>
+      <p class="sec-sub">תצוגה מצומצמת של אירועים שלא הוקצו: כותרת וכתובת, בלי פרטי מדווח. כל כרטיס מראה איפה הבקשה עומדת.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§3ב</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>רשימה עם שלושה מצבי בקשה</figcaption>
+      <div class="phone"><div data-sb="14:04"></div>
+        <div class="ph"><h3>אירועים פנויים</h3><span class="mono cap">3</span></div>
+        <div class="pbody">
+          <p class="cap px-1">הסדרן מחליט אם להקצות לך. תקבל תשובה כאן ובהתראה.</p>
+          <div data-tc="1858" data-flag="req"></div><div data-tc="1872" data-flag="pending"></div><div data-tc="1870" data-flag="rej"></div>
+        </div>
+        <div data-tabs="free"></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>הבקשה אושרה</figcaption>
+      <div class="phone"><div data-sb="14:06"></div>
+        <div class="ph"><h3>האירועים שלי</h3><span class="mono cap">1</span></div>
+        <div class="pbody">
+          <div class="box box-ok"><svg class="i text-ok mt-0.5"><use href="#check"/></svg><div><div class="font-semibold">הבקשה אושרה</div><div class="text-[12.5px] text-ink-2 mt-0.5">שירה לוי הקצתה לך את <span class="mono">EV-1858</span>.</div></div></div>
+          <div data-tc="1858" data-flag="new"></div>
+        </div>
+        <div data-tabs="mine"></div></div></figure>
+  </div></div>
+  <div class="mt-10"><div class="vlabel"><b>ג</b>מחשב</div><div class="scroller">
+    <div class="frame w-[1120px]"><div data-bbar="field.utility.local/available"></div><div data-tbar="free" data-u="אל" data-n="אבי לוי" data-r="טכנאי"></div>
+      <div class="p-6 grid gap-4 content-start">
+        <div class="flex items-baseline justify-between"><h3 class="text-[15px] font-semibold">אירועים פנויים <span class="mono text-ink-3 font-normal">3</span></h3><span class="cap">הסדרן מחליט אם להקצות לך. תקבל תשובה כאן ובהתראה.</span></div>
+        <div class="grid grid-cols-3 gap-4 items-start"><div data-tc="1858" data-flag="req"></div><div data-tc="1872" data-flag="pending"></div><div data-tc="1870" data-flag="rej"></div></div>
+      </div></div>
+  </div></div>
+</section>
+
+<!-- T-06 -->
+<section id="t06" class="sec">
+  <div class="sec-head">
+    <span class="code mono">T-06</span>
+    <div class="min-w-0 flex-1"><h2>העברה בין טכנאים: שני הצדדים</h2>
+      <p class="sec-sub">אותה פעולה של הסדרן, כפי שהיא נראית בשני טלפונים באותה שנייה. יוסי צריך לדעת שהוא כבר לא אחראי, ודנה צריכה לדעת שעכשיו היא כן.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§2ב</span><span class="ref">§3א</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>אצל יוסי · האירוע הוסר</figcaption>
+      <div class="phone"><div data-sb="14:12"></div>
+        <div class="ph"><h3>האירועים שלי</h3><span class="mono cap">0</span></div>
+        <div class="pbody">
+          <div class="box box-low"><svg class="i text-ink-2 mt-0.5"><use href="#swap"/></svg><div><div class="font-semibold"><span class="mono">EV-1869</span> הועבר לדנה כהן</div><div class="text-[12.5px] text-ink-2 mt-0.5">ע״י שירה לוי. ההודעות שלך נשארו באירוע.</div></div></div>
+          <div class="tc opacity-45 border-dashed"><div class="flex items-center gap-2"><span class="pf"><svg class="i !w-3 !h-3"><use href="#up"/></svg>עדיפות</span><span class="mono cap">EV-1869</span><span class="cap ms-auto">כבר לא שלך</span></div><div class="text-[15px] font-semibold mt-2 line-through decoration-[var(--ink-3)]">תקלת משאבה בתחנת שאיבה 3</div></div>
+        </div>
+        <div data-tabs="mine"></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>אצל דנה · האירוע הגיע</figcaption>
+      <div class="phone"><div data-sb="14:12"></div>
+        <div class="ph"><h3>האירועים שלי</h3><span class="mono cap">2</span></div>
+        <div class="pbody">
+          <div data-tc="1869" data-flag="in"></div><div data-tc="1866"></div>
+        </div>
+        <div data-tabs="mine"></div></div></figure>
+  </div></div>
+  <div class="mt-10"><div class="vlabel"><b>ג</b>מחשב · אצל דנה</div><div class="scroller">
+    <div class="frame w-[1120px]"><div data-bbar="field.utility.local/my/EV-1869"></div><div data-tbar="mine"></div>
+      <div class="grid grid-cols-[360px_minmax(0,1fr)] h-[500px]">
+        <div class="p-3 grid content-start gap-2.5 border-e border-line overflow-hidden"><div data-tc="1869" data-flag="in" data-sel></div><div data-tc="1866"></div></div>
+        <div class="p-6 grid content-start gap-4 bg-surface">
+          <div class="box box-acc"><svg class="i text-accent mt-0.5"><use href="#swap"/></svg><span>האירוע הועבר אלייך מיוסי אברהם ע״י שירה לוי ב-<span class="mono">14:12</span>. ההודעות של יוסי מופיעות בשיחה.</span></div>
+          <div class="flex items-center gap-2"><span class="pf"><svg class="i !w-3 !h-3"><use href="#up"/></svg>עדיפות</span><span class="mono text-[12px] text-ink-3">EV-1869</span><span class="st st-asg">מוקצה</span></div>
+          <h2 class="text-[24px] font-semibold tracking-tight">תקלת משאבה בתחנת שאיבה 3</h2>
+          <div class="panel p-4 grid gap-1.5"><div class="cap">ההודעה האחרונה של יוסי · <span class="mono">13:52</span></div><div class="text-[13.5px]">הפעלתי את משאבת הגיבוי. מחכה 20 דקות לבדיקת לחץ לפני סגירה.</div></div>
+          <div class="flex gap-2"><button type="button" class="btn btn-pri btn-lg">התחלת טיפול</button><button type="button" class="btn btn-lg"><svg class="i"><use href="#msg"/></svg>הודעה לסדרנית</button></div>
+        </div></div></div>
+  </div></div>
+  <ul class="notes">
+    <li>דנה הייתה מנותקת, ולכן קיבלה קודם Push (N-02). כשפתחה את האפליקציה, הכרטיס כבר חיכה ברשימה. יוסי היה מחובר וראה את השינוי מיד.</li>
+  </ul>
+</section>
+
+<!-- T-07 -->
+<section id="t07" class="sec">
+  <div class="sec-head">
+    <span class="code mono">T-07</span>
+    <div class="min-w-0 flex-1"><h2>הפעלת התראות בטלפון</h2>
+      <p class="sec-sub">בלי הרשאה, דרישת "גם כשהדפדפן סגור" לא מתקיימת. באנדרואיד מספיק לאשר. באייפון התראות ווב עובדות רק אחרי הוספת האפליקציה למסך הבית, והמסך צריך להגיד את זה.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§4 מצב ב׳</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>הסבר לפני בקשה · אנדרואיד</figcaption>
+      <div class="phone"><div data-sb="07:52"></div>
+        <div class="pbody !p-6 justify-between">
+          <div class="grid gap-4 pt-10">
+            <span class="grid place-items-center w-14 h-14 rounded-2xl bg-accent-soft text-accent"><svg class="i !w-7 !h-7"><use href="#bell"/></svg></span>
+            <h2 class="text-[24px] font-semibold leading-tight">שלא תפספס הקצאה</h2>
+            <p class="text-[14.5px] text-ink-2 leading-relaxed">כשהסדרן מקצה לך אירוע, הטלפון יצלצל גם אם האפליקציה סגורה והמסך כבוי. לחיצה על ההתראה פותחת את האירוע.</p>
+            <ul class="grid gap-2 text-[13.5px] text-ink-2"><li class="flex gap-2"><svg class="i text-ok mt-0.5"><use href="#check"/></svg>אירוע שהוקצה או הועבר אליך</li><li class="flex gap-2"><svg class="i text-ok mt-0.5"><use href="#check"/></svg>תשובה מהסדרן</li></ul>
+          </div>
+          <div class="grid gap-2"><button type="button" class="btn btn-pri btn-lg w-full">הפעלת התראות</button><button type="button" class="btn btn-ghost btn-lg w-full">אחר כך</button></div>
+        </div></div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>אייפון · האפליקציה לא במסך הבית</figcaption>
+      <div class="phone"><div data-sb="07:52"></div>
+        <div class="pbody !p-6 justify-between">
+          <div class="grid gap-4 pt-10">
+            <span class="grid place-items-center w-14 h-14 rounded-2xl bg-med-soft text-med"><svg class="i !w-7 !h-7"><use href="#share"/></svg></span>
+            <h2 class="text-[24px] font-semibold leading-tight">באייפון צריך עוד צעד אחד</h2>
+            <p class="text-[14.5px] text-ink-2 leading-relaxed">Safari שולח התראות רק לאפליקציות שנוספו למסך הבית.</p>
+            <ol class="grid gap-3 text-[14px]">
+              <li class="flex gap-3"><span class="mono grid place-items-center w-6 h-6 rounded-full bg-surface-2 text-[12px] shrink-0">1</span>לחץ על כפתור השיתוף בתחתית Safari</li>
+              <li class="flex gap-3"><span class="mono grid place-items-center w-6 h-6 rounded-full bg-surface-2 text-[12px] shrink-0">2</span>בחר "הוספה למסך הבית"</li>
+              <li class="flex gap-3"><span class="mono grid place-items-center w-6 h-6 rounded-full bg-surface-2 text-[12px] shrink-0">3</span>פתח את צומת מהאייקון החדש והפעל התראות</li>
+            </ol>
+          </div>
+          <p class="cap text-center">עד אז תקבל עדכונים רק כשהאפליקציה פתוחה</p>
+        </div></div></figure>
+    <figure><figcaption class="vlabel"><b>ג</b>הופעל</figcaption>
+      <div class="phone"><div data-sb="07:53"></div>
+        <div class="ph"><button type="button" class="ibtn -ms-2" aria-label="חזרה"><svg class="i !w-5 !h-5"><use href="#back"/></svg></button><h3>התראות</h3></div>
+        <div class="pbody !p-4 !gap-4">
+          <div class="box box-ok"><svg class="i text-ok mt-0.5"><use href="#check"/></svg><div><div class="font-semibold">התראות פעילות בטלפון הזה</div><div class="text-[12.5px] text-ink-2 mt-0.5">Pixel 8 · נרשם היום <span class="mono">07:53</span></div></div></div>
+          <p class="cap text-center leading-relaxed">המכשיר נשמר בשרת כמנוי. התראה נשלחת לכל המכשירים הרשומים של המשתמש.</p>
+        </div>
+        <div data-tabs="me"></div></div></figure>
+  </div></div>
+  <div class="mt-10"><div class="vlabel"><b>ד</b>מחשב · כמה מכשירים לאותו משתמש</div><div class="scroller">
+    <div class="frame w-[1120px]"><div data-bbar="field.utility.local/me/notifications"></div><div data-tbar="me"></div>
+      <div class="grid grid-cols-[minmax(0,1fr)_380px] gap-6 p-6 h-[480px] content-start">
+        <div class="panel p-5 grid gap-4 content-start">
+          <h3 class="text-[16px] font-semibold">התראות</h3>
+          <div class="box box-ok"><svg class="i text-ok mt-0.5"><use href="#check"/></svg><span>התראות פעילות במחשב הזה. ההתראות יגיעו גם כשהדפדפן ממוזער, כל עוד הוא פועל ברקע.</span></div>
+        </div>
+        <div class="panel p-5 grid gap-3 content-start">
+          <h3 class="text-[14px] font-semibold">מכשירים רשומים</h3>
+          <div class="flex items-center gap-3 text-[13px]"><span class="grid place-items-center w-9 h-9 rounded-lg bg-teal-soft text-teal"><svg class="i"><use href="#signal"/></svg></span><div class="flex-1"><div class="font-medium">Pixel 8 · טלפון</div><div class="cap">נרשם היום <span class="mono">07:53</span></div></div></div>
+          <div class="flex items-center gap-3 text-[13px]"><span class="grid place-items-center w-9 h-9 rounded-lg bg-accent-soft text-accent"><svg class="i"><use href="#globe"/></svg></span><div class="flex-1"><div class="font-medium">מחשב נייד ברכב · Edge</div><div class="cap">המכשיר הזה · נרשם אתמול</div></div></div>
+          <p class="cap leading-relaxed">כל מכשיר נשמר בשרת כמנוי נפרד. התראה נשלחת לכולם, ומנוי שפג תוקפו נמחק אוטומטית.</p>
+        </div>
+      </div></div>
+  </div></div>
+</section>
+
+<!-- T-08 -->
+<section id="t08" class="sec">
+  <div class="sec-head">
+    <span class="code mono">T-08</span>
+    <div class="min-w-0 flex-1"><h2>עבודה בלי קליטה</h2>
+      <p class="sec-sub">שאלת הבונוס. הטכנאי במרתף של תחנת שאיבה וממשיך לעבוד. הפעולות נשמרות בטלפון ונשלחות כשהקליטה חוזרת. כשמשהו השתנה בשרת בזמן הזה, השרת מכריע והטכנאי רואה מה קרה לפעולה שלו.</p></div>
+    <div class="tags"><span class="tag tag-sk">תכנון</span><span class="ref">בונוס</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>אין קליטה · פעולות בתור</figcaption>
+      <div class="phone"><div data-sb="14:14" data-net="off"></div>
+        <div class="flex items-center gap-2 px-4 h-10 bg-ink text-surface text-[12.5px] shrink-0"><svg class="i"><use href="#wifi-off"/></svg>אין קליטה · עובד מהעותק בטלפון<span class="ms-auto mono text-[11.5px] opacity-75">14:02</span></div>
+        <div class="ph"><h3>האירועים שלי</h3><span class="mono cap">2</span></div>
+        <div class="pbody">
+          <div class="tc !border-dashed grid gap-2.5">
+            <div class="flex items-center gap-2 text-[13px] font-semibold"><svg class="i text-ink-3"><use href="#cloud-up"/></svg>2 פעולות ממתינות לשליחה</div>
+            <div class="flex items-center gap-2 text-[12.5px] text-ink-2"><span class="mono text-ink-3">14:09</span>הודעה ב-<span class="mono">EV-1869</span></div>
+            <div class="flex items-center gap-2 text-[12.5px] text-ink-2"><span class="mono text-ink-3">14:13</span>בטיפול ← הושלם ב-<span class="mono">EV-1869</span></div>
+          </div>
+          <div data-tc="1869" data-flag="local"></div><div data-tc="1866"></div>
+        </div>
+        <div data-tabs="mine"></div></div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>הקליטה חזרה · התנגשות</figcaption>
+      <div class="phone"><div data-sb="14:21"></div>
+        <div class="ph"><h3>האירועים שלי</h3><span class="mono cap">1</span></div>
+        <div class="pbody">
+          <div class="box box-ok !py-2.5"><svg class="i text-ok mt-0.5"><use href="#check"/></svg><span>ההודעה ב-<span class="mono">EV-1869</span> נשלחה.</span></div>
+          <div class="box box-med"><svg class="i text-med mt-0.5"><use href="#alert"/></svg><div><div class="font-semibold">"סיימתי טיפול" לא עודכן</div><div class="text-[12.5px] mt-1 leading-relaxed">בזמן שהיית בלי קליטה, שירה לוי העבירה את <span class="mono">EV-1869</span> לדנה כהן (<span class="mono">14:12</span>).</div><button type="button" class="btn h-7 text-[12px] mt-2.5">הבנתי</button></div></div>
+          <div data-tc="1866"></div>
+        </div>
+        <div data-tabs="mine"></div></div></figure>
+  </div></div>
+  <div class="mt-10"><div class="vlabel"><b>ג</b>מחשב · בלי קליטה</div><div class="scroller">
+    <div class="frame w-[1120px]"><div data-bbar="field.utility.local/my"></div><div data-tbar="mine" data-conn="off" data-u="יא" data-n="יוסי אברהם" data-r="טכנאי"></div>
+      <div class="flex items-center gap-2 px-4 h-10 bg-ink text-surface text-[12.5px]"><svg class="i"><use href="#wifi-off"/></svg>אין קליטה. העבודה נשמרת במחשב ותישלח כשהחיבור יחזור.<span class="ms-auto mono text-[11.5px] opacity-75">נתונים מ-14:02</span></div>
+      <div class="grid grid-cols-[360px_minmax(0,1fr)] h-[480px]">
+        <div class="p-3 grid content-start gap-2.5 border-e border-line overflow-hidden">
+          <div class="tc !border-dashed grid gap-2.5">
+            <div class="flex items-center gap-2 text-[13px] font-semibold"><svg class="i text-ink-3"><use href="#cloud-up"/></svg>2 פעולות ממתינות לשליחה</div>
+            <div class="flex items-center gap-2 text-[12.5px] text-ink-2"><span class="mono text-ink-3">14:09</span>הודעה ב-<span class="mono">EV-1869</span></div>
+            <div class="flex items-center gap-2 text-[12.5px] text-ink-2"><span class="mono text-ink-3">14:13</span>בטיפול ← הושלם ב-<span class="mono">EV-1869</span></div>
+          </div>
+          <div data-tc="1869" data-flag="local" data-sel></div><div data-tc="1866"></div>
+        </div>
+        <div class="p-6 grid content-start gap-4 bg-surface">
+          <div class="flex items-center gap-2"><span class="pf"><svg class="i !w-3 !h-3"><use href="#up"/></svg>עדיפות</span><span class="mono text-[12px] text-ink-3">EV-1869</span><span class="st st-done !border !border-dashed !border-line-strong">הושלם?</span></div>
+          <h2 class="text-[24px] font-semibold tracking-tight">תקלת משאבה בתחנת שאיבה 3</h2>
+          <div class="box box-med"><svg class="i text-med mt-0.5"><use href="#cloud-up"/></svg><span>הסטטוס מוצג כ"הושלם" במחשב הזה בלבד. השרת יבדוק את המעבר מול המצב העדכני כשהחיבור יחזור.</span></div>
+        </div></div></div>
+  </div></div>
+  <ul class="notes">
+    <li>בטלפון נשמרים האירועים של הטכנאי ותור הפעולות שלו (IndexedDB), וה-Service Worker מגיש את המסכים בלי רשת. לכל פעולה יש מזהה ייחודי, כך ששליחה כפולה לא תיצור שני עדכונים.</li>
+    <li>הודעות מתמזגות תמיד, כי הן רק מתווספות. מעבר סטטוס נבדק מול מכונת המצבים במצב העדכני בשרת; אם הוא כבר לא חוקי, הוא נדחה והטכנאי רואה למה.</li>
+  </ul>
+</section>
+
+<!-- N-01 -->
+<section id="n01" class="sec">
+  <div class="sec-head">
+    <span class="code mono">N-01</span>
+    <div class="min-w-0 flex-1"><h2>התראה במחשב של הסדרן, כשהדפדפן סגור</h2>
+      <p class="sec-sub">חלון הדפדפן סגור אבל הדפדפן רץ ברקע. ה-Service Worker מקבל את ההודעה משירות ה-Push של הדפדפן ומציג התראה של מערכת ההפעלה, עם שני כפתורי פעולה.</p></div>
+    <div class="tags"><span class="tag tag-e2e">E2E</span><span class="ref">§3א</span><span class="ref">§4 מצב ב׳</span></div>
+  </div>
+  <div class="vlabel"><b>א</b>מחשב</div>
+  <div class="scroller">
+    <div class="wall relative w-[960px] h-[380px] rounded-[10px] overflow-hidden border border-line-strong">
+      <div class="absolute bottom-[58px] start-6 w-[380px] os-card rounded-[10px] p-4 shadow-[0_20px_50px_-10px_rgba(0,0,0,.6)]">
+        <div class="flex items-center gap-2 text-[11.5px] text-os-ink-2"><svg class="i !w-3.5 !h-3.5"><use href="#globe"/></svg><span>דפדפן · <span class="mono">dispatch.utility.local</span></span><svg class="i !w-3.5 !h-3.5 ms-auto"><use href="#x"/></svg></div>
+        <div class="flex gap-3 mt-3">
+          <span class="grid place-items-center w-10 h-10 rounded-md bg-[var(--crit)] text-white shrink-0"><svg class="i !w-5 !h-5"><use href="#logo"/></svg></span>
+          <div class="min-w-0"><div class="text-[14px] font-semibold">ירידת לחץ חדה בקו ראשי</div><div class="text-[13px] text-os-ink-2 mt-0.5 leading-snug">חיישן לחץ PS-114 · רח׳ הכרמל 22 · לא הוקצה</div></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-3.5"><button type="button" class="h-8 rounded-md text-[13px] font-medium border border-os-line bg-[rgba(255,255,255,.08)]">פתח את האירוע</button><button type="button" class="h-8 rounded-md text-[13px] font-medium border border-os-line bg-[rgba(255,255,255,.08)]">הקצה</button></div>
+      </div>
+      <div class="absolute bottom-0 inset-x-0 h-12 flex items-center px-4 gap-3 text-os-ink" style="background:var(--os-bg)">
+        <span class="mono text-[12px] leading-tight text-center">14:02<br><span class="text-os-ink-2 text-[11px]">01/12/2026</span></span>
+        <span class="mx-auto flex gap-2"><span class="w-7 h-7 rounded bg-[rgba(255,255,255,.1)]"></span><span class="w-7 h-7 rounded bg-[rgba(255,255,255,.1)]"></span><span class="w-7 h-7 rounded bg-[rgba(255,255,255,.18)]"></span></span>
+      </div>
+    </div>
+  </div>
+  <div class="mt-10"><div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>ב</b>מובייל · סדרן כונן בטלפון</figcaption>
+      <div class="phone !bg-transparent wall">
+        <div class="flex items-center justify-between px-6 h-9 text-[12.5px] font-semibold text-os-ink shrink-0"><span class="mono">02:14</span><span class="flex items-center gap-1.5"><svg class="i !w-3.5 !h-3.5"><use href="#signal"/></svg><span class="batt"></span></span></div>
+        <div class="p-3"><div class="os-card rounded-[18px] p-3.5 pop">
+          <div class="flex items-center gap-2 text-[11.5px] text-os-ink-2"><span class="grid place-items-center w-5 h-5 rounded-[5px] text-white" style="background:var(--crit)"><svg class="i !w-3 !h-3"><use href="#logo"/></svg></span>צומת · dispatch.utility.local<span class="ms-auto">עכשיו</span></div>
+          <div class="text-[14px] font-semibold mt-2">אירוע חדש: ירידת לחץ חדה בקו ראשי</div>
+          <div class="text-[13px] text-os-ink-2 mt-0.5">חיישן לחץ PS-114 · רח׳ הכרמל 22 · לא הוקצה</div>
+          <div class="grid grid-cols-2 gap-2 mt-3"><span class="h-8 grid place-items-center rounded-full text-[13px] font-medium bg-[rgba(255,255,255,.1)]">פתח</span><span class="h-8 grid place-items-center rounded-full text-[13px] font-medium bg-[rgba(255,255,255,.1)]">הקצה</span></div>
+        </div></div>
+        <div class="mt-auto text-center text-os-ink-2 text-[12px] pb-3">התראה קופצת מעל אפליקציה אחרת</div>
+        <div class="mx-auto mb-5 w-28 h-1 rounded-full bg-[rgba(255,255,255,.5)]"></div>
+      </div></figure>
+  </div></div></div>
+  <ul class="notes">
+    <li>מגבלה שצריך לכתוב במסמך: במחשב, Push מגיע רק כשתהליך הדפדפן רץ ברקע. אם הדפדפן סגור לגמרי, ההתראה תגיע כשייפתח. במוקד זה פתיר בהגדרת הדפדפן לרוץ ברקע עם הפעלת המחשב.</li>
+  </ul>
+</section>
+
+<!-- N-02 -->
+<section id="n02" class="sec">
+  <div class="sec-head">
+    <span class="code mono">N-02</span>
+    <div class="min-w-0 flex-1"><h2>מסך נעילה בטלפון של הטכנאי</h2>
+      <p class="sec-sub">דנה לא מחוברת. ההקצאה מגיעה כהתראה במסך הנעילה, עם כתובת ומי הקצה. לחיצה על "פתח" מגיעה ישר לאירוע.</p></div>
+    <div class="tags"><span class="tag tag-sk">Skeleton</span><span class="ref">§3ב</span><span class="ref">§4 מצב ב׳</span></div>
+  </div>
+  <div class="scroller"><div class="flex gap-8 w-max items-start">
+    <figure><figcaption class="vlabel"><b>א</b>הקצאה חדשה</figcaption>
+      <div class="phone !bg-transparent wall">
+        <div class="flex items-center justify-between px-6 h-9 text-[12.5px] font-semibold text-os-ink shrink-0"><span>תאגיד המים</span><span class="flex items-center gap-1.5"><svg class="i !w-3.5 !h-3.5"><use href="#signal"/></svg><span class="batt"></span></span></div>
+        <div class="text-center text-os-ink mt-8"><div class="mono text-[64px] font-medium leading-none tracking-tight">14:04</div><div class="text-[14px] mt-2 text-os-ink-2">יום שלישי, 1 בדצמבר</div></div>
+        <div class="mt-auto p-3 pb-8 grid gap-2">
+          <div class="os-card rounded-[18px] p-3.5">
+            <div class="flex items-center gap-2 text-[11.5px] text-os-ink-2"><span class="grid place-items-center w-5 h-5 rounded-[5px] bg-[var(--accent)] text-white"><svg class="i !w-3 !h-3"><use href="#logo"/></svg></span>צומת<span class="ms-auto">עכשיו</span></div>
+            <div class="text-[14px] font-semibold mt-2">הוקצה לך: ירידת לחץ חדה בקו ראשי</div>
+            <div class="text-[13px] text-os-ink-2 mt-0.5 leading-snug">רח׳ הכרמל 22 · הוקצה ע״י שירה לוי</div>
+            <div class="grid mt-3"><span class="h-8 grid place-items-center rounded-full text-[13px] font-medium bg-[rgba(255,255,255,.1)]">פתח</span></div>
+          </div>
+          <div class="os-card rounded-[18px] p-3.5 opacity-90">
+            <div class="flex items-center gap-2 text-[11.5px] text-os-ink-2"><span class="grid place-items-center w-5 h-5 rounded-[5px] bg-[var(--accent)] text-white"><svg class="i !w-3 !h-3"><use href="#logo"/></svg></span>צומת<span class="ms-auto">12:58</span></div>
+            <div class="text-[13.5px] font-semibold mt-1.5">שירה לוי · <span class="mono">EV-1866</span></div>
+            <div class="text-[13px] text-os-ink-2 mt-0.5">"המונה ברח׳ התבור 5 לא משדר כבר יומיים, אפשר להתחיל ממנו."</div>
+          </div>
+        </div>
+      </div></figure>
+    <figure><figcaption class="vlabel"><b>ב</b>מחשב · טכנאי עם מחשב נייד</figcaption>
+      <div class="wall relative w-[760px] h-[700px] rounded-[10px] overflow-hidden border border-line-strong">
+        <div class="pop absolute bottom-[58px] start-6 w-[380px] os-card rounded-[10px] p-4 shadow-[0_20px_50px_-10px_rgba(0,0,0,.6)]">
+          <div class="flex items-center gap-2 text-[11.5px] text-os-ink-2"><svg class="i !w-3.5 !h-3.5"><use href="#globe"/></svg><span>דפדפן · <span class="mono">field.utility.local</span></span><svg class="i !w-3.5 !h-3.5 ms-auto"><use href="#x"/></svg></div>
+          <div class="flex gap-3 mt-3">
+            <span class="grid place-items-center w-10 h-10 rounded-md text-white shrink-0" style="background:var(--teal)"><svg class="i !w-5 !h-5"><use href="#logo"/></svg></span>
+            <div class="min-w-0"><div class="text-[14px] font-semibold">הוקצה לך: ירידת לחץ חדה בקו ראשי</div><div class="text-[13px] text-os-ink-2 mt-0.5 leading-snug">רח׳ הכרמל 22 · הוקצה ע״י שירה לוי</div></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-3.5"><button type="button" class="h-8 rounded-md text-[13px] font-medium border border-os-line bg-[rgba(255,255,255,.08)]">פתח את האירוע</button></div>
+        </div>
+        <div class="absolute bottom-0 inset-x-0 h-12 flex items-center px-4 gap-3 text-os-ink" style="background:var(--os-bg)"><span class="mono text-[12px] leading-tight text-center">14:04<br><span class="text-os-ink-2 text-[11px]">01/12/2026</span></span></div>
+      </div></figure>
+  </div></div>
+</section>
+
+<!-- N-03 -->
+<section id="n03" class="sec">
+  <div class="sec-head">
+    <span class="code mono">N-03</span>
+    <div class="min-w-0 flex-1"><h2>שני ערוצים לאותה התראה</h2>
+      <p class="sec-sub">אותה התראה, שני מסלולים. השרת שומר אותה, בודק אם יש למשתמש חיבור פעיל, ובוחר ערוץ. זו ההפרדה ש-§4 מבקש להסביר במסמך הארכיטקטורה.</p></div>
+    <div class="tags"><span class="tag tag-e2e">E2E</span><span class="ref">§4</span></div>
+  </div>
+  <div class="scroller">
+    <div class="panel p-6 w-[1120px] grid gap-5">
+      <div class="grid grid-cols-[170px_repeat(4,minmax(0,1fr))] gap-3 items-stretch text-[12.5px]">
+        <div></div>
+        <div class="cap text-center">1</div><div class="cap text-center">2</div><div class="cap text-center">3</div><div class="cap text-center">4</div>
+        <div class="row-span-2 grid content-center gap-1 border-e border-line pe-4"><div class="text-[13px] font-semibold">בשרת, תמיד</div><div class="cap leading-relaxed">ההתראה נכתבת כרשומה לפני כל שליחה</div></div>
+        <div class="panel p-3 !bg-surface-2"><b class="font-semibold">אירוע נשמר</b><div class="cap mt-1">או הקצאה, העברה, הודעה</div></div>
+        <div class="panel p-3 !bg-surface-2"><b class="font-semibold">נוצרות התראות</b><div class="cap mt-1">רשומה לכל נמען בטבלת Notifications</div></div>
+        <div class="panel p-3 !bg-surface-2 col-span-2"><b class="font-semibold">בדיקת נוכחות לכל נמען</b><div class="cap mt-1">יש חיבור פעיל? הערוץ החי. אין? Push לכל מכשיר רשום</div></div>
+      </div>
+      <div class="grid grid-cols-[170px_repeat(4,minmax(0,1fr))] gap-3 items-stretch text-[12.5px]">
+        <div class="grid content-center gap-1 border-e border-line pe-4"><div class="flex items-center gap-2 text-[13px] font-semibold"><span class="live"></span>מחובר</div><div class="cap">מצב א׳ · הדפדפן פתוח</div></div>
+        <div class="panel p-3 !border-accent"><b class="font-semibold">שליחה בערוץ החי</b><div class="cap mt-1">WebSocket פתוח מהשרת לדפדפן</div></div>
+        <div class="panel p-3 !border-accent"><b class="font-semibold">המסך מתעדכן</b><div class="cap mt-1">שורה בתור, הודעה קופצת</div></div>
+        <div class="panel p-3 !border-accent"><b class="font-semibold">סימון כנמסר</b><div class="cap mt-1">הלקוח מאשר קבלה</div></div>
+        <div class="panel p-3 !border-dashed"><b class="font-semibold">אין אישור תוך 5 שנ׳?</b><div class="cap mt-1">נשלח גם ב-Push</div></div>
+      </div>
+      <div class="grid grid-cols-[170px_repeat(4,minmax(0,1fr))] gap-3 items-stretch text-[12.5px]">
+        <div class="grid content-center gap-1 border-e border-line pe-4"><div class="flex items-center gap-2 text-[13px] font-semibold"><span class="w-2 h-2 rounded-full bg-off"></span>לא מחובר</div><div class="cap">מצב ב׳ · הדפדפן סגור</div></div>
+        <div class="panel p-3"><b class="font-semibold">שליחת Web Push</b><div class="cap mt-1">מוצפן, דרך שירות ה-Push של הדפדפן</div></div>
+        <div class="panel p-3"><b class="font-semibold">Service Worker מתעורר</b><div class="cap mt-1">מציג התראת מערכת (N-01, N-02)</div></div>
+        <div class="panel p-3"><b class="font-semibold">לחיצה על ההתראה</b><div class="cap mt-1">פוקוס לטאב קיים, או פתיחת <span class="mono">/events/EV-1873</span></div></div>
+        <div class="panel p-3"><b class="font-semibold">האפליקציה נטענת</b><div class="cap mt-1">מתחברת לערוץ החי ומסמנת כנקרא</div></div>
+      </div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li>המעבר בין המצבים קורה בשרת לכל התראה בנפרד, לפי מצב החיבור באותו רגע. הלקוח לא צריך להודיע לשרת "אני עכשיו במצב ב׳".</li>
+    <li>שלב 4 בשורת "מחובר" מכסה טאב פתוח אבל מוסתר, או חיבור שנראה פתוח אבל כבר מת.</li>
+  </ul>
+</section>
+
+<footer class="mt-20 pt-6 border-t border-line flex flex-wrap justify-between gap-3 cap">
+  <span>צומת · קטלוג מסכים · גרסת עיצוב 0.6</span>
+  <span>כל השמות, הכתובות והמספרים במסכים הם דוגמאות</span>
+</footer>
+
+</main>
+</div>
+</div>
+</div>
+
+<script>
+(function(){
+const I=(n,c='')=>`<svg class="i ${c}"><use href="#${n}"/></svg>`;
+const ST={new:['חדש','st-new'],asg:['מוקצה','st-asg'],prog:['בטיפול','st-prog'],wait:['ממתין למידע','st-wait'],done:['הושלם','st-done'],cxl:['בוטל','st-cxl']};
+const pill=s=>`<span class="st ${ST[s][1]}">${ST[s][0]}</span>`;
+const PF='<span class="pf"><svg class="i !w-3 !h-3"><use href="#up"/></svg>עדיפות</span>';
+const PRES={1:'bg-ok',re:'bg-med',0:'bg-off'};
+const av=(i,on,sm)=>`<span class="av ${sm?'av-sm':''}">${i}<span class="pres ${PRES[on]}"></span></span>`;
+const DOT={new:'bg-accent',asg:'bg-teal',prog:'bg-ok',wait:'bg-med'};
+
+const EVENTS=[
+ {id:'EV-1869',pri:1,t:'תקלת משאבה בתחנת שאיבה 3',src:'SCADA',loc:'תחנה 3, רח׳ קרן היסוד',st:'prog',who:'יוסי א.',wi:'יא',won:1},
+ {id:'EV-1873',t:'ירידת לחץ חדה בקו ראשי',src:'חיישן לחץ PS-114',loc:'רח׳ הכרמל 22',st:'new',age:'00:03',fresh:1},
+ {id:'EV-1872',t:'נזילה במדרכה מול בניין מגורים',src:'מוקד 106',loc:'רח׳ ויצמן 96',st:'new',age:'06:15'},
+ {id:'EV-1858',t:'מכסה שוחה רופף',src:'דיווח שטח',loc:'רח׳ הבנים 12',st:'new',age:'2:31 ש׳',claim:1},
+ {id:'EV-1864',t:'ריח ביוב בחצר בית ספר',src:'דיווח ידני',loc:'רח׳ תל חי 9',st:'wait',who:'מוחמד ח.',wi:'מח',won:1},
+ {id:'EV-1866',t:'מונה מים לא משדר 48 שעות',src:'קריאת מונים',loc:'רח׳ התבור 5',st:'asg',who:'דנה כ.',wi:'דכ',won:0},
+ {id:'EV-1861',t:'בקשה לבדיקת איכות מים',src:'מוקד 106',loc:'רח׳ גלבוע 3',st:'asg',who:'רונית פ.',wi:'רפ',won:1}
+];
+function qrow(e,sel){
+  const right=e.st==='new'
+    ? ``
+    : `<div class="flex items-center gap-1.5 text-[12px] text-ink-2">${av(e.wi,e.won,1)}${e.who}</div>`;
+  return `<div class="qrow ${e.id===sel?'qrow-sel':''} ${e.fresh?'flash':''}">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2"><span class="mono text-[11.5px] text-ink-3">${e.id}</span>${e.pri?PF:''}${e.fresh?'<span class="fresh">נכנס עכשיו</span>':''}${e.claim?`<span class="flex items-center gap-1 text-[11px] text-accent font-medium">${I('flag','!w-3 !h-3')}בקשה ממתינה</span>`:''}</div>
+      <div class="text-[13.5px] font-medium truncate mt-0.5">${e.t}</div>
+      <div class="text-[12px] text-ink-3 truncate mt-0.5">${e.src} · ${e.loc}</div>
+    </div>
+    <div class="flex flex-col items-end gap-2">${pill(e.st)}${right}</div></div>`;
+}
+document.querySelectorAll('[data-queue]').forEach(el=>{
+  const list=el.hasAttribute('data-mini')?EVENTS.slice(2,5):EVENTS;
+  el.innerHTML=list.map(e=>qrow(e,el.dataset.queue)).join('');
+});
+
+const TECHS=[
+ {n:'יוסי אברהם',i:'יא',on:1,ev:[['EV-1869','prog']],note:'בטיפול · EV-1869',push:'רשום · אנדרואיד'},
+ {n:'אבי לוי',i:'אל',on:1,ev:[],note:'פנוי',push:'רשום · אנדרואיד'},
+ {n:'מוחמד חאג׳',i:'מח',on:1,ev:[['EV-1864','wait']],note:'ממתין למידע · EV-1864',push:'רשום · אייפון, מסך הבית'},
+ {n:'רונית פרץ',i:'רפ',on:1,ev:[['EV-1861','asg']],note:'מוקצה · EV-1861',push:'רשום · 2 מכשירים'},
+ {n:'סאמר חורי',i:'סח',on:1,ev:[],note:'פנוי',push:'רשום · אנדרואיד'},
+ {n:'דנה כהן',i:'דכ',on:0,ev:[['EV-1866','asg']],note:'נראתה לאחרונה 13:20',push:'רשום · אנדרואיד'},
+ {n:'איגור שפירא',i:'אש',on:0,ev:[],note:'נראה לאחרונה אתמול',push:null},
+ {n:'מיכל ברק',i:'מב',on:0,ev:[],note:'נראתה לאחרונה אתמול',push:'רשום · אנדרואיד'}
+];
+const CONNTXT={1:['מחובר','text-ok'],0:['לא מחובר','text-ink-3']};
+document.querySelectorAll('[data-rail]').forEach(el=>{
+  const row=t=>`<div class="flex items-start gap-3 px-4 py-2.5">${av(t.i,t.on)}<div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-2"><span class="text-[13px] font-medium truncate">${t.n}</span><span class="mono text-[11px] text-ink-3">${t.ev.length}</span></div><div class="text-[11.5px] ${t.on==='re'?'text-med':'text-ink-3'} truncate">${t.note}</div></div></div>`;
+  el.innerHTML=`<div class="px-4 pt-4 pb-2 flex items-baseline justify-between"><h3 class="text-[14px] font-semibold">טכנאים</h3><span class="cap">5 מתוך 8 מחוברים</span></div>
+   <div class="px-4 pt-2 pb-1 cap">מחוברים</div>${TECHS.filter(t=>t.on).map(row).join('')}
+   <div class="px-4 pt-3 pb-1 cap border-t border-line mt-2">לא מחוברים</div>${TECHS.filter(t=>!t.on).map(row).join('')}`;
+});
+document.querySelectorAll('[data-board]').forEach(el=>{
+  el.innerHTML=TECHS.map(t=>`<tr>
+   <td class="td"><div class="flex items-center gap-3">${av(t.i,t.on)}<div class="font-medium">${t.n}</div></div></td>
+   <td class="td"><span class="${CONNTXT[t.on][1]} text-[12.5px] font-medium">${CONNTXT[t.on][0]}</span>${t.on===0?`<div class="cap">${t.note}</div>`:''}</td>
+   <td class="td">${t.push?`<span class="flex items-center gap-1.5 text-[12.5px] text-ink-2">${I('check','!w-3.5 !h-3.5 text-ok')}${t.push}</span>`:`<span class="flex items-center gap-1.5 text-[12.5px] text-crit font-medium">${I('alert','!w-3.5 !h-3.5')}לא רשום</span><div class="cap">לא יקבל התראה כשהאפליקציה סגורה</div>`}</td>
+   <td class="td">${t.ev.length?t.ev.map(([id,s])=>`<span class="evc"><span class="dot ${DOT[s]}"></span><span class="mono">${id}</span></span>`).join(' '):'<span class="cap">אין</span>'}</td>
+   <td class="td text-end"><button type="button" class="btn h-7 text-[12px]">הקצה</button></td></tr>`).join('');
+});
+document.querySelectorAll('[data-opts]').forEach(el=>{
+  const sel=el.dataset.opts, only=el.dataset.only;
+  const list=only?TECHS.filter(t=>t.i===only):TECHS.slice(0,6).filter(t=>t.i!=='מח'&&t.i!=='רפ');
+  el.innerHTML=list.map(t=>`<label class="opt ${t.i===sel?'opt-on':''}"><span class="radio ${t.i===sel?'radio-on':''}"></span>${av(t.i,t.on)}<span class="min-w-0 flex-1"><span class="block text-[13px] font-medium">${t.n}</span><span class="block cap">${CONNTXT[t.on][0]}</span></span><span class="mono text-[11.5px] text-ink-3">${t.ev.length} פעילים</span></label>`).join('');
+});
+
+document.querySelectorAll('[data-stepper]').forEach(el=>{
+  const cur=+el.dataset.stepper, L=['חדש','מוקצה','בטיפול','הושלם'];
+  el.innerHTML=`<div class="flex items-center gap-1">${L.map((l,i)=>{
+    const node=i<cur?`<span class="grid place-items-center w-5 h-5 rounded-full bg-ink text-surface">${I('check','!w-3 !h-3')}</span>`
+      :i===cur?`<span class="grid place-items-center w-5 h-5 rounded-full border-2 border-accent"><span class="w-2 h-2 rounded-full bg-accent"></span></span>`
+      :`<span class="w-5 h-5 rounded-full border-[1.5px] border-line-strong"></span>`;
+    const lbl=`<span class="text-[12px] ${i===cur?'font-semibold text-ink':i<cur?'text-ink-2':'text-ink-3'}">${l}</span>`;
+    return `<span class="flex items-center gap-1.5 shrink-0">${node}${lbl}</span>${i<L.length-1?`<span class="h-px flex-1 min-w-[4px] ${i<cur?'bg-ink':'bg-line-strong'}"></span>`:''}`;
+  }).join('')}</div><div class="cap mt-2.5">${cur===2?'מכאן אפשר גם להשהות ל"ממתין למידע". ביטול אפשרי מכל שלב פעיל.':cur===1?'השלב הבא: התחלת טיפול.':'השלב הבא: הקצאה לטכנאי. ביטול אפשרי מכל שלב פעיל.'}</div>`;
+});
+
+const TC={
+ '1873':{st:'asg',t:'ירידת לחץ חדה בקו ראשי',loc:'רח׳ הכרמל 22',meta:'הוקצה 14:04 · שירה ל.'},
+ '1866':{st:'asg',t:'מונה מים לא משדר 48 שעות',loc:'רח׳ התבור 5',meta:'הוקצה 12:58 · שירה ל.'},
+ '1851':{st:'wait',t:'החלפת מגוף ראשי',loc:'רח׳ גולומב 18',meta:'ממתין למידע'},
+ '1869':{pri:1,st:'prog',t:'תקלת משאבה בתחנת שאיבה 3',loc:'תחנה 3, רח׳ קרן היסוד',meta:'בטיפול מ-13:31'},
+ '1864':{st:'prog',t:'ריח ביוב בחצר בית ספר',loc:'רח׳ תל חי 9',meta:'בטיפול מ-13:02'},
+ '1858':{st:'new',t:'מכסה שוחה רופף',loc:'רח׳ הבנים 12',meta:'עכשיו'},
+ '1872':{st:'new',t:'נזילה במדרכה מול בניין מגורים',loc:'רח׳ ויצמן 96',meta:''},
+ '1870':{st:'asg',t:'לחץ נמוך בבניין רב קומות',loc:'רח׳ שקד 17',meta:''}
+};
+document.querySelectorAll('[data-tc]').forEach(el=>{
+  const id=el.dataset.tc, e=TC[id], f=el.dataset.flag;
+  let top='', bottom='', cls='';
+  if(f==='new'){cls='!border-teal';top=`<div class="-mx-3.5 -mt-3.5 mb-3 px-3.5 py-1.5 bg-teal-soft text-teal text-[12px] font-semibold rounded-t-[11px] flex items-center gap-1.5">${I('bell','!w-3.5 !h-3.5')}חדש לך · ${e.meta.replace('הוקצה ','')}</div>`}
+  if(f==='in'){cls='!border-teal';top=`<div class="-mx-3.5 -mt-3.5 mb-3 px-3.5 py-1.5 bg-teal-soft text-teal text-[12px] font-semibold rounded-t-[11px] flex items-center gap-1.5">${I('swap','!w-3.5 !h-3.5')}הועבר אליך מיוסי אברהם · 14:12</div>`}
+  if(f==='req') bottom=`<button type="button" class="btn btn-pri w-full h-10 mt-3">${I('flag')}בקשה לקחת את האירוע</button>`;
+  if(f==='pending') bottom=`<div class="flex items-center gap-2 mt-3 h-10 px-3 rounded-md bg-surface-2 text-[12.5px] text-ink-2">${I('clock','text-ink-3')}הבקשה נשלחה · ממתין לסדרן<button type="button" class="ms-auto text-[12px] text-accent font-medium">ביטול</button></div>`;
+  if(f==='rej'){cls='opacity-60';bottom=`<div class="flex items-center gap-2 mt-3 text-[12.5px] text-ink-2">${I('x','text-ink-3')}הבקשה לא אושרה · הוקצה לטכנאי אחר</div>`}
+  if(f==='local') bottom=`<div class="flex items-center gap-2 mt-3 text-[12px] text-med font-medium">${I('cloud-up','!w-3.5 !h-3.5')}מוצג כ"הושלם" בטלפון · עוד לא נשלח</div>`;
+  const st = f==='local'?`<span class="st st-done !border !border-dashed !border-line-strong">הושלם?</span>`:(f==='rej'?'':pill(e.st));
+  el.outerHTML=`<div class="tc ${cls} ${el.hasAttribute('data-sel')?'ring-2 ring-accent':''}">${top}
+    <div class="flex items-center gap-2">${e.pri?PF:''}<span class="mono cap">EV-${id}</span><span class="ms-auto">${st}</span></div>
+    <div class="text-[15.5px] font-semibold mt-2 leading-snug">${e.t}</div>
+    <div class="flex items-center gap-1.5 text-[12.5px] text-ink-2 mt-1">${I('pin','!w-3.5 !h-3.5 text-ink-3')}${e.loc}</div>
+    ${f==='req'||f==='pending'||f==='rej'||f==='new'||f==='in'?'':(e.meta?`<div class="cap mt-2.5">${e.meta}</div>`:'')}${bottom}</div>`;
+});
+
+const TILE0=[39121,26574], TILES=[0,1,2].map(r=>[0,1,2,3].map(c=>`<img src="map/16-${TILE0[0]+c}-${TILE0[1]+r}.png" alt="" draggable="false">`).join('')).join('');
+document.querySelectorAll('[data-map]').forEach(el=>{
+  const [x,y]=el.dataset.map.split(',').map(Number), n=65536, lon=(TILE0[0]+x/256)/n*360-180, lat=Math.atan(Math.sinh(Math.PI*(1-2*(TILE0[1]+y/256)/n)))*180/Math.PI;
+  el.outerHTML=`<div class="map ${el.className}" style="--px:${x}px;--py:${y}px" role="img" aria-label="מפה: ${el.dataset.addr}"><div class="map-layer">${TILES}<span class="map-pulse"></span><svg class="map-pin" viewBox="0 0 34 42" aria-hidden="true"><path d="M17 40.5S31 26.5 31 16A14 14 0 1 0 3 16c0 10.5 14 24.5 14 24.5Z" fill="var(--crit)" stroke="var(--on-map)" stroke-width="2.5"/><circle cx="17" cy="16" r="5" fill="var(--on-map)"/></svg></div>
+    <span class="map-attr">© OpenStreetMap</span><div class="map-card"><span class="map-ic">${I('pin')}</span><span class="min-w-0 flex-1"><span class="block text-[14px] font-semibold truncate">${el.dataset.addr}</span><span class="block text-[11px] leading-tight text-ink-3 mt-0.5"><span class="mono">${lat.toFixed(5)}, ${lon.toFixed(5)}</span></span></span><span class="map-scale"><i></i>100 m</span></div></div>`;
+});
+document.querySelectorAll('[data-bbar]').forEach(el=>{
+  el.outerHTML=`<div class="bbar"><span class="flex gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-line-strong"></span><span class="w-2.5 h-2.5 rounded-full bg-line-strong"></span><span class="w-2.5 h-2.5 rounded-full bg-line-strong"></span></span><div class="url mx-auto" dir="ltr">${I('lock','!w-3 !h-3 text-ok')}<span class="mono truncate">https://${el.dataset.bbar}</span></div><span class="w-[54px]"></span></div>`;
+});
+const CONN={live:`<span class="conn" style="color:var(--bar-ok)"><span class="live"></span>חי</span>`,re:`<span class="conn" style="color:var(--bar-med)">${I('refresh','spin !w-3.5 !h-3.5')}מתחבר מחדש…</span>`,off:`<span class="conn" style="color:var(--bar-crit)">${I('wifi-off','!w-3.5 !h-3.5')}מנותק</span>`};
+document.querySelectorAll('[data-abar]').forEach(el=>{
+  const a=el.dataset.abar, tab=(k,l,c)=>`<a class="tab ${a===k?'tab-on':''}">${l}${c||''}</a>`;
+  el.outerHTML=`<div class="band flex items-center h-12 px-4 gap-5">
+    <div class="flex items-center gap-2"><span class="grid place-items-center w-7 h-7 rounded-md bg-accent text-accent-ink">${I('logo')}</span><span class="font-semibold text-[14px]">צומת</span></div>
+    <nav class="flex items-center">${tab('events','אירועים','<span class="cnt">14</span>')}${tab('techs','טכנאים')}${tab('req','בקשות','<span class="cnt cnt-acc">2</span>')}</nav>
+    <div class="ms-auto flex items-center gap-3">${CONN[el.dataset.conn]}
+      <button type="button" class="ibtn dim" aria-label="התראות">${I('bell','!w-[18px] !h-[18px]')}<span class="badge">3</span></button>
+      <div class="flex items-center gap-2"><span class="av">של</span><div class="leading-tight"><div class="text-[12.5px] font-medium">שירה לוי</div><div class="dim text-[11px]">סדרנית</div></div></div></div></div>`;
+});
+document.querySelectorAll('[data-sb]').forEach(el=>{
+  const off=el.dataset.net==='off';
+  el.outerHTML=`<div class="flex items-center justify-between px-6 h-9 text-[12.5px] font-semibold text-ink shrink-0 bg-surface"><span class="mono">${el.dataset.sb}</span><span class="flex items-center gap-1.5">${off?`<span class="text-[11px] font-medium text-ink-3">ללא שירות</span>`:I('signal','!w-3.5 !h-3.5')+I('wifi','!w-3.5 !h-3.5')}<span class="batt"></span></span></div>`;
+});
+document.querySelectorAll('[data-tabs]').forEach(el=>{
+  const a=el.dataset.tabs, T=[['mine','שלי','list'],['free','פנויים','flag'],['notif','התראות','bell'],['me','פרופיל','user']];
+  el.outerHTML=`<nav class="grid grid-cols-4 border-t border-line bg-surface shrink-0 pt-2 pb-4">${T.map(([k,l,ic])=>`<a class="flex flex-col items-center gap-1 text-[11px] ${k===a?'text-accent font-semibold':'text-ink-3'}">${I(ic,'!w-5 !h-5')}${l}</a>`).join('')}</nav>`;
+});
+document.querySelectorAll('svg[data-spark]').forEach(svg=>{
+  const v=svg.dataset.spark.split(',').map(Number), m=Math.max(...v,1), w=96/v.length;
+  svg.innerHTML=v.map((n,i)=>{const h=n?Math.max(2,n/m*18):1.5;return `<rect x="${(v.length-1-i)*w+.6}" y="${20-h}" width="${w-1.2}" height="${h}" rx=".8" class="${n?'':'z'}"/>`}).join('');
+});
+
+document.querySelectorAll('[data-dmh]').forEach(el=>{
+  const c=el.dataset.conn||'live', back=el.hasAttribute('data-back');
+  const ic={live:'<span class="live"></span>',re:I('refresh','spin !w-3.5 !h-3.5'),off:I('wifi-off','!w-3.5 !h-3.5')}[c];
+  const col={live:'--bar-ok',re:'--bar-med',off:'--bar-crit'}[c], txt={live:'חי',re:'מתחבר',off:'מנותק'}[c];
+  el.outerHTML=`<div class="band flex items-center gap-2.5 px-4 h-12 shrink-0">${back?I('back','!w-5 !h-5 -ms-1'):`<span class="grid place-items-center w-7 h-7 rounded-md bg-accent text-accent-ink">${I('logo')}</span>`}<span class="font-semibold text-[15px] truncate ${back?'mono':''}">${el.dataset.dmh}</span><span class="ms-auto inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-semibold" style="color:var(${col});background:var(--bar-2)">${ic}${txt}</span><span class="relative inline-grid place-items-center w-8 h-8 dim">${I('bell','!w-[18px] !h-[18px]')}<span class="badge">3</span></span></div>`;
+});
+document.querySelectorAll('[data-dtabs]').forEach(el=>{
+  const a=el.dataset.dtabs, T=[['events','אירועים','list',''],['techs','טכנאים','users',''],['req','בקשות','flag','2']];
+  el.outerHTML=`<nav class="grid grid-cols-3 border-t border-line bg-surface shrink-0 pt-2 pb-4">${T.map(([k,l,ic,b])=>`<a class="flex flex-col items-center gap-1 text-[11px] ${k===a?'text-accent font-semibold':'text-ink-3'}"><span class="relative">${I(ic,'!w-5 !h-5')}${b?`<span class="badge">${b}</span>`:''}</span>${l}</a>`).join('')}</nav>`;
+});
+document.querySelectorAll('[data-tbar]').forEach(el=>{
+  const a=el.dataset.tbar, off=el.dataset.conn==='off', T=[['mine','האירועים שלי'],['free','פנויים'],['notif','התראות'],['me','פרופיל']];
+  el.outerHTML=`<div class="band flex items-center h-12 px-4 gap-5">
+    <div class="flex items-center gap-2"><span class="grid place-items-center w-7 h-7 rounded-md" style="background:var(--teal);color:var(--on-solid)">${I('logo')}</span><span class="font-semibold text-[14px]">צומת</span><span class="dim text-[11.5px]">שטח</span></div>
+    <nav class="flex items-center">${T.map(([k,l])=>`<a class="tab ${a===k?'tab-on':''}">${l}</a>`).join('')}</nav>
+    <div class="ms-auto flex items-center gap-3">${off?`<span class="conn" style="color:var(--bar-crit)">${I('wifi-off','!w-3.5 !h-3.5')}אין קליטה</span>`:CONN.live}<div class="flex items-center gap-2"><span class="av">${el.dataset.u||'דכ'}</span><div class="leading-tight"><div class="text-[12.5px] font-medium">${el.dataset.n||'דנה כהן'}</div><div class="dim text-[11px]">${el.dataset.r||'טכנאית'}</div></div></div></div></div>`;
+});
+document.querySelectorAll('[data-techcards]').forEach(el=>{
+  el.outerHTML=TECHS.map(t=>`<div class="tc !p-3 flex items-start gap-3">${av(t.i,t.on)}<div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-2"><span class="text-[14px] font-semibold truncate">${t.n}</span><span class="${CONNTXT[t.on][1]} text-[11.5px] font-medium">${CONNTXT[t.on][0]}</span></div><div class="cap truncate">${t.note}</div>${t.push?'':`<div class="flex items-center gap-1 mt-1.5 text-[11.5px] text-crit font-medium">${I('alert','!w-3 !h-3')}לא רשום להתראות</div>`}${t.ev.length?`<div class="flex gap-1 mt-2">${t.ev.map(([id,s])=>`<span class="evc"><span class="dot ${DOT[s]}"></span><span class="mono">${id}</span></span>`).join('')}</div>`:''}</div></div>`).join('');
+});
+let secs=3; setInterval(()=>{secs++; document.querySelectorAll('[data-tick]').forEach(x=>{x.textContent=secs<60?`לפני ${secs} שניות`:`לפני ${Math.floor(secs/60)} דק׳`});},1000);
+const HUE={'יא':1,'אל':2,'מח':3,'רפ':4,'סח':8,'דכ':6,'אש':7,'מב':8,'של':5,'אמ':7};
+document.querySelectorAll('.av').forEach(a=>{const k=(a.firstChild&&a.firstChild.textContent||'').trim(); if(HUE[k]) a.classList.add('hue'+HUE[k]);});
+
+const btn=document.getElementById('themeBtn'), lbl=document.getElementById('themeLbl');
+const modes=['system','light','dark'], names={system:'מערכת',light:'בהיר',dark:'כהה'};
+let mode='system'; try{mode=localStorage.getItem('tzomet-theme')||'system'}catch(e){}
+const apply=()=>{ if(mode==='system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme=mode; lbl.textContent='ערכת צבע: '+names[mode]; };
+apply();
+btn.addEventListener('click',()=>{ mode=modes[(modes.indexOf(mode)+1)%3]; try{localStorage.setItem('tzomet-theme',mode)}catch(e){} apply(); });
+})();
+</script>

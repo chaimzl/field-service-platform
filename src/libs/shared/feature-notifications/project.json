@@ -1,0 +1,13 @@
+{
+  "name": "shared-feature-notifications",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/feature-notifications/src",
+  "prefix": "fs",
+  "projectType": "library",
+  "tags": [
+    "scope:shared",
+    "type:feature"
+  ],
+  "// targets": "to see all targets run: nx show project shared-feature-notifications --web",
+  "targets": {}
+}

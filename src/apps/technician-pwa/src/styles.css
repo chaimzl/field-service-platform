@@ -1,0 +1,9 @@
+@import '../../../libs/shared/ui-design-system/src/styles/index.css';
+
+/*
+ * Where Tailwind looks for the utility classes that are actually used.
+ * Only source files are listed, so temp files written next to a library do not trigger a rebuild.
+ */
+@source './**/*.{ts,html}';
+@source '../../../libs/shared/*/src/**/*.{ts,html}';
+@source '../../../libs/technician/*/src/**/*.{ts,html}';

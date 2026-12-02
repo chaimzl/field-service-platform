@@ -1,0 +1,74 @@
+@if (user(); as signedInUser) {
+  <fs-top-bar
+    [userId]="signedInUser.id"
+    [userName]="signedInUser.name"
+    roleLabel="סדרן"
+    [connectionState]="connectionState()"
+    (signOut)="signOut()"
+  >
+    <nav class="ms-2 hidden items-center md:flex" aria-label="ניווט ראשי">
+      @for (item of navItems(); track item.path) {
+        <a
+          class="inline-flex h-12 items-center gap-1.5 border-b-2 border-transparent px-3 text-[13px] text-bar-ink-2 hover:text-bar-ink"
+          [routerLink]="item.path"
+          routerLinkActive="border-accent! font-semibold text-bar-ink!"
+        >
+          {{ item.label }}
+          @if (item.count) {
+            <span
+              class="data-text inline-grid h-[18px] min-w-5 place-items-center rounded px-1 text-[11px]"
+              [class]="item.highlightCount ? 'bg-accent text-accent-ink' : 'bg-bar-line text-bar-ink'"
+            >
+              {{ item.count }}
+            </span>
+          }
+        </a>
+      }
+    </nav>
+
+    <fs-notification-bell topBarActions>
+      <fs-push-card
+        [status]="push.status()"
+        (enable)="push.enable()"
+        heading="התראות גם כשהמסך סגור"
+        explanation="אירוע חדש יקפיץ התראה של מערכת ההפעלה גם כשצומת לא פתוח."
+      />
+    </fs-notification-bell>
+  </fs-top-bar>
+}
+
+@if (connectionLost()) {
+  <fs-alert tone="warning" icon="wifi-off" class="shrink-0 rounded-none px-4">
+    החיבור לשרת נקטע. ייתכן שאירועים חדשים לא מופיעים כאן. הנתונים יתעדכנו כשהחיבור יחזור.
+  </fs-alert>
+}
+
+<main class="relative min-h-0 flex-1 bg-canvas">
+  <router-outlet />
+</main>
+
+<!-- On a phone the navigation moves to the bottom of the screen. -->
+<nav class="grid shrink-0 grid-cols-3 border-t border-line bg-surface md:hidden" aria-label="ניווט ראשי">
+  @for (item of navItems(); track item.path) {
+    <a
+      class="relative flex flex-col items-center gap-1 pt-2 pb-2.5 text-[11px] text-ink-3"
+      [routerLink]="item.path"
+      routerLinkActive="font-semibold text-accent!"
+    >
+      <span class="relative">
+        <fs-icon [name]="item.icon" class="size-5" />
+        @if (item.count && item.highlightCount) {
+          <span
+            class="data-text absolute -end-2 -top-1 min-w-4 rounded-full bg-crit px-1 text-center text-[10px] leading-4 font-semibold text-white"
+          >
+            {{ item.count }}
+          </span>
+        }
+      </span>
+      {{ item.label }}
+    </a>
+  }
+</nav>
+
+<fs-notification-toasts />
+<fs-toast-outlet />

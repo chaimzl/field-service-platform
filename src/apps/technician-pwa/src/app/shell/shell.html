@@ -1,0 +1,63 @@
+@if (user(); as signedInUser) {
+  <fs-top-bar
+    [userId]="signedInUser.id"
+    [userName]="signedInUser.name"
+    roleLabel="טכנאי"
+    [connectionState]="connectionState()"
+    (signOut)="session.signOut()"
+  >
+    <nav class="ms-2 hidden items-center md:flex" aria-label="ניווט ראשי">
+      @for (item of navItems(); track item.path) {
+        <a
+          class="inline-flex h-12 items-center gap-1.5 border-b-2 border-transparent px-3 text-[13px] text-bar-ink-2 hover:text-bar-ink"
+          [routerLink]="item.path"
+          routerLinkActive="border-accent! font-semibold text-bar-ink!"
+        >
+          {{ item.label }}
+          @if (item.count) {
+            <span class="data-text inline-grid h-[18px] min-w-5 place-items-center rounded bg-accent px-1 text-[11px] text-accent-ink">
+              {{ item.count }}
+            </span>
+          }
+        </a>
+      }
+    </nav>
+  </fs-top-bar>
+}
+
+@if (!online()) {
+  <div class="flex h-10 shrink-0 items-center gap-2 bg-ink px-4 text-[12.5px] text-surface" role="status">
+    <fs-icon name="wifi-off" />
+    <span class="truncate">אין קליטה · עובדים מהעותק בטלפון. שינויים יישלחו כשהקליטה תחזור.</span>
+  </div>
+}
+
+<main class="relative min-h-0 flex-1 bg-canvas">
+  <router-outlet />
+</main>
+
+<!-- On a phone the navigation moves to the bottom of the screen. -->
+<nav class="grid shrink-0 grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="ניווט ראשי">
+  @for (item of navItems(); track item.path) {
+    <a
+      class="relative flex flex-col items-center gap-1 pt-2 pb-2.5 text-[11px] text-ink-3"
+      [routerLink]="item.path"
+      routerLinkActive="font-semibold text-accent!"
+    >
+      <span class="relative">
+        <fs-icon [name]="item.icon" class="size-5" />
+        @if (item.count) {
+          <span
+            class="data-text absolute -end-2 -top-1 min-w-4 rounded-full bg-crit px-1 text-center text-[10px] leading-4 font-semibold text-white"
+          >
+            {{ item.count }}
+          </span>
+        }
+      </span>
+      {{ item.label }}
+    </a>
+  }
+</nav>
+
+<fs-notification-toasts />
+<fs-toast-outlet />

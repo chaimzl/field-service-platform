@@ -1,0 +1,44 @@
+<fs-dialog-frame [heading]="isTransfer ? 'העברת אירוע' : 'הקצאת אירוע'" [subheading]="data.event.id">
+  @if (isTransfer && data.event.assignee; as current) {
+    <div class="flex items-center gap-2 text-[13px]">
+      <span class="caption">מ:</span>
+      <b class="font-medium">{{ current.name }}</b>
+      <span class="caption">· {{ statusLabel }}</span>
+    </div>
+  }
+
+  <fs-technician-picker [technicians]="candidates()" [activeEventCounts]="activeEventCounts()" [(selectedId)]="selectedId" />
+
+  @if (selected(); as technician) {
+    @if (isTransfer) {
+      <fs-alert icon="swap">
+        הסטטוס יחזור ל"מוקצה" עד ש{{ technician.name }} יתחיל טיפול. {{ data.event.assignee?.name }} יראה שהאירוע הוסר
+        מהרשימה. ההודעות נשארות באירוע.
+      </fs-alert>
+    }
+
+    <!-- The dispatcher may assign to anyone; this box says how and when the technician will find out. -->
+    @if (technician.online) {
+      <fs-alert tone="info" icon="check">{{ technician.name }} מחובר עכשיו. האירוע יופיע אצלו במסך מיד.</fs-alert>
+    } @else if (technician.pushRegistered) {
+      <fs-alert tone="warning">{{ technician.name }} לא מחובר. ההקצאה תישמר ותישלח התראת Push למכשיר.</fs-alert>
+    } @else {
+      <fs-alert tone="danger">{{ technician.name }} לא רשום להתראות. ידע על ההקצאה רק כשיפתח את האפליקציה.</fs-alert>
+    }
+  }
+
+  @if (error(); as message) {
+    <fs-alert tone="danger">{{ message }}</fs-alert>
+  }
+
+  <ng-container dialogActions>
+    <button fsButton variant="ghost" type="button" (click)="dialogRef.close()">ביטול</button>
+    <button fsButton variant="primary" type="button" [disabled]="!selected() || saving()" (click)="submit()">
+      @if (selected(); as technician) {
+        {{ isTransfer ? 'העברה' : 'הקצאה' }} ל{{ technician.name }}
+      } @else {
+        בחרו טכנאי
+      }
+    </button>
+  </ng-container>
+</fs-dialog-frame>

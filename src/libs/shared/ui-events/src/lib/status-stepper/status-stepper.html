@@ -1,0 +1,33 @@
+@for (step of steps(); track step.label; let last = $last) {
+  <span class="flex shrink-0 items-center gap-1.5">
+    @switch (step.state) {
+      @case ('done') {
+        <span class="grid size-5 place-items-center rounded-full bg-ink text-surface">
+          <fs-icon name="check" class="size-3" />
+        </span>
+      }
+      @case ('current') {
+        <span
+          class="grid size-5 place-items-center rounded-full border-2"
+          [class]="isWaiting() ? 'border-med' : 'border-accent'"
+        >
+          <span class="size-2 rounded-full" [class]="isWaiting() ? 'bg-med' : 'bg-accent'"></span>
+        </span>
+      }
+      @default {
+        <span class="size-5 rounded-full border-[1.5px] border-line-strong"></span>
+      }
+    }
+
+    <span
+      class="text-[12.5px]"
+      [class]="step.state === 'current' ? 'font-semibold text-ink' : step.state === 'done' ? 'text-ink-2' : 'text-ink-3'"
+    >
+      {{ step.label }}
+    </span>
+  </span>
+
+  @if (!last) {
+    <span class="h-px min-w-2 flex-1" [class]="step.state === 'done' ? 'bg-ink' : 'bg-line-strong'"></span>
+  }
+}

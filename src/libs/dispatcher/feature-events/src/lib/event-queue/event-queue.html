@@ -1,0 +1,47 @@
+<div class="grid shrink-0 gap-3 border-b border-line px-4 pt-4 pb-3">
+  <h2 class="text-[15px] font-semibold">
+    {{ filter() === 'closed' ? 'אירועים סגורים' : 'אירועים פעילים' }}
+    <span class="data-text text-[13px] font-normal text-ink-3">{{ visibleEvents().length }}</span>
+  </h2>
+
+  <div class="relative">
+    <fs-icon name="search" class="absolute start-3 top-3 text-ink-3" />
+    <input
+      class="field ps-9"
+      type="search"
+      placeholder="חיפוש לפי מספר, כתובת או מקור"
+      aria-label="חיפוש אירועים"
+      [value]="searchText()"
+      (input)="searchText.set($any($event.target).value)"
+    />
+  </div>
+
+  <div class="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+    @for (chip of chips(); track chip.filter) {
+      <button
+        type="button"
+        class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12.5px]"
+        [class]="chip.filter === filter() ? 'border-ink bg-ink text-surface' : 'border-line text-ink-2 hover:border-line-strong'"
+        [attr.aria-pressed]="chip.filter === filter()"
+        (click)="filter.set(chip.filter)"
+      >
+        {{ chip.label }} <span class="data-text opacity-70">{{ chip.count }}</span>
+      </button>
+    }
+  </div>
+</div>
+
+<div class="flex-1 overflow-y-auto">
+  @for (event of visibleEvents(); track event.id) {
+    <fs-event-queue-row
+      [event]="event"
+      [selected]="event.id === store.openEventId()"
+      [justArrived]="store.newArrivalIds().has(event.id)"
+      [hasPendingRequest]="pendingRequestEventIds().has(event.id)"
+    />
+  } @empty {
+    <fs-empty-state icon="inbox" [heading]="searchText() ? 'לא נמצאו אירועים' : 'אין אירועים כאן'" class="py-16">
+      {{ searchText() ? 'נסו מספר אירוע או שם רחוב.' : 'אירועים חדשים יופיעו כאן ברגע שייקלטו.' }}
+    </fs-empty-state>
+  }
+</div>

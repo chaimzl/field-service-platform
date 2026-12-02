@@ -1,0 +1,13 @@
+{
+  "name": "shared-util-events",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/util-events/src",
+  "prefix": "fs",
+  "projectType": "library",
+  "tags": [
+    "scope:shared",
+    "type:util"
+  ],
+  "// targets": "to see all targets run: nx show project shared-util-events --web",
+  "targets": {}
+}

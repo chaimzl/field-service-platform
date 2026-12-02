@@ -1,0 +1,57 @@
+<!-- The list. On a phone it gives way to the event once one is open. -->
+<section
+  class="grid content-start gap-2.5 overflow-y-auto border-line bg-canvas p-3 md:border-e"
+  [class]="eventIsOpen() ? 'max-md:hidden' : ''"
+>
+  @if (pushIsOff()) {
+    <fs-alert tone="danger" icon="bell">
+      <div class="font-semibold">ההתראות כבויות במכשיר הזה</div>
+      <div class="mt-0.5 text-ink-2">לא תדעו על הקצאה חדשה כשהאפליקציה סגורה.</div>
+      <a fsButton variant="danger" size="sm" class="mt-2" routerLink="/profile">הפעלת התראות</a>
+    </fs-alert>
+  }
+
+  @if (pendingChanges().length) {
+    <div class="panel grid gap-2 border-dashed p-3.5">
+      <div class="flex items-center gap-2 text-[13px] font-semibold">
+        <fs-icon name="cloud-up" class="text-ink-3" />
+        {{ pendingChanges().length === 1 ? 'שינוי אחד ממתין' : pendingChanges().length + ' שינויים ממתינים' }} לשליחה
+      </div>
+      @for (change of pendingChanges(); track change.id) {
+        <div class="flex items-center gap-2 text-[12.5px] text-ink-2">
+          <span class="data-text text-ink-3">{{ change.createdAt | fsTime }}</span>
+          {{ change.description }} · <span class="data-text">{{ change.eventId }}</span>
+        </div>
+      }
+    </div>
+  }
+
+  @for (issue of store.issues(); track issue.id) {
+    <fs-alert tone="warning">
+      <div class="font-semibold">{{ issue.action }} ב-<span class="data-text">{{ issue.eventId }}</span> לא התקבל</div>
+      <div class="mt-1">{{ issue.reason }}</div>
+      <button fsButton size="sm" type="button" class="mt-2" (click)="store.dismissIssue(issue.id)">הבנתי</button>
+    </fs-alert>
+  }
+
+  @for (event of store.events(); track event.id) {
+    <a [routerLink]="['/events', event.id]" [attr.aria-current]="event.id === store.openEventId() ? 'true' : null">
+      <fs-event-card
+        [event]="event"
+        [isNew]="!event.acknowledged"
+        [pendingSync]="store.eventIdsWithPendingChanges().has(event.id)"
+        [selected]="event.id === store.openEventId()"
+      />
+    </a>
+  } @empty {
+    <fs-empty-state icon="inbox" heading="אין אירועים שהוקצו לך" class="py-14">
+      כשהסדרן יקצה לך אירוע תקבל התראה, גם אם האפליקציה סגורה.
+      <a fsButton emptyStateAction class="mt-1" routerLink="/unassigned">לאירועים הפנויים</a>
+    </fs-empty-state>
+  }
+</section>
+
+<!-- The open event -->
+<section class="min-h-0 min-w-0 bg-surface" [class]="eventIsOpen() ? '' : 'max-md:hidden'">
+  <router-outlet />
+</section>

@@ -1,0 +1,13 @@
+{
+  "name": "technician-feature-unassigned-events",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/technician/feature-unassigned-events/src",
+  "prefix": "fs",
+  "projectType": "library",
+  "tags": [
+    "scope:technician",
+    "type:feature"
+  ],
+  "// targets": "to see all targets run: nx show project technician-feature-unassigned-events --web",
+  "targets": {}
+}

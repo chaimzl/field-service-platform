@@ -1,0 +1,13 @@
+{
+  "name": "technician-data-access-offline",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/technician/data-access-offline/src",
+  "prefix": "fs",
+  "projectType": "library",
+  "tags": [
+    "scope:technician",
+    "type:data-access"
+  ],
+  "// targets": "to see all targets run: nx show project technician-data-access-offline --web",
+  "targets": {}
+}

@@ -1,0 +1,20 @@
+{
+  "name": "צומת · טכנאי",
+  "short_name": "צומת",
+  "description": "אירועי שטח לטכנאים",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#0c1a2c",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+<header class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-surface px-4 py-4 md:px-6">
+  <h1 class="text-base font-semibold">
+    טכנאים <span class="data-text text-[12.5px] font-normal text-ink-3">{{ rows().length }}</span>
+  </h1>
+  <span class="inline-flex h-[22px] items-center rounded bg-ok-soft px-2 text-[11.5px] text-ok">{{ onlineCount() }} מחוברים</span>
+  <span class="inline-flex h-[22px] items-center rounded border border-line bg-surface-2 px-2 text-[11.5px] text-ink-2">
+    {{ offlineCount() }} לא מחוברים
+  </span>
+  @if (withoutPushCount(); as count) {
+    <span class="inline-flex h-[22px] items-center rounded bg-crit-soft px-2 text-[11.5px] text-crit">{{ count }} בלי התראות</span>
+  }
+</header>
+
+<!-- Wide screens: a table -->
+<table class="hidden w-full border-collapse bg-surface md:table">
+  <thead>
+    <tr class="text-[11.5px] text-ink-3 [&>th]:border-b [&>th]:border-line [&>th]:px-4 [&>th]:py-2.5 [&>th]:text-start [&>th]:font-medium">
+      <th>טכנאי</th>
+      <th>חיבור</th>
+      <th>התראות כשהאפליקציה סגורה</th>
+      <th>אירועים פעילים</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track row.technician.id) {
+      <tr class="text-[13px] [&>td]:border-b [&>td]:border-line [&>td]:px-4 [&>td]:py-3 [&>td]:align-top">
+        <td>
+          <div class="flex items-center gap-3">
+            <fs-avatar [userId]="row.technician.id" [name]="row.technician.name" [online]="row.technician.online" />
+            <span class="font-medium">{{ row.technician.name }}</span>
+          </div>
+        </td>
+        <td><fs-technician-connection [technician]="row.technician" /></td>
+        <td><fs-technician-push [technician]="row.technician" /></td>
+        <td><fs-technician-events [events]="row.activeEvents" /></td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<!-- Phones: one card per technician -->
+<div class="grid gap-2.5 p-3 md:hidden">
+  @for (row of rows(); track row.technician.id) {
+    <article class="panel flex items-start gap-3 p-3">
+      <fs-avatar [userId]="row.technician.id" [name]="row.technician.name" [online]="row.technician.online" />
+      <div class="grid min-w-0 flex-1 gap-2">
+        <div class="flex items-start justify-between gap-2">
+          <h2 class="text-sm font-semibold">{{ row.technician.name }}</h2>
+          <fs-technician-connection class="text-end" [technician]="row.technician" />
+        </div>
+        <fs-technician-push [technician]="row.technician" />
+        <fs-technician-events [events]="row.activeEvents" />
+      </div>
+    </article>
+  }
+</div>

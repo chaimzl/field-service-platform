@@ -1,0 +1,104 @@
+{
+  "name": "dispatcher-web",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "fs",
+  "sourceRoot": "apps/dispatcher-web/src",
+  "tags": [
+    "scope:dispatcher",
+    "type:app"
+  ],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": [
+        "{options.outputPath}"
+      ],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/dispatcher-web",
+        "browser": "apps/dispatcher-web/src/main.ts",
+        "tsConfig": "apps/dispatcher-web/tsconfig.app.json",
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/dispatcher-web/public"
+          },
+          {
+            "glob": "icons.svg",
+            "input": "libs/shared/ui-design-system/src/assets",
+            "output": "assets"
+          }
+        ],
+        "styles": [
+          "apps/dispatcher-web/src/styles.css"
+        ]
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "500kb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all",
+          "serviceWorker": "apps/dispatcher-web/ngsw-config.json"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "readyWhen": {
+        "signal": true
+      },
+      "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
+      "options": {
+        "port": 4200,
+        "proxyConfig": "proxy.conf.json"
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "dispatcher-web:build:production"
+        },
+        "development": {
+          "buildTarget": "dispatcher-web:build:development"
+        }
+      }
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false
+      }
+    },
+    "serve-static": {
+      "continuous": true,
+      "readyWhen": {
+        "signal": true
+      },
+      "dependsOn": [
+        "build"
+      ],
+      "executor": "@nx/web:file-server",
+      "options": {
+        "buildTarget": "dispatcher-web:build",
+        "port": 4200,
+        "staticFilePath": "dist/apps/dispatcher-web/browser",
+        "spa": true
+      }
+    }
+  }
+}

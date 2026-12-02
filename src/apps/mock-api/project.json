@@ -1,0 +1,16 @@
+{
+  "name": "mock-api",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/mock-api/src",
+  "tags": ["scope:tools", "type:app"],
+  "targets": {
+    "serve": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsx watch --tsconfig apps/mock-api/tsconfig.json apps/mock-api/src/main.ts"
+      }
+    }
+  }
+}

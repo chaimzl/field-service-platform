@@ -1,0 +1,13 @@
+{
+  "name": "dispatcher-feature-events",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/dispatcher/feature-events/src",
+  "prefix": "fs",
+  "projectType": "library",
+  "tags": [
+    "scope:dispatcher",
+    "type:feature"
+  ],
+  "// targets": "to see all targets run: nx show project dispatcher-feature-events --web",
+  "targets": {}
+}

@@ -1,0 +1,287 @@
+/*
+ * Design tokens for both apps.
+ * Raw values live in --fs-* variables (light, then dark); the @theme block below exposes
+ * them to Tailwind, so templates use plain utilities such as `bg-surface` or `text-ink-2`.
+ *
+ * Automatic source detection is off: each app lists the folders Tailwind should scan in its
+ * styles.css. Scanning the whole workspace made the dev server rebuild on unrelated file changes.
+ */
+@import 'tailwindcss' source(none);
+
+:root {
+  /* surfaces */
+  --fs-bg: #e5ebf2;
+  --fs-canvas: #f3f6fa;
+  --fs-surface: #ffffff;
+  --fs-surface-2: #edf2f7;
+  --fs-line: #d8e0ea;
+  --fs-line-strong: #bdc9d6;
+
+  /* text */
+  --fs-ink: #0c1724;
+  --fs-ink-2: #405064;
+  --fs-ink-3: #6f7f93;
+
+  /* brand and status colours, each with a soft background partner */
+  --fs-accent: #1663d6;
+  --fs-accent-ink: #ffffff;
+  --fs-accent-soft: #e0ecfd;
+  --fs-teal: #0b8f84;
+  --fs-teal-soft: #d5f2ee;
+  --fs-violet: #6747d2;
+  --fs-violet-soft: #ece6fd;
+  --fs-crit: #d63a25;
+  --fs-crit-soft: #fde3de;
+  --fs-high: #dd6c0b;
+  --fs-high-soft: #fdead6;
+  --fs-med: #a87700;
+  --fs-med-soft: #fbefc6;
+  --fs-low: #5b6875;
+  --fs-low-soft: #e4e9ef;
+  --fs-ok: #14894a;
+  --fs-ok-soft: #d6f1e0;
+  --fs-off: #a3aeba;
+  --fs-on-solid: #ffffff;
+
+  /* dark top bar */
+  --fs-bar: #0c1a2c;
+  --fs-bar-2: #132740;
+  --fs-bar-ink: #eaf1fa;
+  --fs-bar-ink-2: #8ea3bc;
+  --fs-bar-line: #21374f;
+  --fs-bar-ok: #4fd08a;
+  --fs-bar-crit: #ff7a66;
+
+  /* avatar colours: background and text, picked by user id */
+  --fs-hue-1-bg: #fde6d3;
+  --fs-hue-1-fg: #b14f08;
+  --fs-hue-2-bg: #d2f1ec;
+  --fs-hue-2-fg: #08776d;
+  --fs-hue-3-bg: #e8e1fd;
+  --fs-hue-3-fg: #5838c2;
+  --fs-hue-4-bg: #fbdfea;
+  --fs-hue-4-fg: #b01f5c;
+  --fs-hue-5-bg: #dbe8fd;
+  --fs-hue-5-fg: #1858c2;
+  --fs-hue-6-bg: #d8f0df;
+  --fs-hue-6-fg: #17763f;
+  --fs-hue-7-bg: #f0e4d6;
+  --fs-hue-7-fg: #7a501f;
+  --fs-hue-8-bg: #d3eff6;
+  --fs-hue-8-fg: #0c708c;
+
+  /* effects */
+  --fs-shadow: rgba(12, 30, 55, 0.24);
+  --fs-elevation: rgba(12, 30, 55, 0.06);
+  --fs-veil: rgba(10, 24, 42, 0.42);
+  --fs-map-filter: saturate(0.5) contrast(1.06) brightness(1.03);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --fs-bg: #070d14;
+    --fs-canvas: #0b121a;
+    --fs-surface: #111a24;
+    --fs-surface-2: #17222e;
+    --fs-line: #21303f;
+    --fs-line-strong: #2f4256;
+
+    --fs-ink: #e6edf5;
+    --fs-ink-2: #a7b5c4;
+    --fs-ink-3: #738398;
+
+    --fs-accent: #5c9eff;
+    --fs-accent-ink: #03122a;
+    --fs-accent-soft: #122a4d;
+    --fs-teal: #3dd0c1;
+    --fs-teal-soft: #0d2f2c;
+    --fs-violet: #a994ff;
+    --fs-violet-soft: #211a45;
+    --fs-crit: #ff705d;
+    --fs-crit-soft: #3d1913;
+    --fs-high: #ffa04b;
+    --fs-high-soft: #3a2410;
+    --fs-med: #f2c14e;
+    --fs-med-soft: #342a0e;
+    --fs-low: #9aa7b4;
+    --fs-low-soft: #1d2834;
+    --fs-ok: #4fd08a;
+    --fs-ok-soft: #0e3220;
+    --fs-off: #56636f;
+    --fs-on-solid: #07101a;
+
+    --fs-bar: #050a10;
+    --fs-bar-2: #0c1622;
+    --fs-bar-ink: #e6edf5;
+    --fs-bar-ink-2: #7f92a8;
+    --fs-bar-line: #1a2736;
+
+    --fs-hue-1-bg: #3a2311;
+    --fs-hue-1-fg: #f6a25d;
+    --fs-hue-2-bg: #0e2f2b;
+    --fs-hue-2-fg: #4fd3c3;
+    --fs-hue-3-bg: #241b47;
+    --fs-hue-3-fg: #af9cff;
+    --fs-hue-4-bg: #3b1526;
+    --fs-hue-4-fg: #f68db6;
+    --fs-hue-5-bg: #132a4b;
+    --fs-hue-5-fg: #7eb2ff;
+    --fs-hue-6-bg: #11301d;
+    --fs-hue-6-fg: #62d490;
+    --fs-hue-7-bg: #33261a;
+    --fs-hue-7-fg: #dcae7f;
+    --fs-hue-8-bg: #0e2e37;
+    --fs-hue-8-fg: #5dcde8;
+
+    --fs-shadow: rgba(0, 0, 0, 0.6);
+    --fs-elevation: rgba(0, 0, 0, 0.3);
+    --fs-veil: rgba(0, 0, 0, 0.62);
+    --fs-map-filter: invert(1) hue-rotate(180deg) saturate(0.4) brightness(0.84) contrast(0.94);
+  }
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans Hebrew', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-bg: var(--fs-bg);
+  --color-canvas: var(--fs-canvas);
+  --color-surface: var(--fs-surface);
+  --color-surface-2: var(--fs-surface-2);
+  --color-line: var(--fs-line);
+  --color-line-strong: var(--fs-line-strong);
+
+  --color-ink: var(--fs-ink);
+  --color-ink-2: var(--fs-ink-2);
+  --color-ink-3: var(--fs-ink-3);
+
+  --color-accent: var(--fs-accent);
+  --color-accent-ink: var(--fs-accent-ink);
+  --color-accent-soft: var(--fs-accent-soft);
+  --color-teal: var(--fs-teal);
+  --color-teal-soft: var(--fs-teal-soft);
+  --color-violet: var(--fs-violet);
+  --color-violet-soft: var(--fs-violet-soft);
+  --color-crit: var(--fs-crit);
+  --color-crit-soft: var(--fs-crit-soft);
+  --color-high: var(--fs-high);
+  --color-high-soft: var(--fs-high-soft);
+  --color-med: var(--fs-med);
+  --color-med-soft: var(--fs-med-soft);
+  --color-low: var(--fs-low);
+  --color-low-soft: var(--fs-low-soft);
+  --color-ok: var(--fs-ok);
+  --color-ok-soft: var(--fs-ok-soft);
+  --color-off: var(--fs-off);
+  --color-on-solid: var(--fs-on-solid);
+
+  --color-bar: var(--fs-bar);
+  --color-bar-2: var(--fs-bar-2);
+  --color-bar-ink: var(--fs-bar-ink);
+  --color-bar-ink-2: var(--fs-bar-ink-2);
+  --color-bar-line: var(--fs-bar-line);
+  --color-bar-ok: var(--fs-bar-ok);
+  --color-bar-crit: var(--fs-bar-crit);
+
+  --color-veil: var(--fs-veil);
+
+  --shadow-panel: 0 1px 2px var(--fs-elevation);
+  --shadow-popover: 0 22px 50px -18px var(--fs-shadow);
+
+  --radius-panel: 14px;
+
+  --animate-pop: pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  --animate-ping-slow: ping 1.8s ease-out infinite;
+
+  @keyframes pop {
+    from {
+      transform: translateY(-10px) scale(0.97);
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    background: var(--fs-bg);
+    color: var(--fs-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--fs-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--fs-accent-soft);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fs-line-strong) transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+/* A white card with a hairline border: the basic container of both apps. */
+@utility panel {
+  background: var(--fs-surface);
+  border: 1px solid var(--fs-line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+/* Small secondary text: timestamps, hints, counters. */
+@utility caption {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--fs-ink-3);
+}
+
+/* Identifiers, times and measurements: monospaced and always left-to-right inside Hebrew text. */
+@utility data-text {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Text inputs. */
+@utility field {
+  width: 100%;
+  height: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--fs-line-strong);
+  border-radius: 8px;
+  background: var(--fs-surface);
+  color: var(--fs-ink);
+  font-size: 14px;
+
+  &::placeholder {
+    color: var(--fs-ink-3);
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "shared-util-auth",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/util-auth/src",
+  "prefix": "fs",
+  "projectType": "library",
+  "tags": [
+    "scope:shared",
+    "type:util"
+  ],
+  "// targets": "to see all targets run: nx show project shared-util-auth --web",
+  "targets": {}
+}
