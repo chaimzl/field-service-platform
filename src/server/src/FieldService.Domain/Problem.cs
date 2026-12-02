@@ -14,6 +14,7 @@ public enum ProblemCode
     ValidationFailed,
     InvalidTransition,
     VersionConflict,
+    AssignmentChanged,
     AlreadyAssigned,
     AlreadyRequested,
     RequestAlreadyDecided,

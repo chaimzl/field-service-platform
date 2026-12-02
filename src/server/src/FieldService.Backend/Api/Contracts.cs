@@ -32,6 +32,7 @@ public class FieldEventDto
     public IReadOnlyList<EventFieldDto> Fields { get; set; } = [];
     public UserRefDto? Assignee { get; set; }
     public int Version { get; set; }
+    public int AssignmentNumber { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? AssignedAt { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
@@ -61,7 +62,7 @@ public sealed record AssignRequest(string? TechnicianId, int ExpectedVersion);
 
 public sealed record TransferRequest(string? TechnicianId, int ExpectedVersion, string? Note);
 
-public sealed record TransitionRequest(EventStatus To, string? Note, int? ExpectedVersion);
+public sealed record TransitionRequest(EventStatus To, string? Note, int? ExpectedVersion, int? ExpectedAssignment = null);
 
 public sealed record SetPriorityRequest(bool Priority);
 

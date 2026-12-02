@@ -41,6 +41,7 @@ export function createIncomingEvent(template: EventTemplate = randomTemplate()):
     fields: template.fields,
     assignee: null,
     version: 1,
+    assignmentNumber: 0,
     createdAt: created.at,
     assignedAt: null,
     closedAt: null,

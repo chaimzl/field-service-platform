@@ -54,6 +54,11 @@ public sealed class SessionTests(BackendFactory backend)
         Assert.Contains("samesite=strict", session);
         Assert.Contains("path=/technician", csrf);
         Assert.DoesNotContain("httponly", csrf);
+
+        // The browser sends both cookies over HTTPS only.
+        // עברית: הדפדפן שולח את שני ה-cookies רק ב-HTTPS.
+        Assert.Contains("secure", session);
+        Assert.Contains("secure", csrf);
     }
 
     [Fact]

@@ -174,7 +174,7 @@ public static class Csrf
             Path = http.Request.PathBase.HasValue ? http.Request.PathBase.Value : "/",
             HttpOnly = false,
             SameSite = SameSiteMode.Strict,
-            Secure = http.Request.IsHttps,
+            Secure = true,
             Expires = expires,
         };
 }

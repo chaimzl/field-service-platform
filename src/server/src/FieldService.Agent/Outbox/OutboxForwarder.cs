@@ -60,7 +60,11 @@ public sealed class OutboxForwarder(
         while (await timer.WaitForNextTickAsync(stopping));
     }
 
-    private async Task ForwardDueAsync(AgentDbContext db, CancellationToken cancellation)
+    /// <summary>
+    /// One round: delivers what is due now. Public so a test can run a round when it wants one.
+    /// עברית: סבב אחד: מוסר את מה שהגיע זמנו. ציבורי כדי שבדיקה תוכל להריץ סבב כשהיא רוצה.
+    /// </summary>
+    public async Task ForwardDueAsync(AgentDbContext db, CancellationToken cancellation)
     {
         var now = clock.GetUtcNow();
         var due = await db.Outbox
@@ -71,12 +75,13 @@ public sealed class OutboxForwarder(
 
         foreach (var message in due)
         {
-            var reachedBackend = await ForwardAsync(message, cancellation);
+            var backendIsListening = await ForwardAsync(message, cancellation);
             await db.SaveChangesAsync(cancellation);
 
-            // When the Backend cannot be reached there is no point in trying the rest now.
-            // עברית: כשאי אפשר להגיע ל-Backend אין טעם לנסות עכשיו את השאר.
-            if (!reachedBackend)
+            // When the Backend cannot be reached, or does not accept this Agent, there is no point
+            // in trying the rest now.
+            // עברית: כשאי אפשר להגיע ל-Backend, או שהוא לא מקבל את ה-Agent הזה, אין טעם לנסות עכשיו את השאר.
+            if (!backendIsListening)
             {
                 break;
             }
@@ -84,8 +89,10 @@ public sealed class OutboxForwarder(
     }
 
     /// <summary>
-    /// Returns false when the Backend could not be reached at all.
-    /// עברית: מחזיר false כשלא ניתן היה להגיע ל-Backend בכלל.
+    /// Returns false when the problem is not this report: the Backend could not be reached at all,
+    /// or it does not accept this Agent's key.
+    /// עברית: מחזיר false כשהבעיה אינה הדיווח הזה: לא ניתן היה להגיע ל-Backend בכלל,
+    /// או שהוא לא מקבל את המפתח של ה-Agent הזה.
     /// </summary>
     private async Task<bool> ForwardAsync(OutboxMessage message, CancellationToken cancellation)
     {
@@ -116,6 +123,19 @@ public sealed class OutboxForwarder(
                 message.LastError = $"Backend answered {(int)response.StatusCode}";
                 logger.LogError("Report {MessageId} was refused by the Backend and is blocked", message.Id);
                 return true;
+            }
+
+            // The Backend does not accept this Agent's key. No report will pass until a person fixes
+            // the configuration, so this is an error and not one more warning; the reports stay and wait.
+            // עברית: ה-Backend לא מקבל את המפתח של ה-Agent הזה. שום דיווח לא יעבור עד שאדם יתקן את
+            // ההגדרות, ולכן זו שגיאה ולא עוד אזהרה; הדיווחים נשארים ומחכים.
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                logger.LogError(
+                    "The Backend does not accept this Agent's key (HTTP {Status}). Nothing is delivered until Backend:Key matches the Backend's Ingest:AgentKey",
+                    (int)response.StatusCode);
+                ScheduleRetry(message, $"Backend does not accept the Agent's key ({(int)response.StatusCode})");
+                return false;
             }
 
             ScheduleRetry(message, $"Backend answered {(int)response.StatusCode}");

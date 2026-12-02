@@ -99,7 +99,7 @@ public static class ApiRoutes
             EventCommands commands,
             ApiMapper mapper) =>
             idempotent.RunAsync(idempotencyKey, async () =>
-                await mapper.ToDtoAsync(await commands.ChangeStatusAsync(EventNumber(eventId), request.To, request.Note, request.ExpectedVersion))));
+                await mapper.ToDtoAsync(await commands.ChangeStatusAsync(EventNumber(eventId), request.To, request.Note, request.ExpectedVersion, request.ExpectedAssignment))));
 
         api.MapPut("/events/{eventId}/priority", async (string eventId, SetPriorityRequest request, EventCommands commands, ApiMapper mapper) =>
             await mapper.ToDtoAsync(await commands.SetPriorityAsync(EventNumber(eventId), request.Priority)))
@@ -189,20 +189,22 @@ public static class ApiRoutes
             return notifications.Select(ApiMapper.ToDto);
         });
 
-        // The client's answer to `NotificationAvailable`: it reads the notification, and the
-        // server learns that it reached the screen, so no Web Push is needed for it.
-        // עברית: התשובה של הלקוח ל-NotificationAvailable: הוא קורא את ההתראה, והשרת לומד שהיא הגיעה למסך,
-        // ולכן לא צריך לשלוח אותה כהתראת Push.
+        // The client's answer to `NotificationAvailable` has two steps, in this order: it reads the
+        // notification and shows it, and only then confirms. Reading alone confirms nothing: an
+        // answer that is lost on the way must still end in a Web Push.
+        // עברית: לתשובה של הלקוח ל-NotificationAvailable שני שלבים, בסדר הזה: הוא קורא את ההתראה ומציג אותה,
+        // ורק אז מאשר קבלה. קריאה לבדה אינה מאשרת דבר: תשובה שאבדה בדרך עדיין חייבת להסתיים בהתראת Push.
+        api.MapGet("/notifications/{notificationId}", async (string notificationId, BackendDbContext db, ICurrentUser currentUser) =>
+            ApiMapper.ToDto(await FindNotificationAsync(db, currentUser, notificationId, tracked: false)));
+
+        // The server learns that the notification reached the screen, so no Web Push is needed for it.
+        // עברית: השרת לומד שההתראה הגיעה למסך, ולכן לא צריך לשלוח אותה כהתראת Push.
         api.MapPost("/notifications/{notificationId}/received", async (string notificationId, BackendDbContext db, ICurrentUser currentUser, TimeProvider clock) =>
         {
-            var id = Number(notificationId, "Notification");
-            var userId = currentUser.Actor.UserId;
-            var notification = await db.Notifications.FirstOrDefaultAsync(candidate => candidate.Id == id && candidate.UserId == userId)
-                ?? throw ProblemException.NotFound("Notification");
-
+            var notification = await FindNotificationAsync(db, currentUser, notificationId, tracked: true);
             notification.ReceivedAt ??= clock.GetUtcNow();
             await db.SaveChangesAsync();
-            return ApiMapper.ToDto(notification);
+            return Results.NoContent();
         });
 
         api.MapPost("/notifications/read", async (MarkNotificationsReadRequest request, BackendDbContext db, ICurrentUser currentUser, TimeProvider clock) =>
@@ -302,4 +304,17 @@ public static class ApiRoutes
 
     private static int Number(string? id, string what) =>
         int.TryParse(id, out var number) ? number : throw ProblemException.NotFound(what);
+
+    /// <summary>
+    /// A notification of the signed-in user. Another user's notification is reported as "not found".
+    /// עברית: התראה של המשתמש המחובר. התראה של משתמש אחר מדווחת כ"לא נמצא".
+    /// </summary>
+    private static async Task<Notification> FindNotificationAsync(BackendDbContext db, ICurrentUser currentUser, string notificationId, bool tracked)
+    {
+        var id = Number(notificationId, "Notification");
+        var userId = currentUser.Actor.UserId;
+        var notifications = tracked ? db.Notifications : db.Notifications.AsNoTracking();
+        return await notifications.FirstOrDefaultAsync(candidate => candidate.Id == id && candidate.UserId == userId)
+            ?? throw ProblemException.NotFound("Notification");
+    }
 }

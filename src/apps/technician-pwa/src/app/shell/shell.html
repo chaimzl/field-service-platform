@@ -4,7 +4,7 @@
     [userName]="signedInUser.name"
     roleLabel="טכנאי"
     [connectionState]="connectionState()"
-    (signOut)="session.signOut()"
+    (signOut)="signOut.start()"
   >
     <nav class="ms-2 hidden items-center md:flex" aria-label="ניווט ראשי">
       @for (item of navItems(); track item.path) {

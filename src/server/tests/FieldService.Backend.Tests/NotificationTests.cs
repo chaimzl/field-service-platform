@@ -1,3 +1,4 @@
+using System.Net;
 using FieldService.Backend.Api;
 using FieldService.Backend.Persistence;
 using FieldService.Backend.Tests.Support;
@@ -30,12 +31,52 @@ public sealed class NotificationTests(BackendFactory backend)
         var notificationId = await NotificationIdForAsync(dispatcher, eventId);
         await hub.WaitForAsync("NotificationAvailable", "notificationId", notificationId);
 
-        var received = await dispatcher.PostAsync<UserNotificationDto>($"notifications/{notificationId}/received");
+        // First the content, then - only after it is on the screen - the confirmation.
+        // עברית: קודם התוכן, ורק אחרי שהוא על המסך - האישור.
+        var shown = await dispatcher.GetAsync<UserNotificationDto>($"notifications/{notificationId}");
+        var confirmation = await dispatcher.PostAsync($"notifications/{notificationId}/received");
         backend.Clock.Advance(LongerThanThePushDelay);
         await backend.DeliverDuePushAsync();
 
-        Assert.Equal(NotificationChannel.Live, received.Channel);
+        Assert.Equal(eventId, shown.EventId);
+        Assert.Equal(HttpStatusCode.NoContent, confirmation.StatusCode);
+        var stored = (await dispatcher.GetAsync<List<UserNotificationDto>>("notifications")).Single(n => n.Id == notificationId);
+        Assert.Equal(NotificationChannel.Live, stored.Channel);
         Assert.Empty(backend.Push.PayloadsFor(browser));
+    }
+
+    [Fact]
+    public async Task Reading_a_notification_without_confirming_it_does_not_stop_the_push()
+    {
+        var dispatcher = await backend.SignInAsync(UserRole.Dispatcher);
+        var browser = await dispatcher.RegisterForPushAsync();
+        await using var hub = await backend.ConnectToHubAsync(dispatcher);
+        var eventId = await backend.ReportEventAsync();
+        await hub.WaitForAsync("EventCreated", "eventId", eventId);
+        var notificationId = await NotificationIdForAsync(dispatcher, eventId);
+
+        // The client read the content but failed before it could show it.
+        // עברית: הלקוח קרא את התוכן אבל נכשל לפני שהספיק להציג אותו.
+        await dispatcher.GetAsync<UserNotificationDto>($"notifications/{notificationId}");
+        backend.Clock.Advance(LongerThanThePushDelay);
+        await backend.DeliverDuePushAsync();
+
+        Assert.Single(backend.Push.PayloadsFor(browser));
+    }
+
+    [Fact]
+    public async Task A_notification_of_another_user_is_not_found()
+    {
+        var dispatcher = await backend.SignInAsync(UserRole.Dispatcher);
+        var technician = await backend.SignInAsync(UserRole.Technician);
+        var eventId = await backend.ReportEventAsync();
+        var notificationId = await NotificationIdForAsync(dispatcher, eventId);
+
+        var read = await technician.GetAsync($"notifications/{notificationId}");
+        var confirm = await technician.PostAsync($"notifications/{notificationId}/received");
+
+        Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, confirm.StatusCode);
     }
 
     [Fact]

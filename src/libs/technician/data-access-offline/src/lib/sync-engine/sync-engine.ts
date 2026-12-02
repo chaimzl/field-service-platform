@@ -14,6 +14,8 @@ import { describeCommand, TechnicianDb, type OutboxEntry } from '../db/technicia
  *  2. pull - replace the local events with the server's current version
  *
  * Pushing first matters: pulling earlier would overwrite local changes that were not sent yet.
+ * For the same reason the pull is not applied when a command was queued while it was reading
+ * from the server; the sync goes one more round instead.
  * A sync runs when a command is queued, when reception returns, and when the server announces a change.
  *
  * עברית: שומר את העותק המקומי (local copy) ואת השרת מתואמים.
@@ -21,6 +23,7 @@ import { describeCommand, TechnicianDb, type OutboxEntry } from '../db/technicia
  * 1. push - משדר מחדש את הפקודות שממתינות בתור היוצא (outbox), מהישנה לחדשה
  * 2. pull - מחליף את האירועים המקומיים בגרסה הנוכחית של השרת
  * חשוב לשלוח קודם: משיכה מוקדמת הייתה דורסת שינויים מקומיים שעוד לא נשלחו.
+ * מאותה סיבה המשיכה לא מוחלת כשפקודה נכנסה לתור בזמן שהיא קראה מהשרת; במקום זה הסנכרון רץ סבב נוסף.
  * סנכרון רץ כשפקודה נכנסת לתור, כשהקליטה חוזרת, וכשהשרת מודיע על שינוי.
  */
 @Injectable({ providedIn: 'root' })
@@ -97,8 +100,10 @@ export class SyncEngine {
   }
 
   /**
-   * Replays the queued commands in order. Returns false if the network failed and commands remain.
-   * עברית: משדר מחדש את הפקודות שבתור לפי הסדר. מחזיר false אם הרשת נכשלה ונשארו פקודות.
+   * Replays the queued commands in order. Returns false if commands remain: the network failed,
+   * the session ended, or the server itself failed.
+   * עברית: משדר מחדש את הפקודות שבתור לפי הסדר. מחזיר false אם נשארו פקודות: הרשת נכשלה,
+   * הסשן הסתיים, או שהשרת עצמו נכשל.
    */
   private async pushOutbox(): Promise<boolean> {
     const entries = await this.db.outbox.orderBy('seq').toArray();
@@ -107,9 +112,11 @@ export class SyncEngine {
       try {
         await this.send(entry);
       } catch (error) {
-        // Without reception, or without a session, the commands stay in the outbox for the next sync.
-        // עברית: בלי קליטה, או בלי סשן, הפקודות נשארות בתור היוצא לסנכרון הבא.
-        if (neverReachedServer(error) || sessionEnded(error)) return false;
+        // Without reception, without a session, or when the server failed, the commands stay in
+        // the outbox for the next sync. Only an answer that says "no" removes a command.
+        // עברית: בלי קליטה, בלי סשן, או כשהשרת נכשל, הפקודות נשארות בתור היוצא לסנכרון הבא.
+        // רק תשובה שאומרת "לא" מוציאה פקודה מהתור.
+        if (gotNoDecision(error) || sessionEnded(error)) return false;
 
         // The server refused the command (for example the event was transferred meanwhile).
         // Drop it and tell the technician; the pull below restores the event's real state.
@@ -135,7 +142,9 @@ export class SyncEngine {
 
     switch (entry.kind) {
       case 'transition':
-        return firstValueFrom(this.eventsApi.transitionEvent(entry.eventId, { to: entry.to }, options));
+        return firstValueFrom(
+          this.eventsApi.transitionEvent(entry.eventId, { to: entry.to, expectedAssignment: entry.assignment }, options),
+        );
       case 'message':
         return firstValueFrom(this.messagesApi.sendMessage(entry.eventId, { text: entry.text }, options));
       case 'acknowledge':
@@ -147,17 +156,25 @@ export class SyncEngine {
 
   /**
    * Replaces the local events with the technician's active events as the server has them now.
+   * A command queued while this was reading is newer than what was read: the local copy stays as
+   * it is, and the next round sends the command and reads again.
    * עברית: מחליף את האירועים המקומיים באירועים הפעילים של הטכנאי כפי שהם בשרת כרגע.
+   * פקודה שנכנסה לתור בזמן הקריאה חדשה יותר ממה שנקרא: העותק המקומי נשאר כמו שהוא,
+   * והסבב הבא שולח את הפקודה וקורא שוב.
    */
   private async pullEvents(): Promise<void> {
     const assigned = await firstValueFrom(this.eventsApi.listEvents({ state: 'active' }));
     const details = await Promise.all(assigned.map((event) => firstValueFrom(this.eventsApi.getEvent(event.id))));
 
-    await this.db.transaction('rw', this.db.events, async () => {
+    const applied = await this.db.transaction('rw', this.db.events, this.db.outbox, async () => {
+      if ((await this.db.outbox.count()) > 0) return false;
       await this.db.events.clear();
       await this.db.events.bulkPut(details);
+      return true;
     });
-    this.lastSyncedAt.set(new Date());
+
+    if (applied) this.lastSyncedAt.set(new Date());
+    else this.requestedAgain = true;
   }
 }
 
@@ -183,9 +200,11 @@ function sessionEnded(error: unknown): boolean {
 }
 
 /**
- * True when the request failed before any answer came back, which is what being offline looks like.
- * עברית: true כשהבקשה נכשלה לפני שחזרה תשובה כלשהי, וכך נראה מצב של חוסר קליטה.
+ * True when nobody decided about the command: no answer came back (what being offline looks
+ * like), or the server failed (any 5xx). A failure is not a refusal, so the command is kept.
+ * עברית: true כשאף אחד לא החליט לגבי הפקודה: לא חזרה תשובה (כך נראה חוסר קליטה), או שהשרת
+ * נכשל (כל 5xx). כישלון אינו דחייה, ולכן הפקודה נשמרת.
  */
-function neverReachedServer(error: unknown): boolean {
-  return error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 502);
+function gotNoDecision(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500);
 }

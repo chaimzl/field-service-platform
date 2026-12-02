@@ -18,13 +18,14 @@ import {
   TechniciansService,
 } from '@field-service/shared/data-access-api';
 import { byPriorityThenNewest, isActive } from '@field-service/shared/util-events';
-import { catchError, forkJoin, Observable, tap, throwError } from 'rxjs';
+import { catchError, EMPTY, forkJoin, Observable, retry, tap, throwError, timer } from 'rxjs';
 
 /**
  * How long a just-arrived event is highlighted in the queue.
  * עברית: כמה זמן אירוע שזה עתה הגיע מודגש בתור.
  */
 const NEW_ARRIVAL_HIGHLIGHT_MS = 12_000;
+const REFRESH_RETRY_MS = 1000;
 
 /**
  * Everything the dispatcher console shows, in memory.
@@ -223,13 +224,26 @@ export class DispatchStore {
 
   /**
    * Reads one event from the server and puts it in the list, and on the event screen when it is the open one.
+   * A hub message carries only the id, so a read that fails would leave the screen behind with nothing
+   * to correct it: a read that got no answer from the server is tried twice more. If those fail too,
+   * the connection is in trouble, and the reload on reconnect brings everything.
+   *
    * עברית: קורא אירוע אחד מהשרת ומכניס אותו לרשימה, וגם למסך האירוע כשהוא האירוע הפתוח.
+   * הודעת hub נושאת רק את המזהה, ולכן קריאה שנכשלת הייתה משאירה את המסך מאחור בלי שמשהו יתקן אותו:
+   * קריאה שלא קיבלה תשובה מהשרת מנוסה עוד פעמיים. אם גם הן נכשלות, יש בעיה בחיבור,
+   * והטעינה מחדש בהתחברות חוזרת (reconnect) מביאה הכול.
    */
   private refreshEvent(eventId: string): void {
-    this.eventsApi.getEvent(eventId).subscribe((details) => {
-      this.events.update((list) => upsert(list, details));
-      if (this.openEventId() === eventId) this.openEvent.set(details);
-    });
+    this.eventsApi
+      .getEvent(eventId)
+      .pipe(
+        retry({ count: 2, delay: (error) => (problemOf(error) ? throwError(() => error) : timer(REFRESH_RETRY_MS)) }),
+        catchError(() => EMPTY),
+      )
+      .subscribe((details) => {
+        this.events.update((list) => upsert(list, details));
+        if (this.openEventId() === eventId) this.openEvent.set(details);
+      });
   }
 
   private highlightArrival(eventId: string): void {

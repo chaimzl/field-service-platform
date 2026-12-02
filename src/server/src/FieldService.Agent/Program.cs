@@ -26,9 +26,19 @@ services.AddSingleton(TimeProvider.System);
 services.AddDbContext<AgentDbContext>(options =>
     options.UseSqlServer(AgentDbContext.ConnectionString(configuration, builder.Environment.ContentRootPath)));
 
+// The Agent listens on an HTTPS address only (Properties/launchSettings.json), and it refuses to
+// call the Backend over anything else: its key and the reports travel on that connection.
+// עברית: ה-Agent מאזין רק בכתובת HTTPS (Properties/launchSettings.json), והוא מסרב לקרוא ל-Backend
+// בכל דרך אחרת: המפתח שלו והדיווחים עוברים בחיבור הזה.
 services.AddHttpClient(OutboxForwarder.HttpClientName, (provider, client) =>
 {
-    client.BaseAddress = new Uri(provider.GetRequiredService<IOptions<BackendOptions>>().Value.Url);
+    var backend = new Uri(provider.GetRequiredService<IOptions<BackendOptions>>().Value.Url);
+    if (backend.Scheme != Uri.UriSchemeHttps)
+    {
+        throw new InvalidOperationException("Backend:Url must be an https address");
+    }
+
+    client.BaseAddress = backend;
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 services.AddHostedService<OutboxForwarder>();
@@ -51,3 +61,9 @@ app.MapGet("/health", async (AgentDbContext db) =>
     await db.Database.CanConnectAsync() ? Results.Ok(new { status = "ok" }) : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
 
 app.Run();
+
+/// <summary>
+/// Lets the tests start the Agent in their own process.
+/// עברית: מאפשר לבדיקות להפעיל את ה-Agent בתוך התהליך שלהן.
+/// </summary>
+public partial class Program;

@@ -10,6 +10,8 @@ export interface TransitionRequest {
      * @maxLength 500
      */
   note?: string;
-  /** Sent by a dispatcher. A technician omits it; the transition rule alone decides. */
+  /** Sent by a dispatcher. A technician omits it and sends `expectedAssignment`. */
   expectedVersion?: number;
+  /** Sent by a technician: the `assignmentNumber` of the event when the command was given. When the event was assigned again since, the server answers `assignment_changed`. */
+  expectedAssignment?: number;
 }

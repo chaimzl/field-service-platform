@@ -160,6 +160,9 @@ export function createSeedState(): MockState {
     fields: [],
     assignee: null,
     version: 1,
+    // Every move to "assigned" in the history is one assign or one transfer.
+    // עברית: כל מעבר ל"מוקצה" בהיסטוריה הוא הקצאה אחת או העברה אחת.
+    assignmentNumber: (partial.history ?? []).filter((change) => change.to === 'assigned').length,
     assignedAt: null,
     closedAt: null,
     acknowledged: true,

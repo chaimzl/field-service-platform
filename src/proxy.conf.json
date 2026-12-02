@@ -1,19 +1,19 @@
 {
   "/dispatcher/api": {
-    "target": "http://localhost:5080",
+    "target": "https://localhost:5080",
     "secure": false
   },
   "/dispatcher/hubs": {
-    "target": "http://localhost:5080",
+    "target": "https://localhost:5080",
     "secure": false,
     "ws": true
   },
   "/technician/api": {
-    "target": "http://localhost:5080",
+    "target": "https://localhost:5080",
     "secure": false
   },
   "/technician/hubs": {
-    "target": "http://localhost:5080",
+    "target": "https://localhost:5080",
     "secure": false,
     "ws": true
   }

@@ -20,7 +20,18 @@ export type LocalEvent = Omit<FieldEventDetails, 'messages'> & { messages: Local
  * עברית: פקודה (command) שהטכנאי נתן והשרת עוד לא אישר.
  */
 export type OutboxCommand =
-  | { kind: 'transition'; eventId: string; to: EventStatus }
+  | {
+      kind: 'transition';
+      eventId: string;
+      to: EventStatus;
+      /**
+       * The event's assignment number when the technician gave the command. The server refuses the
+       * command if the event was assigned again since - also when it came back to this technician.
+       * עברית: מספר ההקצאה (assignment number) של האירוע כשהטכנאי נתן את הפקודה. השרת דוחה את
+       * הפקודה אם האירוע הוקצה שוב מאז - גם אם הוא חזר לאותו טכנאי.
+       */
+      assignment: number;
+    }
   | { kind: 'message'; eventId: string; text: string }
   | { kind: 'acknowledge'; eventId: string };
 

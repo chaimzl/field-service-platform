@@ -111,14 +111,51 @@ export class NotificationsService {
     );
   }
 /**
- * Called by a connected client after `NotificationAvailable`. The server records the
- * receipt and does not send the same notification as a Web Push message.
- * @summary Read one notification and confirm that it reached the screen
+ * Called by a connected client after `NotificationAvailable`. Reading does not confirm
+ * anything: the client confirms with `POST /notifications/{id}/received` once it has shown
+ * the notification.
+ * @summary Read one notification
  */
- receiveNotification<TData = UserNotification>(notificationId: string, options?: HttpClientBodyOptions): Observable<TData>;
- receiveNotification<TData = UserNotification>(notificationId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
- receiveNotification<TData = UserNotification>(notificationId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
-  receiveNotification<TData = UserNotification>(
+ getNotification<TData = UserNotification>(notificationId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ getNotification<TData = UserNotification>(notificationId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getNotification<TData = UserNotification>(notificationId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getNotification<TData = UserNotification>(
+    notificationId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `api/notifications/${notificationId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+      }
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `api/notifications/${notificationId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+      }
+    );
+    }
+
+    return this.http.get<TData>(
+      `api/notifications/${notificationId}`,{
+        ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+      }
+    );
+  }
+/**
+ * Called by a connected client after it read the notification and showed it. The server
+ * records the receipt and does not send the same notification as a Web Push message.
+ * "Received" is not "read": the user may not have opened it yet.
+ * @summary Confirm that a notification reached the screen
+ */
+ confirmNotificationReceived<TData = void>(notificationId: string, options?: HttpClientBodyOptions): Observable<TData>;
+ confirmNotificationReceived<TData = void>(notificationId: string, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ confirmNotificationReceived<TData = void>(notificationId: string, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  confirmNotificationReceived<TData = void>(
     notificationId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
@@ -187,5 +224,6 @@ export class NotificationsService {
 };
 
 export type ListNotificationsClientResult = NonNullable<UserNotification[]>
-export type ReceiveNotificationClientResult = NonNullable<UserNotification>
+export type GetNotificationClientResult = NonNullable<UserNotification>
+export type ConfirmNotificationReceivedClientResult = NonNullable<void>
 export type MarkNotificationsReadClientResult = NonNullable<void>

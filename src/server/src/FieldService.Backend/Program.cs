@@ -39,7 +39,7 @@ services
         options.Cookie.Name = Session.CookieName;
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Strict;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         options.ExpireTimeSpan = Session.Length;
         options.SlidingExpiration = false;
 
@@ -67,6 +67,7 @@ services.AddScoped<EventQueries>();
 services.AddScoped<AssignmentRequests>();
 services.AddScoped<IncomingEvents>();
 services.AddScoped<IdempotentCommands>();
+services.AddScoped<AfterCommit>();
 services.AddScoped<Notifier>();
 services.AddScoped<ApiMapper>();
 
@@ -91,6 +92,20 @@ services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converter
 var app = builder.Build();
 
 await Startup.PrepareDatabaseAsync(app);
+
+// Every channel is HTTPS, in development too: the server listens on an HTTPS address only
+// (Properties/launchSettings.json), and the session cookies are marked Secure. If a deployment
+// also opens a plain HTTP address, a request to it is sent on to HTTPS, and outside development
+// the browser is told to remember that (HSTS).
+// עברית: כל ערוץ הוא HTTPS, גם בפיתוח: השרת מאזין רק בכתובת HTTPS
+// (Properties/launchSettings.json), וה-cookies של הסשן מסומנים Secure. אם פריסה (deployment)
+// פותחת גם כתובת HTTP רגילה, בקשה אליה מופנית ל-HTTPS, ומחוץ לפיתוח הדפדפן מתבקש לזכור זאת (HSTS).
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
 
 // Each client calls the server under its own prefix; from here on the paths are the same for both.
 // The prefix is kept in `PathBase`, and the session cookies are limited to it (see Api/Session.cs).

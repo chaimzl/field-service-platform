@@ -28,7 +28,7 @@ public class FieldEventTests
     private static FieldEvent EventInProgress()
     {
         var inProgress = AssignedEvent();
-        inProgress.ChangeStatus(Technician, EventStatus.InProgress, null, null, Now);
+        inProgress.ChangeStatus(Technician, EventStatus.InProgress, null, null, expectedAssignment: null, Now);
         return inProgress;
     }
 
@@ -98,8 +98,8 @@ public class FieldEventTests
     {
         var assigned = AssignedEvent();
 
-        assigned.ChangeStatus(Technician, EventStatus.InProgress, null, expectedVersion: null, Now);
-        assigned.ChangeStatus(Technician, EventStatus.Done, "Replaced the valve", expectedVersion: null, Now);
+        assigned.ChangeStatus(Technician, EventStatus.InProgress, null, expectedVersion: null, expectedAssignment: null, Now);
+        assigned.ChangeStatus(Technician, EventStatus.Done, "Replaced the valve", expectedVersion: null, expectedAssignment: null, Now);
 
         Assert.Equal(EventStatus.Done, assigned.Status);
         Assert.Equal(Now, assigned.ClosedAt);
@@ -107,22 +107,75 @@ public class FieldEventTests
     }
 
     [Fact]
+    public void Every_assign_and_transfer_is_a_new_assignment_number()
+    {
+        var received = NewEvent();
+        Assert.Equal(0, received.AssignmentNumber);
+
+        received.Assign(Dispatcher, Technician.UserId, received.Version, Now);
+        Assert.Equal(1, received.AssignmentNumber);
+
+        received.Transfer(Dispatcher, OtherTechnician.UserId, received.Version, null, Now);
+        Assert.Equal(2, received.AssignmentNumber);
+
+        // A status change stays inside the same assignment.
+        // עברית: שינוי סטטוס נשאר בתוך אותה הקצאה.
+        received.ChangeStatus(OtherTechnician, EventStatus.InProgress, null, null, expectedAssignment: 2, Now);
+        Assert.Equal(2, received.AssignmentNumber);
+    }
+
+    /// <summary>
+    /// The case the assignment number exists for: the technician queued "start work" on one device,
+    /// the event went to another technician and came back, and only then the old command arrives.
+    /// The status and the assignee both look right, but the command belongs to the earlier round.
+    /// עברית: המקרה שבשבילו קיים מספר ההקצאה: הטכנאי שם בתור "התחלת טיפול" במכשיר אחד,
+    /// האירוע עבר לטכנאי אחר וחזר, ורק אז הפקודה הישנה מגיעה.
+    /// הסטטוס והטכנאי המוקצה נראים נכונים, אבל הפקודה שייכת לסבב הקודם.
+    /// </summary>
+    [Fact]
+    public void A_technician_command_from_an_earlier_assignment_is_rejected()
+    {
+        var assigned = AssignedEvent();
+        var assignmentWhenQueued = assigned.AssignmentNumber;
+        assigned.Transfer(Dispatcher, OtherTechnician.UserId, assigned.Version, null, Now);
+        assigned.Transfer(Dispatcher, Technician.UserId, assigned.Version, null, Now);
+
+        var code = CodeOf(() => assigned.ChangeStatus(Technician, EventStatus.InProgress, null, null, assignmentWhenQueued, Now));
+
+        Assert.Equal(ProblemCode.AssignmentChanged, code);
+        Assert.Equal(EventStatus.Assigned, assigned.Status);
+    }
+
+    [Fact]
+    public void Several_queued_commands_of_the_same_assignment_are_all_accepted()
+    {
+        var assigned = AssignedEvent();
+        var assignment = assigned.AssignmentNumber;
+
+        assigned.ChangeStatus(Technician, EventStatus.InProgress, null, null, assignment, Now);
+        assigned.ChangeStatus(Technician, EventStatus.WaitingForInfo, "Need the valve model", null, assignment, Now);
+        assigned.ChangeStatus(Technician, EventStatus.InProgress, null, null, assignment, Now);
+
+        Assert.Equal(EventStatus.InProgress, assigned.Status);
+    }
+
+    [Fact]
     public void Only_the_assigned_technician_starts_the_work()
     {
         var assigned = AssignedEvent();
 
-        Assert.Equal(ProblemCode.Forbidden, CodeOf(() => assigned.ChangeStatus(OtherTechnician, EventStatus.InProgress, null, null, Now)));
-        Assert.Equal(ProblemCode.Forbidden, CodeOf(() => assigned.ChangeStatus(Dispatcher, EventStatus.InProgress, null, assigned.Version, Now)));
+        Assert.Equal(ProblemCode.Forbidden, CodeOf(() => assigned.ChangeStatus(OtherTechnician, EventStatus.InProgress, null, null, expectedAssignment: null, Now)));
+        Assert.Equal(ProblemCode.Forbidden, CodeOf(() => assigned.ChangeStatus(Dispatcher, EventStatus.InProgress, null, assigned.Version, expectedAssignment: null, Now)));
     }
 
     [Fact]
     public void A_dispatcher_closes_only_an_event_in_progress()
     {
         var assigned = AssignedEvent();
-        Assert.Equal(ProblemCode.InvalidTransition, CodeOf(() => assigned.ChangeStatus(Dispatcher, EventStatus.Done, null, assigned.Version, Now)));
+        Assert.Equal(ProblemCode.InvalidTransition, CodeOf(() => assigned.ChangeStatus(Dispatcher, EventStatus.Done, null, assigned.Version, expectedAssignment: null, Now)));
 
         var inProgress = EventInProgress();
-        inProgress.ChangeStatus(Dispatcher, EventStatus.Done, null, inProgress.Version, Now);
+        inProgress.ChangeStatus(Dispatcher, EventStatus.Done, null, inProgress.Version, expectedAssignment: null, Now);
         Assert.Equal(EventStatus.Done, inProgress.Status);
     }
 
@@ -131,9 +184,9 @@ public class FieldEventTests
     {
         foreach (var active in new[] { NewEvent(), AssignedEvent(), EventInProgress() })
         {
-            Assert.Equal(ProblemCode.Forbidden, CodeOf(() => active.ChangeStatus(Technician, EventStatus.Cancelled, null, null, Now)));
+            Assert.Equal(ProblemCode.Forbidden, CodeOf(() => active.ChangeStatus(Technician, EventStatus.Cancelled, null, null, expectedAssignment: null, Now)));
 
-            active.ChangeStatus(Dispatcher, EventStatus.Cancelled, "False alarm", active.Version, Now);
+            active.ChangeStatus(Dispatcher, EventStatus.Cancelled, "False alarm", active.Version, expectedAssignment: null, Now);
             Assert.Equal(EventStatus.Cancelled, active.Status);
             Assert.False(active.IsActive);
         }
@@ -143,9 +196,9 @@ public class FieldEventTests
     public void A_closed_event_accepts_no_command()
     {
         var done = EventInProgress();
-        done.ChangeStatus(Technician, EventStatus.Done, null, null, Now);
+        done.ChangeStatus(Technician, EventStatus.Done, null, null, expectedAssignment: null, Now);
 
-        Assert.Equal(ProblemCode.InvalidTransition, CodeOf(() => done.ChangeStatus(Technician, EventStatus.InProgress, null, null, Now)));
+        Assert.Equal(ProblemCode.InvalidTransition, CodeOf(() => done.ChangeStatus(Technician, EventStatus.InProgress, null, null, expectedAssignment: null, Now)));
         Assert.Equal(ProblemCode.InvalidTransition, CodeOf(() => done.Transfer(Dispatcher, OtherTechnician.UserId, done.Version, null, Now)));
         Assert.Equal(ProblemCode.EventClosed, CodeOf(() => done.SetPriority(Dispatcher, true)));
         Assert.Equal(ProblemCode.EventClosed, CodeOf(() => done.AddMessage(Technician, "hello", Now)));
@@ -168,7 +221,7 @@ public class FieldEventTests
 
         // The technician who lost the event can no longer act on it.
         // עברית: הטכנאי שאיבד את האירוע כבר לא יכול לפעול עליו.
-        Assert.Equal(ProblemCode.Forbidden, CodeOf(() => inProgress.ChangeStatus(Technician, EventStatus.InProgress, null, null, Now)));
+        Assert.Equal(ProblemCode.Forbidden, CodeOf(() => inProgress.ChangeStatus(Technician, EventStatus.InProgress, null, null, expectedAssignment: null, Now)));
     }
 
     [Fact]

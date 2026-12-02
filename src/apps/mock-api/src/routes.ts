@@ -4,7 +4,7 @@ import { assignAndSettle, createRequest, decideRequest, listRequestsFor, transit
 import { login, logout, requireUser, type AuthenticatedRequest } from './auth';
 import { acknowledge, assertCanView, findEvent, markMessagesRead, sendMessage, setPriority, transfer } from './events';
 import { isConnected } from './hub';
-import { markReceived, pushPublicKey, toNotification } from './notifications';
+import { findNotification, markReceived, pushPublicKey, toNotification } from './notifications';
 import { forbidden } from './problem';
 import { isActive, state, technicians, toEventDetailsFor, toEventFor, type MockUser } from './state';
 
@@ -122,11 +122,18 @@ api.get(
   route((user) => state.notifications.filter((n) => n.userId === user.id).map(toNotification)),
 );
 
-// The client's answer to NotificationAvailable: it reads the notification, and the server learns it arrived.
-// עברית: התשובה של הלקוח ל-NotificationAvailable: הוא קורא את ההתראה, והשרת לומד שהיא הגיעה.
+// The client's answer to NotificationAvailable, in two steps: it reads the notification, shows it,
+// and only then confirms. Reading alone does not tell the server that the user saw anything.
+// עברית: התשובה של הלקוח ל-NotificationAvailable, בשני צעדים: הוא קורא את ההתראה, מציג אותה,
+// ורק אז מאשר. הקריאה לבדה לא אומרת לשרת שהמשתמש ראה משהו.
+api.get(
+  '/notifications/:notificationId',
+  route((user, req) => toNotification(findNotification(user, req.params['notificationId']))),
+);
+
 api.post(
   '/notifications/:notificationId/received',
-  route((user, req) => toNotification(markReceived(user, req.params['notificationId']))),
+  route((user, req) => markReceived(user, req.params['notificationId'])),
 );
 
 api.post(

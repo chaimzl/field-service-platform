@@ -85,6 +85,30 @@ public sealed class EventTests(BackendFactory backend)
     }
 
     [Fact]
+    public async Task A_technician_command_given_before_the_event_was_assigned_again_is_refused()
+    {
+        var dispatcher = await backend.SignInAsync(UserRole.Dispatcher);
+        var technician = await backend.SignInAsync(UserRole.Technician);
+        var other = await backend.SignInAsync(UserRole.Technician);
+        var eventId = await backend.ReportEventAsync();
+        var first = await AssignAsync(dispatcher, eventId, technician);
+
+        // The event goes to another technician and comes back while the command waits on the phone.
+        // עברית: האירוע עובר לטכנאי אחר וחוזר בזמן שהפקודה מחכה בטלפון.
+        var away = await dispatcher.PostAsync<FieldEventDto>($"events/{eventId}/transfer", new TransferRequest(other.User.Id.ToString(), first.Version, null));
+        var back = await dispatcher.PostAsync<FieldEventDto>($"events/{eventId}/transfer", new TransferRequest(technician.User.Id.ToString(), away.Version, null));
+
+        var stale = await technician.PostAsync($"events/{eventId}/transition", new TransitionRequest(EventStatus.InProgress, null, null, first.AssignmentNumber));
+        var current = await technician.PostAsync<FieldEventDto>($"events/{eventId}/transition", new TransitionRequest(EventStatus.InProgress, null, null, back.AssignmentNumber));
+
+        Assert.Equal(1, first.AssignmentNumber);
+        Assert.Equal(3, back.AssignmentNumber);
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        Assert.Equal("assignment_changed", await stale.ProblemCodeAsync());
+        Assert.Equal(EventStatus.InProgress, current.Status);
+    }
+
+    [Fact]
     public async Task A_technician_cannot_finish_an_event_that_was_not_started()
     {
         var dispatcher = await backend.SignInAsync(UserRole.Dispatcher);

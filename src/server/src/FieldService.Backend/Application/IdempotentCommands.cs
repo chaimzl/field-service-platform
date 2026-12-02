@@ -10,12 +10,19 @@ namespace FieldService.Backend.Application;
 /// sends each one with an idempotency key; when the answer is lost on the way, it sends the command
 /// again. The first run stores its answer under the key, in the same transaction as the command
 /// itself; a repeat gets the stored answer and the command does not run again.
+/// The hub messages of the command leave only after that transaction is committed.
 ///
 /// עברית: הופך פקודה לבטוחה לשליחה כפולה. אפליקציית הטכנאי צוברת פקודות בתור בלי קליטה ושולחת כל אחת
 /// עם מפתח idempotency; כשהתשובה הולכת לאיבוד בדרך, היא שולחת את הפקודה שוב. ההרצה הראשונה שומרת את
 /// התשובה שלה תחת המפתח, באותה טרנזקציה של הפקודה עצמה; חזרה מקבלת את התשובה השמורה והפקודה לא רצה שוב.
+/// הודעות ה-hub של הפקודה יוצאות רק אחרי שהטרנזקציה הזו נסגרת (commit).
 /// </summary>
-public sealed class IdempotentCommands(BackendDbContext db, ICurrentUser currentUser, TimeProvider clock, IOptions<JsonOptions> json)
+public sealed class IdempotentCommands(
+    BackendDbContext db,
+    ICurrentUser currentUser,
+    AfterCommit afterCommit,
+    TimeProvider clock,
+    IOptions<JsonOptions> json)
 {
     public const string HeaderName = "Idempotency-Key";
 
@@ -43,6 +50,7 @@ public sealed class IdempotentCommands(BackendDbContext db, ICurrentUser current
         });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+        await afterCommit.CommittedAsync();
         return response;
     }
 }

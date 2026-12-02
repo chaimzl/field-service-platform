@@ -40,7 +40,7 @@ The assignment's target stack is .NET Core (or Python) + Angular + SQL Server.
 | Part | State |
 |---|---|
 | Client (two Angular apps) | Built (`src/apps`, `src/libs`). |
-| API contract | Written (`src/contract/openapi.yaml`, version 0.2.0). Source of truth for client and server. |
+| API contract | Written (`src/contract/openapi.yaml`, version 0.3.0). Source of truth for client and server. |
 | Server (.NET 10): the **Backend** and the **Agent** | Built (`src/server`). SQL Server; in development, LocalDB files inside the repository. |
 | Mock server | Built (`src/apps/mock-api`). Implements the same contract in memory. Used by the end-to-end tests and for client work without .NET. |
 
@@ -72,6 +72,8 @@ signatures, mandatory reasons for status changes.
 AGENTS.md, CLAUDE.md     loaded automatically by AI tools; they state the mandatory rules and point here
 docs/
   HANDOVER.md            this file
+  ARCHITECTURE.md        the architecture document the assignment asks for (Hebrew): decisions,
+                         alternatives, trade-offs, diagrams, the future move to RabbitMQ, AI usage
   tzomet-screens.html    design catalog: every screen and state (design reference only, not code)
   map/                   map tile images used by the design catalog
 src/                     Nx workspace root. Run every command from here.
@@ -80,7 +82,7 @@ src/                     Nx workspace root. Run every command from here.
   libs/                  libraries, grouped by scope: shared / dispatcher / technician
   server/                the .NET solution (FieldService.slnx): Backend, Agent, Domain, tests
     src/                 the four projects (section 5)
-    tests/               unit tests of the Domain, integration tests of the Backend
+    tests/               unit tests of the Domain, integration tests of the Backend and of the Agent
     requests/            an example report to send to the Agent (send-event.http)
     .data/               development database files and generated push keys (not in git)
   tools/                 build and check scripts (API client fix-up, the comment check)
@@ -95,15 +97,17 @@ it. Never copy code from it; it is a single HTML file written for looking, not f
 ## 3. Run, test, build
 
 All from `src/`. Needs Node 22.22+ (developed on Node 26), the .NET SDK 10 and SQL Server LocalDB
-(it comes with Visual Studio and with SQL Server Express). Package manager: npm.
+(it comes with Visual Studio and with SQL Server Express; **Windows only**). Package manager: npm.
+Both servers listen on HTTPS only, with the .NET development certificate: run
+`dotnet dev-certs https --trust` once on a new machine.
 
 ```bash
 npm install
 npm run build                    # the two client apps (the Backend serves them) and the server
 
 # The whole system, as it is deployed: one origin
-npm run start:server             # Backend  http://localhost:5080/dispatcher/  and  /technician/
-npm run start:agent              # Agent    http://localhost:5090  (reports from sources enter here)
+npm run start:server             # Backend  https://localhost:5080/dispatcher/  and  /technician/
+npm run start:agent              # Agent    https://localhost:5090  (reports from sources enter here)
 
 # Client development with live reload, against the Backend
 npm run start:dispatcher         # http://localhost:4200/dispatcher/
@@ -117,7 +121,8 @@ npm run start:technician:mock    # http://localhost:4300/technician/
 npm run lint               # ESLint (includes the architecture rules), then the comment check
 npm run lint:comments      # only the comment check: every comment has an English and a Hebrew part
 npm test                   # client unit tests (Vitest) and server tests (dotnet test)
-npx nx run-many -t e2e     # end-to-end tests (Playwright); starts the mock and the apps itself
+npx nx run-many -t e2e     # end-to-end tests (Playwright); each project starts the servers it needs
+npx nx e2e system-e2e      # only the test of the whole system: real Backend, real Agent, real browser
 npm run api:generate       # regenerate the typed API client from the contract
 ```
 
@@ -125,11 +130,18 @@ npm run api:generate       # regenerate the typed API client from the contract
   `/technician/`, and each calls the API and the hub under its own prefix (`/dispatcher/api/...`).
   The dev servers forward these to the Backend (`src/proxy.conf.json`) or to the mock
   (`src/proxy.mock.conf.json`, the target `serve-mock` of each app).
+- **HTTPS on every channel, in development too**: source -> Agent, Agent -> Backend, browser ->
+  Backend (REST and the hub). Neither server opens a plain HTTP address, the session cookies are
+  marked `Secure`, and the Agent refuses a `Backend:Url` that is not `https`. The only plain HTTP
+  left is between the browser and the Angular dev server on `localhost` (a development tool); the
+  dev server itself calls the Backend over HTTPS.
 - **Database.** On its first start in development the Backend creates its database, runs the
   migrations and adds demo data; the Agent creates its own. The files are in `src/server/.data/`.
   To start again from the demo data: stop both servers and run, from `src/server`,
   `dotnet ef database drop --force --project src/FieldService.Backend` (and the same for
-  `src/FieldService.Agent`). A real SQL Server is one setting: `ConnectionStrings:Backend` / `ConnectionStrings:Agent`.
+  `src/FieldService.Agent`). A real SQL Server is one setting: `ConnectionStrings:Backend` /
+  `ConnectionStrings:Agent`. That path was **not run**: every run so far, tests included, was on
+  LocalDB, which exists on Windows only. On another system, set the two connection strings.
 - **Send a report** the way a source does: `src/server/requests/send-event.http` (source -> Agent -> Backend -> both clients).
 - Test users are the same in the Backend's demo data and in the mock; the list and the development
   password are in `src/README.md`. Each app accepts only users of its own role.
@@ -137,9 +149,15 @@ npm run api:generate       # regenerate the typed API client from the contract
   `appsettings.Development.json` files. They are development values, not secrets.
 - The mock keeps state in memory and creates an incoming event every 90 seconds;
   `POST http://localhost:3000/mock/events` creates one now. The Backend creates no events on its own.
-- **Stop the Backend and the Agent before `npm run build` or `npm test`**: a running process locks
-  its files and the .NET build fails.
+- **Stop the Backend and the Agent before `npm run build`, `npm test` or the e2e tests**: a running
+  process locks its files and the .NET build fails.
 - **Before running e2e, stop any `start:*` server.** The test runner starts its own on the same ports.
+- **End-to-end tests are of two kinds.** `dispatcher-web-e2e` and `technician-pwa-e2e` run each app
+  against the mock (ports 3000, 4200, 4300). `system-e2e` runs the real thing: it builds the server
+  and both client apps, starts a Backend (`https://localhost:5180`) and an Agent
+  (`https://localhost:5190`) on database files of their own (`server/.data/*-e2e.mdf`), reports to
+  the Agent like a source, and watches the event reach a dispatcher and a technician in two browser
+  windows. The targets are `serve-e2e` and `serve-agent-e2e` in `server/project.json`.
 
 Current test status (2026-12-02): see the newest line of the [Change log](#15-change-log).
 
@@ -158,10 +176,10 @@ Current test status (2026-12-02): see the newest line of the [Change log](#15-ch
 | Technician offline | Dexie (IndexedDB) + an outbox + a sync engine |
 | PWA / Push | `@angular/service-worker` in both apps |
 | Map | Leaflet with OpenStreetMap tiles |
-| Client tests | Vitest (unit), Playwright (end to end, against the mock) |
+| Client tests | Vitest (unit), Playwright (end to end: each app against the mock, and `system-e2e` against the real Backend and Agent) |
 | Server | .NET 10, ASP.NET Core minimal APIs, EF Core 10 (SQL Server), SignalR, cookie authentication |
 | Database | SQL Server. In development: LocalDB, with the files in `src/server/.data/` |
-| Server tests | xUnit. The Backend tests run the real pipeline, hub and SQL engine in memory (`WebApplicationFactory`) |
+| Server tests | xUnit. The Backend tests and the Agent tests start the real process inside the test process (`WebApplicationFactory`): the real pipeline and hub, on a real SQL Server LocalDB file of their own |
 
 ---
 
@@ -185,7 +203,8 @@ HTTP message.
 | `FieldService.Backend` | REST API of both clients, the hub, the entry for reports from the Agent, notifications and Web Push. Also serves the two built client apps. | `Program.cs` |
 | `FieldService.Agent` | Receives reports from sources, stores each one in its outbox, and delivers it to the Backend until the Backend confirms. | `Program.cs`, `Ingress/Ingress.cs` |
 | `tests/FieldService.Domain.Tests` | Unit tests of the rules. | `EventStateMachineTests.cs` |
-| `tests/FieldService.Backend.Tests` | Integration tests: the real Backend in memory, on a LocalDB file of their own. | `Support/BackendFactory.cs` |
+| `tests/FieldService.Backend.Tests` | Integration tests: the real Backend inside the test process, on a LocalDB file of their own. | `Support/BackendFactory.cs` |
+| `tests/FieldService.Agent.Tests` | Integration tests: the real Agent inside the test process, on a LocalDB file of its own, with a stand-in Backend that the test turns off, on, or into one that refuses. | `Support/AgentFactory.cs` |
 
 Folders of the Backend:
 
@@ -202,8 +221,13 @@ Rules of the server:
 - **The Domain decides, the Backend carries.** A status change, an assignment or a version check is a
   method of `FieldEvent`; a rule is never written in a route or a query.
 - **One unit of work per command.** The change, its history line, its notifications and (for a
-  technician's command) the stored idempotent answer are saved in one transaction. Hub messages are
-  sent after the save.
+  technician's command) the stored idempotent answer are saved in one transaction.
+- **Hub messages leave only after the commit** (`AfterCommit`). A hub message carries only an id and
+  the client reads the event at once; a message sent from inside an open transaction makes the client
+  read the state from before the command. A command that runs inside a transaction of
+  `IdempotentCommands` hands its messages to `AfterCommit`, and they leave when that transaction is committed.
+- **HTTPS only.** The session cookie and the CSRF cookie are always `Secure`; `UseHttpsRedirection`
+  and (outside development) HSTS cover a deployment that also opens a plain HTTP address.
 - **One Backend process.** Who is connected (`Presence`) is kept in memory. Several processes would
   need a shared store and a SignalR backplane; that is not built.
 - **Both clients are served from the Backend's origin**, each under its **client prefix**
@@ -219,7 +243,8 @@ Two apps share as much as possible. **Anything both apps can use goes in `libs/s
 apps/dispatcher-web      desktop-first console, online only, real time
 apps/technician-pwa      mobile-first PWA, local-first (works without reception)
 apps/mock-api            Node mock of the server (Express + a minimal SignalR hub)
-apps/*-e2e               Playwright tests
+apps/*-e2e               Playwright tests of one app, against the mock
+apps/system-e2e          Playwright test of the whole system: real Backend, real Agent
 ```
 
 ### Dependency rules (enforced by lint, `src/eslint.config.mjs`)
@@ -249,7 +274,7 @@ Paths in the last column are relative to the library's `src/` folder
 | `data-access-notifications` | data-access | Notifications store (live), Web Push registration, routing of a notification to a screen | `lib/notifications.store.ts`, `lib/push-registration.ts`, `lib/notification-target.ts` |
 | `util-auth` | util | Who is signed in (the session itself is a cookie the scripts cannot read), route guards, the interceptor that signs out on `401`, `APP_ROLE` token | `lib/auth.store.ts` |
 | `util-events` | util | Event rules: status labels, active statuses, queue order, **the state machine** | `lib/event-transitions.ts` |
-| `util-e2e` | util | Playwright helpers: sign in, a small API client for the mock | `lib/e2e-support.ts` |
+| `util-e2e` | util | Playwright helpers: sign in (either server), a small API client for the mock | `lib/e2e-support.ts` |
 | `ui-design-system` | ui | Tailwind theme and generic components: button, icon, avatar, alert, dialog, toast, top bar, connection badge, empty state, push card, time | `styles/theme.css`, `index.ts` |
 | `ui-events` | ui | Event components used by both apps: status pill, priority flag, stepper, history, chat, map, description, field list, card | `index.ts` |
 | `feature-login` | feature | Sign-in page, shared by both apps | `lib/login-page.ts` |
@@ -272,7 +297,7 @@ Paths in the last column are relative to the library's `src/` folder
 | `feature-my-events` | feature | "My events" list, with pending changes and refused changes on top | `lib/my-events-page.ts` |
 | `feature-event-execution` | feature | Event screen, status buttons, finish dialog, chat screen for phones | `lib/event-execution-page.ts` |
 | `feature-unassigned-events` | feature | Unassigned events and the request to take one (online only) | `lib/unassigned-events.store.ts` |
-| `feature-profile` | feature | Signed-in user, notification settings, connection state | `lib/profile-page.ts` |
+| `feature-profile` | feature | Signed-in user, notification settings, connection state; the sign-out flow that both sign-out buttons use. Loaded with the app, not lazily, because the shell uses that flow | `lib/profile-page.ts`, `lib/sign-out-flow.ts` |
 
 Each app itself is thin: `app.config.ts` (providers), `app.routes.ts` (composes the feature
 libraries), `shell/` (top bar, navigation, things that live while signed in), `notification-target.ts`.
@@ -316,6 +341,7 @@ comments, and add a row here.
 | assignee | הטכנאי המוקצה | The technician an event is assigned to. | `assignee` |
 | priority | עדיפות | A single on/off flag set by a dispatcher. | `priority`, `setEventPriority`, `PriorityFlag` |
 | version | גרסה | Counter that grows on every change of an event; used to detect a conflict. | `version`, `expectedVersion`, `version_conflict` |
+| assignment number | מספר ההקצאה | Counter that grows each time the event is given to a technician (assign or transfer). A technician's status change says which assignment it was given in. | `assignmentNumber`, `expectedAssignment`, `assignment_changed` |
 | acknowledge | אישור קבלה | The assigned technician opened the event for the first time. | `acknowledged`, `acknowledgeEvent` |
 | request | בקשה | A technician's request to take an unassigned event. | `AssignmentRequest`, `decideRequest`, `UnassignedEventsStore` |
 | unassigned event | אירוע פנוי | An event in status `new`, shown to technicians who may ask for it. | `listUnassignedEvents` |
@@ -341,7 +367,7 @@ comments, and add a row here.
 | refused (command), issue | פקודה שנדחתה | A queued command the server rejected, kept to show the technician why. | `SyncIssue`, `db.issues`, `refusalReason` |
 | notification | התראה | A stored message to one user about something that happened. | `UserNotification`, `NotificationsStore` |
 | live toast | הודעה קופצת | A notification shown on screen at the moment it arrives. | `liveToasts`, `NotificationToasts` |
-| received (notification) | אישור קבלה של התראה | The client's answer that a notification reached it over the hub. Without it the server sends Web Push. | `receiveNotification`, `ReceivedAt`, `PushDueAt` |
+| received (notification) | אישור קבלה של התראה | The client's confirmation, sent after it put the notification on the screen. Without it the server sends Web Push. Not the same as "read". | `confirmNotificationReceived`, `ReceivedAt`, `PushDueAt` |
 | Web Push | התראת Push | The notification channel that works while the app is closed. | `PushRegistration`, `PushStatus`, `PushCard`, `PushDeliveryWorker` |
 | notification target | יעד ההתראה | The screen a notification leads to; decided by each app. | `NOTIFICATION_TARGET`, `notification-target.ts` |
 | new arrival | אירוע שזה עתה הגיע | An event that reached the queue in the last few seconds. | `newArrivalIds`, `justArrived` |
@@ -378,8 +404,14 @@ Other rules:
 - **Concurrency**: every event has a `version`, an integer that the Domain advances on every change.
   Dispatcher commands must send `expectedVersion`; a mismatch returns `409 version_conflict` and the
   client reloads the event. A technician's command is not checked by version, because it may have
-  waited on the device without reception: it is checked by the event's status and by who the
-  assignee is, and it carries an idempotency key so that a repeat is applied once.
+  waited on the device without reception, behind other commands that each change the version. It is
+  checked by the event's status, by who the assignee is, and by the **assignment number**; and it
+  carries an idempotency key so that a repeat is applied once.
+- **Assignment number**: an integer that grows on every assign and every transfer. A technician's
+  status change sends `expectedAssignment`, the number the event had when the technician gave the
+  command (kept in the outbox entry). Status and assignee alone are not enough: an event that went
+  to another technician and came back looks the same, but the old command belongs to the earlier
+  round of work. A mismatch returns `409 assignment_changed`. Messages and acknowledge are not guarded.
 - **Requests**: a technician may ask for an unassigned event (status `new`). Approving assigns the event and
   rejects the other pending requests for it automatically.
 - **Acknowledge**: an assigned event is "new for you" until the technician opens it.
@@ -403,7 +435,7 @@ Other rules:
 - Model names avoid browser globals: `FieldEvent` (not `Event`), `FieldEventSource`, `UserNotification`.
 - Errors are RFC 7807 problem details with a stable `code`; the Hebrew text for each code is in
   `libs/shared/data-access-api/src/lib/problem.ts`.
-- The session is a cookie (`fs.session`, `HttpOnly`, 12 hours), so no call carries a token. A call
+- The session is a cookie (`fs.session`, `HttpOnly`, `Secure`, 12 hours), so no call carries a token. A call
   that changes something must repeat the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header; Angular's
   `HttpClient` does this on its own for relative addresses. `401` means "sign in again".
 - SignalR hub `hubs/events`, server to client only. The messages are **thin**: they carry ids, and
@@ -439,7 +471,9 @@ receipt. `OutboxForwarder` delivers it to the Backend (`POST /internal/ingest/ev
 in `X-Agent-Key`) and repeats, with growing pauses, until the Backend answers. `IncomingEvents` creates
 the event, its first history line and the notifications for the dispatchers in one transaction; a
 report it already has gets the same answer and creates nothing. A report the Backend refuses as
-invalid is marked `Blocked` in the outbox and is not sent again.
+invalid is marked `Blocked` in the outbox and is not sent again. When the Backend does not accept the
+Agent's own key (`401`, `403`), the fault is in the configuration and not in the report: the Agent
+logs an error, stops the round, and the reports stay and wait.
 
 **Sign-in.** `LoginPage` calls the API under the app's prefix. The Backend accepts only a user of
 that client's role (`403` otherwise) and sets two cookies limited to the prefix: the session and the
@@ -454,7 +488,8 @@ messages sent while there was no connection are lost. The hub messages are thin:
 
 **Dispatcher.** `DispatchStore` loads events, technicians and requests once over REST and is then kept
 current by the hub messages. It never guesses the result of a command: it stores what the server
-returns. `openEvent` holds the details (history, messages) of the event on screen.
+returns. `openEvent` holds the details (history, messages) of the event on screen. A read of one
+event after a hub message that gets no answer from the server is tried twice more (`refreshEvent`).
 
 **Technician (local-first).**
 
@@ -462,23 +497,31 @@ returns. `openEvent` holds the details (history, messages) of the event on scree
 2. A command (status change, message, acknowledge) updates the local copy and adds an **outbox**
    entry in one transaction.
 3. `SyncEngine.sync()` pushes the outbox in order, each command with an `Idempotency-Key`, and then
-   pulls: it replaces the local events with the server's. Push always comes before pull.
-4. A network failure leaves the outbox untouched. A command the server refuses is removed and stored
-   as an **issue** (`SyncIssue`), shown to the technician with the reason.
+   pulls: it replaces the local events with the server's. Push always comes before pull. A pull is
+   not applied when a command was queued while it was reading from the server; the sync goes one
+   more round instead, so the screen never steps back to the state before the technician's last tap.
+4. Only an answer that says "no" removes a command. No reception, a `401`, or a failure of the
+   server itself (any `5xx`) leaves the outbox untouched. A command the server refuses (`4xx`) is
+   removed and stored as an **issue** (`SyncIssue`), shown to the technician with the reason.
 5. A sync runs on start, when a command is queued, when reception returns, and on a hub message
-   (`EventChanged`, `EventAccessRevoked`). A `401` during a sync keeps the outbox, like no reception.
-6. Sign-out sends what is waiting, then erases the local copy. A different user on the same device
-   starts from an empty database.
+   (`EventChanged`, `EventAccessRevoked`).
+6. Sign-out erases the local copy, so a different user on the same device starts from an empty
+   database. Both sign-out buttons (top bar, profile page) go through `SignOutFlow`: it first tries
+   to send what is waiting, and when changes still wait it asks the technician whether to stay signed
+   in or to sign out and lose them. A session that ended on its own (`401`) erases nothing.
 
 Unassigned events and requests are online only (they need the dispatcher's answer).
 
 **Notifications.** A command creates its notifications in the same transaction as its change
-(`Notifier`). After the save, a connected user gets `NotificationAvailable` over the hub; the client
-reads the notification by answering `POST /notifications/{id}/received`, and shows the toast.
-Web Push is the fallback: a notification that was not received within `Notifications:PushDelay`
+(`Notifier`). After the commit, a connected user gets `NotificationAvailable` over the hub. The client
+answers in two steps: it reads the notification (`GET /notifications/{id}`), puts it on the screen
+(list and toast), and only then confirms (`POST /notifications/{id}/received`, `204`). Reading alone
+tells the server nothing, so a page that read the notification and failed before showing it still
+gets the fallback.
+Web Push is the fallback: a notification that was not confirmed within `Notifications:PushDelay`
 (5 seconds) is sent as Web Push by `PushDeliveryWorker`, and a user with no open connection is due
-at once. So a user who is connected and looking gets no duplicate push, and a tab that is open but
-asleep does not swallow a notification.
+at once. The confirmation makes a duplicate rare, it does not rule one out: a confirmation that
+arrives after the 5 seconds finds the push already sent. A duplicate was chosen over a lost notification.
 `NotificationsStore` holds the list and the live toasts. Each app provides `NOTIFICATION_TARGET`
 (`notification-target.ts`): a function that says which screen a notification leads to. A push click
 opens `notifications/open?kind=..&eventId=..` (relative to the app's base address), and
@@ -571,7 +614,7 @@ because it is a specification shared with the server team and copied into genera
 | Add a source, or change what a source may send | `Agent/appsettings*.json` (`Agent:Sources`), `Agent/Ingress/Ingress.cs` |
 | Change the message between the Agent and the Backend | `FieldService.IngestContract/IncomingEvent.cs` (a breaking change is a new `V2` record and route, not an edit) |
 | Change the demo data of the Backend | `Backend/Persistence/DemoSeed.cs` (it runs only on an empty database) |
-| Add a server test | `server/tests/FieldService.Backend.Tests/`; helpers in `Support/` |
+| Add a server test | `server/tests/FieldService.Backend.Tests/` or `server/tests/FieldService.Agent.Tests/`; helpers in `Support/` |
 | Change a server error message | `libs/shared/data-access-api/src/lib/problem.ts` |
 | Change colours, spacing tokens, fonts | `libs/shared/ui-design-system/src/styles/` |
 | Add a generic component | `libs/shared/ui-design-system/src/lib/`, export it in `src/index.ts` |
@@ -585,14 +628,16 @@ because it is a specification shared with the server team and copied into genera
 | Add a screen | a feature library, then a route in `apps/<app>/src/app/app.routes.ts` and a nav item in `shell/` |
 | Change seed data or mock behaviour | `apps/mock-api/src/seed.ts`, `events.ts`, `assignment-requests.ts` |
 | Change what the comment check accepts | `tools/check-comments.mjs`, `tools/comment-blocks.mjs` |
-| Add an end-to-end test | `apps/<app>-e2e/src/`, helpers in `libs/shared/util-e2e` |
+| Add an end-to-end test of one app | `apps/<app>-e2e/src/` (against the mock), helpers in `libs/shared/util-e2e` |
+| Add an end-to-end test of the whole system | `apps/system-e2e/src/`; the servers it starts are the targets `serve-e2e` and `serve-agent-e2e` in `server/project.json` |
+| Change what a sign-out does on the technician's device | `libs/technician/feature-profile/src/lib/sign-out-flow.ts`, `libs/technician/data-access-offline/src/lib/technician-session.ts` |
 
 ---
 
 ## 13. Known pitfalls
 
 - **Service worker and push exist only in production builds.** They cannot be tried with `nx serve`.
-  Use `npm run build` and the Backend's address (`http://localhost:5080/technician/`) instead.
+  Use `npm run build` and the Backend's address (`https://localhost:5080/technician/`) instead.
 - **Do not replace `UseClientPrefix` with two `UsePathBase` calls.** In a `WebApplication` each
   `UsePathBase` chooses the endpoint again; the first one chose the catch-all of the client apps while
   the other prefix was still in the path, and every `/technician/api/...` call answered `404`.
@@ -603,14 +648,28 @@ because it is a specification shared with the server team and copied into genera
   Nx reads the server commands in `playwright.config.mts` and starts those targets itself, but it
   drops the configuration: with `serve:mock` the tests ran against a dev server that forwarded to the
   Backend, and every sign-in failed.
-- **A running Backend or Agent locks its files.** Stop them before `npm run build`, `npm test` or `dotnet ef`.
+- **A running Backend or Agent locks its files.** Stop them before `npm run build`, `npm test`, the e2e tests or `dotnet ef`.
+- **Never send a hub message from inside an open transaction.** The client reads the event the moment
+  the message arrives, and the database (read committed snapshot, which EF Core turns on) answers
+  with the state from before the command. Go through `AfterCommit`. Only the test with a real browser
+  (`system-e2e`) caught this; in the in-process tests the read arrives late enough to pass.
+- **The servers have no plain HTTP address.** `http://localhost:5080` does not answer; use `https`.
+  A tool that does not read the Windows certificate store (Node, curl from Git Bash) does not trust
+  the development certificate: the dev-server proxies set `secure: false`, Playwright sets
+  `ignoreHTTPSErrors`, curl needs `-k`.
+- **If an e2e run stays on "Waiting for ...:serve-mock to be ready"**, a server from an earlier run
+  is still alive on port 3000, 4200 or 4300. Stop it and run again.
+- `SyncEngine` starts its first sync from an Angular `effect`, which runs a little after the engine
+  is created. Its spec calls `TestBed.tick()` first; without it that sync can start in the middle
+  of a test.
 - **The session cookie is not kept on the server.** Sign-out removes it in the browser; a copy of the
   cookie stays valid until it expires (12 hours). A technician who signs out without reception keeps
   the cookie until then, because the call that removes it cannot reach the server.
 - **Deleting the `.mdf` files by hand breaks LocalDB**, which still lists the database. Drop it with
   `dotnet ef database drop` (section 3).
 - The integration tests replace the clock, the Web Push sender and the push worker's timer
-  (`BackendFactory`). A test that needs time to pass calls `Clock.Advance`; it never waits.
+  (`BackendFactory`); the Agent's tests replace the clock, the Backend and the forwarder's timer
+  (`AgentFactory`). A test that needs time to pass calls `Clock.Advance`; it never waits.
 - The Backend finds the built client apps in `src/dist/apps` (`Clients:Folder`). Without
   `npm run build`, `/dispatcher/` and `/technician/` answer `404` while the API works.
 - The test project pins `Microsoft.AspNetCore.SignalR.Client` to 10.0.15 because of a published
@@ -621,7 +680,8 @@ because it is a specification shared with the server team and copied into genera
 - The Angular dev server reloads the page on every rebuild. Automated browser checks must wait for it.
 - `sync()` resolves only when everything requested is done. Tests may `await` it.
 - The e2e tests create the events they need through the API. Do not make them depend on seed data,
-  because the mock's state is shared across tests and runs.
+  because the mock's state is shared across tests and runs. The databases of `system-e2e` are kept
+  between runs too, so its events pile up; its test finds its own event by id.
 - On Windows with Git Bash, long shell commands that contain Hebrew or backticks break in surprising
   ways. Write such content with a file-writing tool, not through the shell.
 - Disk space on the development machine has been tight; `node_modules` and Playwright browsers are large.
@@ -632,11 +692,13 @@ because it is a specification shared with the server team and copied into genera
 
 Not done or not verified. Check here before assuming something works.
 
-1. **The server was checked by hand only on the main paths**: a report through the Agent, sign-in
-   to both apps, assign, start work, a message, transfer, a request and its approval, all live in two
-   browser tabs. Not tried in a browser against the Backend: the technician's offline queue, close and
-   cancel, a version conflict between two dispatchers. The Backend tests cover these rules; the
-   end-to-end tests run against the mock only.
+1. **In a browser against the real servers, only the main path is automated** (`system-e2e`): a
+   report through the Agent, the event and its notification reaching the dispatcher live, assign,
+   the assignment reaching the technician live, start work, the change reaching the dispatcher live.
+   Checked by hand as well: a message, transfer, a request and its approval. Not tried in a browser
+   against the Backend: the technician's offline queue, close and cancel, a version conflict between
+   two dispatchers. The Backend tests cover these rules, and the offline queue is tested in a browser
+   against the mock.
 2. **Web Push was never verified end to end.** The client follows the Angular service worker API, the
    Backend's sending is tested with a stand-in sender, but nobody has yet granted permission in a
    browser and received a real push.
@@ -650,15 +712,26 @@ Not done or not verified. Check here before assuming something works.
    effect). Not fixed.
 8. Unit tests cover the rules, the sync engine and formatting. The stores and components of the
    dispatcher have no unit tests; they are covered by the end-to-end tests only.
-9. **Production settings are not written.** There is no deployment, no HTTPS setup, and no real
-   secrets: the keys of the Agent and of the sources are development values in
-   `appsettings.Development.json`. Users exist only as demo data; there is no screen or API to manage them.
+9. **Production settings are not written.** There is no deployment, no production certificate (the
+   servers use the .NET development certificate), and no real secrets: the keys of the Agent and of
+   the sources are development values in `appsettings.Development.json`. Users exist only as demo
+   data; there is no screen or API to manage them.
 10. **One Backend process only**: presence is in memory and there is no SignalR backplane.
 11. The Agent accepts one report format over HTTP. A source that speaks another protocol would need
     its own adapter in the Agent; none is built.
 12. Old rows are never removed: stored idempotent answers, delivered outbox messages and read
     notifications grow without limit.
 13. The server's API types are kept in step with the contract by hand (section 8).
+14. **Only LocalDB was run.** It exists on Windows only. Another SQL Server is one setting
+    (section 3), and that setting was never tried.
+15. **A queued command that the server keeps failing on (`5xx`) holds the technician's outbox.** A
+    failure is not a refusal, so the command is kept and tried again on every sync, and the commands
+    behind it wait. There is no limit and no way for the technician to drop it, except signing out.
+16. **The same idempotency key sent twice at the same moment** (two tabs of the technician app with
+    the same outbox) is not handled: the second request can get `409` or `500` instead of the first
+    one's answer. A repeat that comes after the first answer was stored is handled.
+17. Events that were in a database before the `AssignmentNumber` migration have number 0, also
+    when they are assigned. Commands on them still match, because the device reads the same 0.
 
 ---
 
@@ -668,6 +741,8 @@ Newest first. One line per change that a future reader needs to know about.
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | **Fixes after an architecture review.** Contract 0.3.0. (1) A notification is now read (`GET /notifications/{id}`), shown, and only then confirmed (`POST .../received`, `204`); before, one call did both, so a page that failed before showing it still stopped the Web Push. (2) **Assignment number**: a technician's status change sends `expectedAssignment` and is refused with `assignment_changed` when the event was assigned again since (migration `AssignmentNumber`). (3) Technician offline: any `5xx` keeps the command in the outbox; a pull is not applied over a command queued while it was reading; both sign-out buttons ask before erasing changes that were not sent. (4) **HTTPS on every channel in development**; both servers have no plain HTTP address and the cookies are `Secure`. (5) Hub messages of a command with an idempotency key now leave after its commit (`AfterCommit`); found by the new test of the whole system. (6) The Agent logs an error and stops the round when the Backend does not accept its key; the console tries a failed read of an event again. (7) New tests: `FieldService.Agent.Tests`, and `apps/system-e2e` (real Backend, Agent and browser). Status: lint clean (575 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 12 Agent tests, 6 end-to-end tests (5 against the mock, 1 against the real system), all builds pass. Not verified: a real Web Push in a browser, PWA install, another SQL Server than LocalDB. |
+| 2026-12-02 | Architecture document added (`docs/ARCHITECTURE.md`, Hebrew, Mermaid diagrams): what is built and what is only designed, the alternatives considered for each decision, the data model, behaviour when a component is down, a future diagram with RabbitMQ, the offline answer, known limitations and the use of AI tools. A decision that changes must be changed there too. No code changed. |
 | 2026-12-02 | **Server built** (`src/server`): Domain, Backend, Agent, on SQL Server LocalDB files in `src/server/.data/`. Contract 0.2.0: the session is a cookie (no token), both clients are served from the Backend under `/dispatcher/` and `/technician/`, the hub messages are thin (`EventChanged`, `EventAccessRevoked`, `NotificationAvailable` replace `EventUpdated`, `MessageAdded`, `NotificationReceived`), and Web Push is sent only when the client did not confirm a notification. Client and mock updated to it. `npm test` and `npm run build` now include the server; the comment check now covers the C# code. The technician's chat screen now says so when its event is no longer theirs (it stayed empty). Status: lint clean (512 comments), 29 client unit tests, 19 Domain tests, 31 Backend tests, 4 end-to-end tests (against the mock), all builds pass. |
 | 2026-12-02 | Comments made bilingual (English + Hebrew) in all hand-written code; `npm run lint` now enforces it. The rules for agents at the top of this file became mandatory. Design catalog map tiles added to `docs/map`. |
 | 2026-12-02 | Repository reorganised: the Nx workspace moved to `src/`, documents to `docs/`. This file created, with a vocabulary shared with the code comments. |

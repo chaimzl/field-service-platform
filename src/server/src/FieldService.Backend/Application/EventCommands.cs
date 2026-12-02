@@ -20,6 +20,7 @@ public sealed class EventCommands(
     UserDirectory users,
     Notifier notifier,
     RealtimePublisher realtime,
+    AfterCommit afterCommit,
     TimeProvider clock)
 {
     private readonly List<AssignmentRequest> _settledRequests = [];
@@ -57,16 +58,16 @@ public sealed class EventCommands(
             notifier.Add([technician.Id], NotificationTexts.TransferredToYou(fieldEvent, await users.NameOfAsync(previousAssigneeId), myName));
 
             await SaveAndPublishAsync(fieldEvent);
-            await realtime.EventAccessRevokedAsync(previousAssigneeId, fieldEvent.Id);
+            await afterCommit.AnnounceAsync(() => realtime.EventAccessRevokedAsync(previousAssigneeId, fieldEvent.Id));
             return fieldEvent;
         });
 
-    public Task<FieldEvent> ChangeStatusAsync(int eventId, EventStatus to, string? note, int? expectedVersion) =>
+    public Task<FieldEvent> ChangeStatusAsync(int eventId, EventStatus to, string? note, int? expectedVersion, int? expectedAssignment) =>
         RunAsync(async () =>
         {
             var fieldEvent = await LoadAsync(eventId);
 
-            fieldEvent.ChangeStatus(Actor, to, note, expectedVersion, clock.GetUtcNow());
+            fieldEvent.ChangeStatus(Actor, to, note, expectedVersion, expectedAssignment, clock.GetUtcNow());
 
             var trimmedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
             if (!Actor.IsDispatcher)
@@ -195,17 +196,24 @@ public sealed class EventCommands(
         }
     }
 
+    /// <summary>
+    /// Saves, and tells the connected clients once the data can be read (see <see cref="AfterCommit"/>).
+    /// עברית: שומר, ומודיע ללקוחות המחוברים ברגע שאפשר לקרוא את הנתונים (ראו AfterCommit).
+    /// </summary>
     private async Task SaveAndPublishAsync(FieldEvent fieldEvent)
     {
         await db.SaveChangesAsync();
 
-        await realtime.EventChangedAsync(fieldEvent);
-        foreach (var request in _settledRequests)
+        await afterCommit.AnnounceAsync(async () =>
         {
-            await realtime.AssignmentRequestChangedAsync(request);
-        }
+            await realtime.EventChangedAsync(fieldEvent);
+            foreach (var request in _settledRequests)
+            {
+                await realtime.AssignmentRequestChangedAsync(request);
+            }
 
-        await notifier.AnnounceAsync();
+            await notifier.AnnounceAsync();
+        });
     }
 
     /// <summary>

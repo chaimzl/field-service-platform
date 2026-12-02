@@ -6,6 +6,7 @@ import { NotificationToasts } from '@field-service/shared/feature-notifications'
 import { type ConnectionState, Icon, type IconName, ToastOutlet, TopBar } from '@field-service/shared/ui-design-system';
 import { AuthStore } from '@field-service/shared/util-auth';
 import { Connectivity, TechnicianEventsStore, TechnicianSession } from '@field-service/technician/data-access-offline';
+import { SignOutFlow } from '@field-service/technician/feature-profile';
 
 interface NavItem {
   path: string;
@@ -29,7 +30,8 @@ interface NavItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell implements OnInit {
-  protected readonly session = inject(TechnicianSession);
+  private readonly session = inject(TechnicianSession);
+  protected readonly signOut = inject(SignOutFlow);
   private readonly realtime = inject(RealtimeService);
   private readonly store = inject(TechnicianEventsStore);
   private readonly notifications = inject(NotificationsStore);

@@ -57,15 +57,22 @@ export function notify(userIds: string[], content: NotificationContent): void {
 }
 
 /**
+ * A notification of this user. Another user's notification is reported as "not found".
+ * עברית: התראה של המשתמש הזה. התראה של משתמש אחר מדווחת כ"לא נמצא".
+ */
+export function findNotification(user: MockUser, notificationId: string): StoredNotification {
+  const notification = state.notifications.find((n) => n.id === notificationId && n.userId === user.id);
+  if (!notification) throw notFound('Notification');
+  return notification;
+}
+
+/**
  * The client confirmed that the notification reached its screen, so no Web Push is needed.
  * עברית: הלקוח אישר שההתראה הגיעה למסך שלו, ולכן לא צריך לשלוח אותה כהתראת Push.
  */
-export function markReceived(user: MockUser, notificationId: string): StoredNotification {
-  const notification = state.notifications.find((n) => n.id === notificationId && n.userId === user.id);
-  if (!notification) throw notFound('Notification');
-
+export function markReceived(user: MockUser, notificationId: string): void {
+  const notification = findNotification(user, notificationId);
   if (notification.channel === 'stored') notification.channel = 'live';
-  return notification;
 }
 
 function pushUnlessReceived(notification: StoredNotification): void {

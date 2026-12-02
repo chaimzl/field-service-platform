@@ -55,7 +55,7 @@ public sealed class SignedInClient
     public static string PrefixOf(UserRole role) => role == UserRole.Dispatcher ? Session.DispatcherPrefix : Session.TechnicianPrefix;
 
     public static HttpClient PlainClient(BackendFactory backend) =>
-        backend.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false, AllowAutoRedirect = false });
+        backend.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = BackendFactory.Address, HandleCookies = false, AllowAutoRedirect = false });
 
     public static Task<HttpResponseMessage> PostLoginAsync(BackendFactory backend, string prefix, string userName, string password) =>
         PlainClient(backend).PostAsJsonAsync($"{prefix}/api/auth/login", new LoginRequest(userName, password));

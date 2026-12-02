@@ -6,7 +6,7 @@
 # קודם מריצים את ה-Backend ואת ה-Agent (ראו src/README.md). המפתח הוא אחד ממקורות הפיתוח
 # שב-src/FieldService.Agent/appsettings.Development.json.
 
-@agent = http://localhost:5090
+@agent = https://localhost:5090
 @sourceKey = dev-key-pressure
 
 ### Report an event · דיווח על אירוע

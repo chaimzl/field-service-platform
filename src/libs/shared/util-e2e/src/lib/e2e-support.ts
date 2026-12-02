@@ -1,19 +1,25 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 /**
- * Helpers shared by the end-to-end tests of both apps.
- * The tests run against the mock server (apps/mock-api), which keeps its state in memory,
+ * Helpers shared by the end-to-end tests.
+ * The tests of each app run against the mock server (apps/mock-api), which keeps its state in memory,
  * so every test creates the event it needs instead of relying on the seed data.
+ * signIn works through the page, so the system test (apps/system-e2e) uses it against the real Backend too;
+ * ApiClient speaks to the mock server only.
  *
- * עברית: עזרים משותפים לבדיקות הקצה-לקצה של שתי האפליקציות.
- * הבדיקות רצות מול שרת הדמה (apps/mock-api), ששומר את המצב שלו בזיכרון,
+ * עברית: עזרים משותפים לבדיקות הקצה-לקצה.
+ * הבדיקות של כל אפליקציה רצות מול שרת הדמה (apps/mock-api), ששומר את המצב שלו בזיכרון,
  * ולכן כל בדיקה יוצרת את האירוע שהיא צריכה במקום להסתמך על נתוני ה-seed.
+ * signIn עובד דרך הדף, ולכן בדיקת המערכת (apps/system-e2e) משתמשת בו גם מול ה-Backend האמיתי;
+ * ApiClient מדבר רק עם שרת הדמה.
  */
 const MOCK_SERVER = 'http://localhost:3000';
 
 /**
- * The password of every seeded user in the mock server (see apps/mock-api/src/seed.ts).
- * עברית: הסיסמה של כל משתמש seed בשרת הדמה (ראו apps/mock-api/src/seed.ts).
+ * The password of every seeded user, the same in the mock server and in the Backend's demo data
+ * (see apps/mock-api/src/seed.ts).
+ * עברית: הסיסמה של כל משתמש seed, זהה בשרת הדמה ובנתוני ההדגמה של ה-Backend
+ * (ראו apps/mock-api/src/seed.ts).
  */
 const MOCK_PASSWORD = process.env['E2E_PASSWORD'] ?? '1234';
 

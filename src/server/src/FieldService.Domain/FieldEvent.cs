@@ -37,6 +37,16 @@ public sealed class FieldEvent
     /// </summary>
     public int Version { get; private set; }
 
+    /// <summary>
+    /// Grows by one every time the event is given to a technician (assign or transfer).
+    /// It names one round of work: a technician's command that was given in an earlier round is
+    /// not valid in a later one, even when the same technician holds the event again.
+    /// עברית: מספר ההקצאה (assignment number) גדל באחד בכל פעם שהאירוע ניתן לטכנאי (הקצאה או העברה).
+    /// הוא מזהה סבב עבודה אחד: פקודה של טכנאי שניתנה בסבב קודם אינה תקפה בסבב מאוחר יותר,
+    /// גם כשאותו טכנאי מחזיק שוב באירוע.
+    /// </summary>
+    public int AssignmentNumber { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? AssignedAt { get; private set; }
     public DateTimeOffset? ClosedAt { get; private set; }
@@ -136,14 +146,23 @@ public sealed class FieldEvent
 
     /// <summary>
     /// Changes the status along the state machine.
-    /// A dispatcher sends `expectedVersion`. A technician does not: the command may come from an
-    /// offline queue, several in a row, so only the current status and the current assignee decide.
+    ///
+    /// A dispatcher sends `expectedVersion`. A technician cannot: the technician app queues
+    /// several commands in a row without reception (start, wait, resume), every one of them
+    /// advances the version, and the app does not know those versions when it queues the next one.
+    /// What makes a waiting command of a technician stale is not any change of the event, but a
+    /// change of who works on it. So the technician sends `expectedAssignment`: the command is valid
+    /// only in the round of work it was given in, and then the status and the assignee decide.
     ///
     /// עברית: משנה את הסטטוס לפי מכונת המצבים.
-    /// סדרן שולח expectedVersion. טכנאי לא: הפקודה עשויה להגיע מהתור שנצבר בלי קליטה, כמה ברצף,
-    /// ולכן רק הסטטוס הנוכחי והטכנאי המוקצה הנוכחי מכריעים.
+    ///
+    /// סדרן שולח expectedVersion. טכנאי אינו יכול: אפליקציית הטכנאי צוברת בתור כמה פקודות ברצף בלי קליטה
+    /// (התחלה, המתנה, חזרה), כל אחת מהן מקדמת את הגרסה, והאפליקציה אינה יודעת את הגרסאות האלה כשהיא
+    /// מכניסה לתור את הפקודה הבאה. מה שהופך פקודה ממתינה של טכנאי ללא תקפה אינו כל שינוי באירוע, אלא
+    /// שינוי של מי שעובד עליו. לכן הטכנאי שולח expectedAssignment: הפקודה תקפה רק בסבב העבודה שבו ניתנה,
+    /// ואז הסטטוס והטכנאי המוקצה מכריעים.
     /// </summary>
-    public void ChangeStatus(Actor actor, EventStatus to, string? note, int? expectedVersion, DateTimeOffset now)
+    public void ChangeStatus(Actor actor, EventStatus to, string? note, int? expectedVersion, int? expectedAssignment, DateTimeOffset now)
     {
         if (expectedVersion is { } version)
         {
@@ -163,6 +182,11 @@ public sealed class FieldEvent
         if (!allowed)
         {
             throw ProblemException.Forbidden("You may not make this status change");
+        }
+
+        if (expectedAssignment is { } assignment && assignment != AssignmentNumber)
+        {
+            throw new ProblemException(ProblemCode.AssignmentChanged, "The event was assigned again after this command was given");
         }
 
         MoveTo(to, actor, note, now);
@@ -256,6 +280,7 @@ public sealed class FieldEvent
     {
         AssigneeId = technicianId;
         AssignedAt = now;
+        AssignmentNumber++;
         Acknowledged = false;
     }
 

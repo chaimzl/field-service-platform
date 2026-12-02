@@ -2,6 +2,9 @@
 
 > New to the project, or an AI agent? Read [../docs/HANDOVER.md](../docs/HANDOVER.md) first.
 > It maps the whole system; this file only covers running it.
+>
+> The architecture document (decisions, alternatives, trade-offs, diagrams, use of AI tools) is
+> [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
 One Nx workspace with the whole Field Event Management system:
 
@@ -14,19 +17,25 @@ One Nx workspace with the whole Field Event Management system:
 ## Run it
 
 Requires Node 22.22+ (developed on Node 26), the .NET SDK 10 and SQL Server LocalDB
-(it comes with Visual Studio and with SQL Server Express).
+(it comes with Visual Studio and with SQL Server Express). LocalDB exists on Windows only.
+
+Both servers listen on HTTPS only, with the .NET development certificate. Trust it once:
+
+```bash
+dotnet dev-certs https --trust
+```
 
 ```bash
 npm install
 npm run build          # builds the two client apps and the server
-npm run start:server   # Backend on http://localhost:5080
-npm run start:agent    # Agent   on http://localhost:5090
+npm run start:server   # Backend on https://localhost:5080
+npm run start:agent    # Agent   on https://localhost:5090
 ```
 
 Then open:
 
-- the dispatcher console: http://localhost:5080/dispatcher/
-- the technician app: http://localhost:5080/technician/
+- the dispatcher console: https://localhost:5080/dispatcher/
+- the technician app: https://localhost:5080/technician/
 
 The Backend serves both client apps from its own address, each under its prefix, and each app calls
 the API under the same prefix. One browser can be signed in to both at the same time.
@@ -58,12 +67,14 @@ ready report (it runs from Visual Studio, Rider or the VS Code REST Client). The
 where `report.json` holds the body shown in that file:
 
 ```bash
-curl -X POST http://localhost:5090/ingress/v1/events \
+curl -X POST https://localhost:5090/ingress/v1/events \
   -H "X-Api-Key: dev-key-pressure" -H "Content-Type: application/json" \
   --data-binary @report.json
 ```
 
 The keys of the development sources are in `server/src/FieldService.Agent/appsettings.Development.json`.
+A curl that does not read the Windows certificate store (the one in Git Bash, for example) does not
+know the development certificate; add `-k` there.
 
 ### Start again from the demo data
 
@@ -79,8 +90,9 @@ LocalDB would still list the databases.
 
 ### A real SQL Server
 
-Set `ConnectionStrings:Backend` and `ConnectionStrings:Agent` (two databases). Nothing else changes:
-it is the same engine and the same migrations.
+Set `ConnectionStrings:Backend` and `ConnectionStrings:Agent` (two databases). Nothing else should
+change: it is the same engine and the same migrations. The system was run only on LocalDB; another
+edition of SQL Server was not tried.
 
 ## Client development
 
@@ -101,6 +113,7 @@ npm run start:technician:mock   # http://localhost:4300/technician/
 
 The dev servers forward `/dispatcher/api`, `/dispatcher/hubs`, `/technician/api` and
 `/technician/hubs` to the Backend (`proxy.conf.json`) or to the mock (`proxy.mock.conf.json`).
+The dev servers themselves are plain HTTP on localhost; the proxy calls the Backend over HTTPS.
 The mock keeps its state in memory and creates an incoming event every 90 seconds;
 `POST http://localhost:3000/mock/events` creates one on demand.
 
@@ -125,6 +138,9 @@ apps/
   dispatcher-web/      dispatcher console
   technician-pwa/      technician app (PWA)
   mock-api/            in-memory mock of the Backend (development tool)
+  dispatcher-web-e2e/  end-to-end tests of the console, against the mock
+  technician-pwa-e2e/  end-to-end tests of the technician app, against the mock (includes offline)
+  system-e2e/          one end-to-end test against the real Agent and Backend
 libs/
   shared/
     api-models/            generated API types
@@ -150,13 +166,14 @@ libs/
     feature-profile/             signed-in user, notification settings, connection state
 server/
   src/
-    FieldService.Domain/          the rules of an event: state machine, version, who may do what
+    FieldService.Domain/          the rules of an event: state machine, version, assignment number, who may do what
     FieldService.IngestContract/  the one message the Agent sends to the Backend
     FieldService.Backend/         API, session, hub, notifications, Web Push; serves the client apps
     FieldService.Agent/           receives reports from sources, keeps them in an outbox, delivers them
   tests/
     FieldService.Domain.Tests/    unit tests of the rules
-    FieldService.Backend.Tests/   integration tests: the real Backend in memory, on its own database file
+    FieldService.Backend.Tests/   integration tests: the real Backend in the test process, on its own database file
+    FieldService.Agent.Tests/     integration tests: the real Agent in the test process, with a fake Backend
 ```
 
 ### Dependency rules of the client
@@ -168,7 +185,7 @@ Enforced by lint (`eslint.config.mjs`):
 
 ## Session
 
-The session is a cookie that scripts cannot read, limited to the app's prefix. A call that changes
+The session is a cookie that scripts cannot read, sent over HTTPS only, limited to the app's prefix. A call that changes
 something also carries a CSRF token in a header, which Angular adds on its own. The client stores
 only who is signed in, never a token.
 
@@ -176,16 +193,20 @@ only who is signed in, never a token.
 
 The server tells the clients *that* something changed, not *what*: a hub message carries only ids
 (`EventChanged { eventId }`), and the client reads the current data over REST. A technician who loses
-an event is told only that it left (`EventAccessRevoked`).
+an event is told only that it left (`EventAccessRevoked`). A hub message leaves only after the
+command's data is committed, so that read never returns the state from before the command.
 
 ## Notifications
 
 Every notification is stored, and reaches the user in one of two ways:
 
 - **Live** - the user has an open connection: the server announces the notification over the hub,
-  the app confirms that it received it, and shows a toast.
+  the app reads it, shows it (list and toast), and only then confirms that it received it.
 - **Web Push** - the user has no open connection, or the app did not confirm within 5 seconds: the
   browser shows a system notification, also when the app is closed.
+
+The confirmation makes a double notification rare, not impossible: a confirmation that arrives after
+the 5 seconds comes together with a push.
 
 Both apps register for Web Push: the dispatcher must hear about a new event, the technician about a
 new assignment. The mechanism is shared (`shared/data-access-notifications`); each app supplies what is its own:
@@ -195,7 +216,8 @@ new assignment. The mechanism is shared (`shared/data-access-notifications`); ea
 
 A push click opens `notifications/open?kind=...&eventId=...` inside the app, which redirects to its
 own screen for it. The service worker exists only in production builds, so push cannot be tried with
-the dev servers; use the Backend's address after `npm run build`.
+the dev servers; use the Backend's address after `npm run build`. Web Push was not tried in a real
+browser yet: it needs a person to allow notifications.
 
 ## Local-first (technician)
 
@@ -205,9 +227,16 @@ The technician app reads and writes a local database, never the network directly
 2. A command (status change, message) is applied to the local copy and added to an **outbox**, in one transaction.
 3. The **sync engine** sends the outbox in order when there is reception, each command with an
    `Idempotency-Key`. The Backend stores its answer under that key, so a retry is applied once.
-   Then the engine replaces the local events with the server's version.
+   Then the engine replaces the local events with the server's version, unless the technician made
+   a new change meanwhile; then it runs another round first.
 4. A command the server refuses (for example the event was transferred meanwhile) is dropped and shown
-   to the technician with the reason.
+   to the technician with the reason. A network failure or a server error (5xx) is not a refusal:
+   the command stays in the outbox and is sent again.
+5. A status change carries the event's **assignment number** as the technician saw it. The number
+   grows on every assignment and transfer, so a change written before the event was transferred away
+   and back is refused (`assignment_changed`).
+6. Signing out erases the local copy. The app first tries to send the outbox; if changes are still
+   waiting, it asks the technician before erasing them.
 
 The dispatcher console is online only. Asking for an unassigned event is online only too, because it
 needs the dispatcher's answer.
@@ -217,7 +246,7 @@ needs the dispatcher's answer.
 ```bash
 npm run lint               # ESLint, then the check that every comment is in English and Hebrew
 npm test                   # client unit tests (Vitest) and server tests (dotnet test)
-npx nx run-many -t e2e     # end-to-end tests (Playwright); starts the mock server and the apps
+npx nx run-many -t e2e     # end-to-end tests (Playwright); they start the servers they need
 npm run build              # the two client apps and the server
 ```
 
@@ -225,5 +254,12 @@ Stop the Backend and the Agent before `npm run build` or `npm test`: a running p
 files. Stop any running `start:*` server before the end-to-end tests, because the test runner starts
 its own on the same ports.
 
-The end-to-end tests run against the mock and include working without reception: a status change
-made offline is kept and reaches the server when reception returns.
+The end-to-end tests are of two kinds:
+
+- **Against the mock** (`dispatcher-web-e2e`, `technician-pwa-e2e`). They include working without
+  reception: a status change made offline is kept and reaches the server when reception returns,
+  and signing out with waiting changes asks first.
+- **Against the real servers** (`system-e2e`, one test). It starts a Backend on
+  `https://localhost:5180` and an Agent on `https://localhost:5190`, each on its own database, so it
+  does not touch the development data. A report is sent to the Agent like a source sends it; a
+  dispatcher and a technician, each in a browser, see it, assign it and work on it without reloading.

@@ -109,6 +109,7 @@ public sealed class ApiMapper(UserDirectory users, EventQueries queries, ICurren
         dto.Fields = [.. visibleFields.Select(field => new EventFieldDto(field.Label, field.Value, field.Abnormal))];
         dto.Assignee = Ref(names, fieldEvent.AssigneeId);
         dto.Version = fieldEvent.Version;
+        dto.AssignmentNumber = fieldEvent.AssignmentNumber;
         dto.CreatedAt = fieldEvent.CreatedAt;
         dto.AssignedAt = fieldEvent.AssignedAt;
         dto.ClosedAt = fieldEvent.ClosedAt;

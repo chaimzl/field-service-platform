@@ -56,6 +56,14 @@ public sealed class BackendFactory : WebApplicationFactory<Program>, IAsyncLifet
         ["Ingest:AgentKey"] = AgentKey,
     };
 
+    /// <summary>
+    /// The tests call the Backend over HTTPS, as every real caller does.
+    /// עברית: הבדיקות קוראות ל-Backend ב-HTTPS, כמו כל מי שקורא לו באמת.
+    /// </summary>
+    public static readonly Uri Address = new("https://localhost");
+
+    public BackendFactory() => ClientOptions.BaseAddress = Address;
+
     public TestClock Clock { get; } = new();
 
     public FakePushSender Push { get; } = new();
@@ -203,7 +211,7 @@ public sealed class BackendFactory : WebApplicationFactory<Program>, IAsyncLifet
     public async Task<HubListener> ConnectToHubAsync(SignedInClient client)
     {
         var connection = new HubConnectionBuilder()
-            .WithUrl($"http://localhost{client.Prefix}{EventsHub.Path}", options =>
+            .WithUrl(new Uri(Address, $"{client.Prefix}{EventsHub.Path}"), options =>
             {
                 options.HttpMessageHandlerFactory = _ => Server.CreateHandler();
                 options.Transports = HttpTransportType.LongPolling;

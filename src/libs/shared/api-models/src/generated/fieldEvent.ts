@@ -20,6 +20,8 @@ export interface FieldEvent {
   fields: EventField[];
   assignee?: UserRef | null;
   version: number;
+  /** How many times the event was given to a technician (assign or transfer). Zero while it was never assigned. */
+  assignmentNumber: number;
   createdAt: string;
   /** @nullable */
   assignedAt?: string | null;

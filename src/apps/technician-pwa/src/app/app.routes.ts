@@ -3,6 +3,7 @@ import { OPEN_NOTIFICATION_PATH, openNotificationGuard } from '@field-service/sh
 import { LoginPage } from '@field-service/shared/feature-login';
 import { NotificationsPage } from '@field-service/shared/feature-notifications';
 import { signedInGuard, signedOutGuard } from '@field-service/shared/util-auth';
+import { ProfilePage } from '@field-service/technician/feature-profile';
 import { Shell } from './shell/shell';
 
 export const appRoutes: Route[] = [
@@ -48,9 +49,11 @@ export const appRoutes: Route[] = [
         component: NotificationsPage,
       },
       {
+        // Not lazy: the shell's own sign-out button uses SignOutFlow from the same library.
+        // עברית: לא נטען בעצלות: כפתור היציאה של ה-shell משתמש ב-SignOutFlow מאותה ספרייה.
         path: 'profile',
         title: 'פרופיל · צומת',
-        loadComponent: () => import('@field-service/technician/feature-profile').then((m) => m.ProfilePage),
+        component: ProfilePage,
       },
     ],
   },

@@ -56,9 +56,7 @@ export function assign(user: MockUser, eventId: string, { technicianId, expected
 
   const technician = findTechnician(technicianId);
   changeStatus(event, 'assigned', user, { assignee: technician });
-  event.assignee = { id: technician.id, name: technician.name };
-  event.assignedAt = new Date().toISOString();
-  event.acknowledged = false;
+  giveTo(event, technician);
 
   publish(event);
   notify([technician.id], {
@@ -81,9 +79,7 @@ export function transfer(user: MockUser, eventId: string, { technicianId, expect
 
   const technician = findTechnician(technicianId);
   changeStatus(event, 'assigned', user, { assignee: technician, previousAssignee: previous, note });
-  event.assignee = { id: technician.id, name: technician.name };
-  event.assignedAt = new Date().toISOString();
-  event.acknowledged = false;
+  giveTo(event, technician);
 
   publish(event);
   sendToUsers([previous.id], 'EventAccessRevoked', { eventId });
@@ -102,7 +98,11 @@ export function transfer(user: MockUser, eventId: string, { technicianId, expect
   return event;
 }
 
-export function transition(user: MockUser, eventId: string, { to, note, expectedVersion }: TransitionRequest): StoredEvent {
+export function transition(
+  user: MockUser,
+  eventId: string,
+  { to, note, expectedVersion, expectedAssignment }: TransitionRequest,
+): StoredEvent {
   const event = findEvent(eventId);
   if (expectedVersion !== undefined) requireVersion(event, expectedVersion);
 
@@ -118,6 +118,12 @@ export function transition(user: MockUser, eventId: string, { to, note, expected
     (actor === 'assignee' && isAssignee) ||
     (actor === 'dispatcherOrAssignee' && (isDispatcher || isAssignee));
   if (!allowed) throw forbidden('You may not make this status change');
+
+  // A command the technician gave during an earlier round of work on this event.
+  // עברית: פקודה שהטכנאי נתן בסבב עבודה קודם על האירוע הזה.
+  if (expectedAssignment !== undefined && expectedAssignment !== event.assignmentNumber) {
+    throw new ProblemError(409, 'assignment_changed', 'The event was assigned again after this command was given');
+  }
 
   changeStatus(event, to, user, { note });
   if (to === 'done' || to === 'cancelled') event.closedAt = new Date().toISOString();
@@ -237,6 +243,17 @@ function changeStatus(
   event.history.push(change);
   event.status = to;
   event.version++;
+}
+
+/**
+ * The event goes to a technician: on assign and on transfer. Each time is a new assignment number.
+ * עברית: האירוע עובר לטכנאי: בהקצאה ובהעברה. כל פעם היא מספר הקצאה (assignment number) חדש.
+ */
+function giveTo(event: StoredEvent, technician: MockUser): void {
+  event.assignee = { id: technician.id, name: technician.name };
+  event.assignedAt = new Date().toISOString();
+  event.acknowledged = false;
+  event.assignmentNumber++;
 }
 
 function requireDispatcher(user: MockUser): void {
