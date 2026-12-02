@@ -7,6 +7,7 @@ using FieldService.Backend.Persistence;
 using FieldService.Backend.Realtime;
 using FieldService.Domain;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -50,6 +51,17 @@ services
         options.Events.OnRedirectToAccessDenied = context =>
             ProblemHandling.WriteAsync(context.HttpContext, StatusCodes.Status403Forbidden, ProblemCode.Forbidden, "Your role may not do this");
     });
+
+// The session cookie is encrypted with keys that ASP.NET Core creates by itself. Inside a container
+// they would be lost with every restart, and everyone would have to sign in again. When a folder
+// that outlives the container is given (a volume), the keys are kept there.
+// עברית: ה-cookie של הסשן מוצפן במפתחות ש-ASP.NET Core יוצר בעצמו. בתוך קונטיינר הם היו אובדים
+// בכל הפעלה מחדש, וכולם היו צריכים להיכנס שוב. כשניתנת תיקייה ששורדת את הקונטיינר (volume),
+// המפתחות נשמרים בה.
+if (configuration["DataProtection:Folder"] is { Length: > 0 } keysFolder)
+{
+    services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.GetFullPath(keysFolder, contentRoot)));
+}
 
 services.AddAuthorizationBuilder()
     .AddPolicy(Session.DispatcherPolicy, policy => policy.RequireRole(Session.RoleName(UserRole.Dispatcher)));
@@ -97,9 +109,12 @@ await Startup.PrepareDatabaseAsync(app);
 // (Properties/launchSettings.json), and the session cookies are marked Secure. If a deployment
 // also opens a plain HTTP address, a request to it is sent on to HTTPS, and outside development
 // the browser is told to remember that (HSTS).
+// A container is the other way around: it listens on plain HTTP, and what stands in front of it
+// ends the TLS (see backend.Dockerfile).
 // עברית: כל ערוץ הוא HTTPS, גם בפיתוח: השרת מאזין רק בכתובת HTTPS
 // (Properties/launchSettings.json), וה-cookies של הסשן מסומנים Secure. אם פריסה (deployment)
 // פותחת גם כתובת HTTP רגילה, בקשה אליה מופנית ל-HTTPS, ומחוץ לפיתוח הדפדפן מתבקש לזכור זאת (HSTS).
+// קונטיינר הוא ההפך: הוא מאזין ב-HTTP רגיל, ומה שעומד לפניו מסיים את ה-TLS (ראו backend.Dockerfile).
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();

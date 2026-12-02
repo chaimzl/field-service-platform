@@ -43,6 +43,58 @@ the API under the same prefix. One browser can be signed in to both at the same 
 On its first start the Backend creates its database (`server/.data/`, not in git), runs the
 migrations and adds demo data. The Agent creates its own database the same way.
 
+### Run it with Docker, on any operating system
+
+LocalDB exists on Windows only. With Docker nothing else is needed on the machine, not even Node
+or the .NET SDK:
+
+```bash
+docker compose up --build
+```
+
+Then open http://localhost:5080/dispatcher/ and http://localhost:5080/technician/. The Agent is on
+http://localhost:5090. To start again from the demo data: `docker compose down -v`.
+
+- It runs three containers: SQL Server 2022, the Backend (with both client apps inside it) and the
+  Agent. Starting it accepts the license terms of Microsoft's SQL Server image.
+- It is a development setup, with the same demo users and keys as above.
+- The containers listen on plain HTTP. On `localhost` a browser still treats the page as secure,
+  so sign-in and the service worker work; use Chrome, Edge or Firefox (Safari may refuse the session
+  cookie over HTTP). From another machine it will not work without TLS in front of the containers.
+- On an ARM machine (Apple silicon) Docker runs the SQL Server image through emulation.
+- With curl, send a report to `http://localhost:5090/ingress/v1/events`.
+
+This setup was written without Docker on the development machine and **was not run yet**. The
+servers were checked in the same configuration without containers; see open item 18 in
+[../docs/HANDOVER.md](../docs/HANDOVER.md).
+
+### Deploy it to Google Cloud
+
+`deploy-gcp.sh` puts the whole system on Google Cloud: the Backend (with both apps) and the Agent
+on Cloud Run, the databases on Cloud SQL for SQL Server. Run it in Cloud Shell, which already has
+`gcloud` and `git`:
+
+```bash
+git clone <this repository>
+cd field-service-platform/src
+gcloud config set project <project id>
+bash deploy-gcp.sh
+```
+
+Before the first run, create in the console a Cloud SQL for SQL Server instance named
+`field-service-sql`, with a private IP (Private Service Access on the network `default`) and no
+public IP, and in it the databases `FieldService_Backend` and `FieldService_Agent`.
+
+- The first run asks for the instance's password and for the password of the demo users, and keeps
+  both in Secret Manager. It generates the keys of the Agent and of the sources.
+- It builds the images in Cloud Build (about 15 minutes) and prints the addresses at the end.
+- A source's key, to send a report: `gcloud secrets versions access latest --secret=source-key-field-reports`.
+- Running it again deploys the current code; what it created before is kept.
+- What it creates costs money while it exists, even when nobody uses it: the database, and two
+  services that always keep one instance running.
+
+This script **was not run yet**; see open item 19 in [../docs/HANDOVER.md](../docs/HANDOVER.md).
+
 ### Test users
 
 The users are demo data, the same in the Backend and in the mock. Every user signs in with the
@@ -92,7 +144,8 @@ LocalDB would still list the databases.
 
 Set `ConnectionStrings:Backend` and `ConnectionStrings:Agent` (two databases). Nothing else should
 change: it is the same engine and the same migrations. The system was run only on LocalDB; another
-edition of SQL Server was not tried.
+edition of SQL Server was not tried. `docker-compose.yml` does exactly this, with SQL Server in a
+container.
 
 ## Client development
 
@@ -164,6 +217,11 @@ libs/
     feature-event-execution/     event screen: status updates and conversation
     feature-unassigned-events/   unassigned events I can ask for
     feature-profile/             signed-in user, notification settings, connection state
+backend.Dockerfile     the Backend image: the server with the two built client apps inside it
+agent.Dockerfile       the Agent image
+docker-compose.yml     the whole system on one machine: SQL Server, the Backend, the Agent
+deploy-gcp.sh          deploys the whole system to Google Cloud
+cloudbuild.yaml        builds the two images in Google Cloud Build (deploy-gcp.sh runs it)
 server/
   src/
     FieldService.Domain/          the rules of an event: state machine, version, assignment number, who may do what

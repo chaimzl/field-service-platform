@@ -85,6 +85,11 @@ src/                     Nx workspace root. Run every command from here.
     tests/               unit tests of the Domain, integration tests of the Backend and of the Agent
     requests/            an example report to send to the Agent (send-event.http)
     .data/               development database files and generated push keys (not in git)
+  backend.Dockerfile     the Backend image: the server with the two built client apps inside it
+  agent.Dockerfile       the Agent image
+  docker-compose.yml     the whole system on one machine with Docker: SQL Server, Backend, Agent
+  deploy-gcp.sh          deploys the whole system to Google Cloud: Cloud Run, Cloud SQL, Secret Manager
+  cloudbuild.yaml        builds the two images in Google Cloud Build (deploy-gcp.sh runs it)
   tools/                 build and check scripts (API client fix-up, the comment check)
   README.md              how to run, test users, short architecture notes
 ```
@@ -134,7 +139,31 @@ npm run api:generate       # regenerate the typed API client from the contract
   Backend (REST and the hub). Neither server opens a plain HTTP address, the session cookies are
   marked `Secure`, and the Agent refuses a `Backend:Url` that is not `https`. The only plain HTTP
   left is between the browser and the Angular dev server on `localhost` (a development tool); the
-  dev server itself calls the Backend over HTTPS.
+  dev server itself calls the Backend over HTTPS. Containers are a separate case, described next.
+- **With Docker, on any operating system**: from `src/`, `docker compose up --build`, then
+  `http://localhost:5080/dispatcher/` and `/technician/`; the Agent is on `http://localhost:5090`.
+  SQL Server runs in a container too, so the machine needs neither LocalDB, nor Node, nor the .NET
+  SDK. It is a development setup: both servers run with `ASPNETCORE_ENVIRONMENT=Development` and
+  take the demo settings from `appsettings.Development.json`; the compose file adds only the
+  connection strings, the Backend's address for the Agent, and a volume for what must outlive a
+  container (`/data`: the keys of the session cookie and the push keys).
+  Inside a container a server listens on **plain HTTP**, port 8080, and TLS is expected to end in
+  front of it. With compose nothing stands in front, and it still works for two reasons: a browser
+  treats `http://localhost` as a secure origin (so the `Secure` cookies and the service worker
+  work; Safari may refuse such a cookie, so use Chrome, Edge or Firefox), and the Agent is allowed
+  to call the Backend without TLS by `Backend:AllowPlainHttp`, which only the compose file sets,
+  for the private network between its containers. From any other address than `localhost` the
+  containers need TLS in front of them.
+  **The Docker files were not built yet** (open item 18).
+- **In Google Cloud**: `deploy-gcp.sh`, run in Cloud Shell from `src/` of a clone. Before the
+  first run, create by hand a Cloud SQL for SQL Server instance with a private IP and the two
+  databases (the script's opening comment says exactly what). The script builds both images in
+  Cloud Build, keeps the passwords and keys in Secret Manager, and runs the Backend and the Agent as
+  two Cloud Run services, each with exactly one instance and the CPU always on, reaching the
+  database over the private network. The keys of the session cookie and the push keys are kept in a
+  Cloud Storage bucket mounted on `/data`. The servers run with the production settings (not
+  `Development`), so every setting comes from the script. Cloud Run ends TLS, so the browser gets
+  real HTTPS. **It was not run yet** (open item 19).
 - **Database.** On its first start in development the Backend creates its database, runs the
   migrations and adds demo data; the Agent creates its own. The files are in `src/server/.data/`.
   To start again from the demo data: stop both servers and run, from `src/server`,
@@ -630,6 +659,9 @@ because it is a specification shared with the server team and copied into genera
 | Change what the comment check accepts | `tools/check-comments.mjs`, `tools/comment-blocks.mjs` |
 | Add an end-to-end test of one app | `apps/<app>-e2e/src/` (against the mock), helpers in `libs/shared/util-e2e` |
 | Add an end-to-end test of the whole system | `apps/system-e2e/src/`; the servers it starts are the targets `serve-e2e` and `serve-agent-e2e` in `server/project.json` |
+| Change how the servers are built and run in containers | `src/backend.Dockerfile`, `src/agent.Dockerfile`, `src/docker-compose.yml`, `src/.dockerignore` |
+| Give a server its settings in a container | Environment variables, `__` for `:`. Backend: `ConnectionStrings__Backend`, `Ingest__AgentKey`, `Database__MigrateOnStartup`, `Seed__Enabled`, `Seed__Password`, `Push__PublicKey` and `Push__PrivateKey` (or `Push__KeyFile`), `DataProtection__Folder`, `Clients__Folder`. Agent: `ConnectionStrings__Agent`, `Backend__Url`, `Backend__Key`, `Agent__Sources__0__Id` / `Name` / `ApiKey`, `Database__MigrateOnStartup` |
+| Deploy to Google Cloud, or change a setting there | `src/deploy-gcp.sh` (services, settings, secrets), `src/cloudbuild.yaml` (the image build) |
 | Change what a sign-out does on the technician's device | `libs/technician/feature-profile/src/lib/sign-out-flow.ts`, `libs/technician/data-access-offline/src/lib/technician-session.ts` |
 
 ---
@@ -657,6 +689,14 @@ because it is a specification shared with the server team and copied into genera
   A tool that does not read the Windows certificate store (Node, curl from Git Bash) does not trust
   the development certificate: the dev-server proxies set `secure: false`, Playwright sets
   `ignoreHTTPSErrors`, curl needs `-k`.
+- **In a container a server listens on plain HTTP**, and TLS ends in front of it. Behind such a
+  proxy set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, so the server knows the request came over
+  HTTPS. The log line "Failed to determine the https port for redirect" is expected in a container.
+- **Outside development nothing is turned on by default**: no migrations at start, no demo data, no
+  keys. A container that runs without `ASPNETCORE_ENVIRONMENT=Development` needs every setting of
+  the row "Give a server its settings in a container" in section 12.
+- **In Google Cloud a secret that exists is not asked again.** To change a password or a key, add a
+  version (`gcloud secrets versions add <name> --data-file=-`) and run `deploy-gcp.sh` again.
 - **If an e2e run stays on "Waiting for ...:serve-mock to be ready"**, a server from an earlier run
   is still alive on port 3000, 4200 or 4300. Stop it and run again.
 - `SyncEngine` starts its first sync from an Angular `effect`, which runs a little after the engine
@@ -712,8 +752,10 @@ Not done or not verified. Check here before assuming something works.
    effect). Not fixed.
 8. Unit tests cover the rules, the sync engine and formatting. The stores and components of the
    dispatcher have no unit tests; they are covered by the end-to-end tests only.
-9. **Production settings are not written.** There is no deployment, no production certificate (the
-   servers use the .NET development certificate), and no real secrets: the keys of the Agent and of
+9. **Production settings exist only in the Google Cloud script, which was never run** (item 19).
+   The two container images are described (`backend.Dockerfile`, `agent.Dockerfile`), and
+   `deploy-gcp.sh` gives the servers production settings with secrets in Secret Manager. Outside
+   it there is no production certificate (the servers use the .NET development certificate), and no real secrets: the keys of the Agent and of
    the sources are development values in `appsettings.Development.json`. Users exist only as demo
    data; there is no screen or API to manage them.
 10. **One Backend process only**: presence is in memory and there is no SignalR backplane.
@@ -723,7 +765,9 @@ Not done or not verified. Check here before assuming something works.
     notifications grow without limit.
 13. The server's API types are kept in step with the contract by hand (section 8).
 14. **Only LocalDB was run.** It exists on Windows only. Another SQL Server is one setting
-    (section 3), and that setting was never tried.
+    (section 3). `docker-compose.yml` uses that setting with SQL Server 2022 in a container, and
+    it was never started (item 18). What was tried: a connection string that names a database on
+    the LocalDB engine, without a file; the server created the database and ran the migrations.
 15. **A queued command that the server keeps failing on (`5xx`) holds the technician's outbox.** A
     failure is not a refusal, so the command is kept and tried again on every sync, and the commands
     behind it wait. There is no limit and no way for the technician to drop it, except signing out.
@@ -732,6 +776,25 @@ Not done or not verified. Check here before assuming something works.
     one's answer. A repeat that comes after the first answer was stored is handled.
 17. Events that were in a database before the `AssignmentNumber` migration have number 0, also
     when they are assigned. Commands on them still match, because the device reads the same 0.
+18. **The Docker files were never built or run.** Docker is not installed on the development
+    machine. Checked without it: the build and publish commands that the Dockerfiles run; both
+    servers started from their published output the way a container starts them (plain HTTP,
+    settings from environment variables, a database created by name from a connection string, keys
+    kept in a given folder); in a browser on `http://localhost`: sign-in, the live connection, and
+    a report sent to the Agent reaching the console, with the Agent calling the Backend over plain
+    HTTP. Not checked: the Dockerfiles themselves and their base images, `npm ci` and the client
+    build on Linux, the SQL Server container and its health check, the volumes, an ARM machine
+    (where the SQL Server image runs through emulation), and Safari.
+19. **The Google Cloud deployment was never run.** `deploy-gcp.sh` and `cloudbuild.yaml` were
+    checked only against a stand-in for `gcloud`: the order of the calls, the values of the
+    secrets (a password with `;` and `"` stays one value in the connection string), and the
+    Agent's settings file. Not checked: everything in Google Cloud itself. That is the image build
+    (item 18), the permissions of the default service account, the bucket mounted as the container
+    user (uid 1654), the private network to the database, the server creating its tables there, real
+    HTTPS, Web Push and PWA install, and a second run of the script. The connection to the database
+    is encrypted but trusts the server's certificate without checking it
+    (`TrustServerCertificate=True`); it travels only inside the private network. The Backend's
+    entry for reports from the Agent is on its public address, protected by the Agent's key.
 
 ---
 
@@ -741,6 +804,8 @@ Newest first. One line per change that a future reader needs to know about.
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | **Google Cloud deployment, scripted.** New: `src/deploy-gcp.sh` (Cloud Build, Artifact Registry, Secret Manager, a Cloud Storage bucket for the keys, two Cloud Run services on the private network of a Cloud SQL for SQL Server instance) and `src/cloudbuild.yaml`. No server code changed. Status: lint clean (579 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 15 Agent tests, all builds pass; the end-to-end tests were not run again (no code changed since the line below). **Not verified: nothing was deployed yet**; the script was run only against a stand-in for `gcloud` (open item 19). |
+| 2026-12-02 | **Containers.** New: `src/backend.Dockerfile` (the server with both built client apps), `src/agent.Dockerfile`, `src/docker-compose.yml` (SQL Server 2022, Backend, Agent; a development setup for any operating system) and `src/.dockerignore`. Server changes: the Agent accepts a plain HTTP `Backend:Url` only when `Backend:AllowPlainHttp` is set (the compose file sets it, for its private network); the Backend keeps the keys of the session cookie in `DataProtection:Folder` when one is given. Status: lint clean (579 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 15 Agent tests, 6 end-to-end tests (5 against the mock, 1 against the real system), all builds pass. **Not verified: the Docker files were never built** (no Docker on the development machine; open item 18 lists what was checked instead). |
 | 2026-12-02 | **Fixes after an architecture review.** Contract 0.3.0. (1) A notification is now read (`GET /notifications/{id}`), shown, and only then confirmed (`POST .../received`, `204`); before, one call did both, so a page that failed before showing it still stopped the Web Push. (2) **Assignment number**: a technician's status change sends `expectedAssignment` and is refused with `assignment_changed` when the event was assigned again since (migration `AssignmentNumber`). (3) Technician offline: any `5xx` keeps the command in the outbox; a pull is not applied over a command queued while it was reading; both sign-out buttons ask before erasing changes that were not sent. (4) **HTTPS on every channel in development**; both servers have no plain HTTP address and the cookies are `Secure`. (5) Hub messages of a command with an idempotency key now leave after its commit (`AfterCommit`); found by the new test of the whole system. (6) The Agent logs an error and stops the round when the Backend does not accept its key; the console tries a failed read of an event again. (7) New tests: `FieldService.Agent.Tests`, and `apps/system-e2e` (real Backend, Agent and browser). Status: lint clean (575 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 12 Agent tests, 6 end-to-end tests (5 against the mock, 1 against the real system), all builds pass. Not verified: a real Web Push in a browser, PWA install, another SQL Server than LocalDB. |
 | 2026-12-02 | Architecture document added (`docs/ARCHITECTURE.md`, Hebrew, Mermaid diagrams): what is built and what is only designed, the alternatives considered for each decision, the data model, behaviour when a component is down, a future diagram with RabbitMQ, the offline answer, known limitations and the use of AI tools. A decision that changes must be changed there too. No code changed. |
 | 2026-12-02 | **Server built** (`src/server`): Domain, Backend, Agent, on SQL Server LocalDB files in `src/server/.data/`. Contract 0.2.0: the session is a cookie (no token), both clients are served from the Backend under `/dispatcher/` and `/technician/`, the hub messages are thin (`EventChanged`, `EventAccessRevoked`, `NotificationAvailable` replace `EventUpdated`, `MessageAdded`, `NotificationReceived`), and Web Push is sent only when the client did not confirm a notification. Client and mock updated to it. `npm test` and `npm run build` now include the server; the comment check now covers the C# code. The technician's chat screen now says so when its event is no longer theirs (it stayed empty). Status: lint clean (512 comments), 29 client unit tests, 19 Domain tests, 31 Backend tests, 4 end-to-end tests (against the mock), all builds pass. |

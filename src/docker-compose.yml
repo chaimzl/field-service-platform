@@ -1,0 +1,80 @@
+# The whole system on one machine, on any operating system: SQL Server, the Backend and the Agent.
+#   docker compose up --build
+# then open http://localhost:5080/dispatcher/ and http://localhost:5080/technician/
+#
+# This is a development setup. The servers run with the development settings
+# (appsettings.Development.json): demo users, demo keys, the database is created on the first start.
+# Starting it accepts the license terms of the SQL Server image (ACCEPT_EULA below).
+#
+# עברית: כל המערכת במחשב אחד, בכל מערכת הפעלה: SQL Server, ה-Backend וה-Agent.
+# זו סביבת פיתוח. השרתים רצים עם הגדרות הפיתוח (appsettings.Development.json): משתמשי הדגמה,
+# מפתחות הדגמה, והמסד נוצר בהפעלה הראשונה.
+# ההפעלה מאשרת את תנאי הרישיון של ה-image של SQL Server (ACCEPT_EULA למטה).
+
+name: field-service
+
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    # The image exists for this platform only. On an ARM machine Docker runs it through emulation.
+    # עברית: ה-image קיים רק לפלטפורמה הזו. במחשב ARM ‏Docker מריץ אותו דרך אמולציה.
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:-FieldService-Dev-2026}
+    volumes:
+      - sql-data:/var/opt/mssql
+    # The database is not published to the host: only the two servers reach it.
+    # The servers wait for this check, because the engine needs time before it accepts connections.
+    # עברית: המסד אינו נחשף למחשב המארח: רק שני השרתים מגיעים אליו.
+    # השרתים מחכים לבדיקה הזו, כי המנוע צריך זמן לפני שהוא מקבל חיבורים.
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend.Dockerfile
+    depends_on:
+      sql:
+        condition: service_healthy
+    restart: on-failure
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Backend: Server=sql;Database=FieldService_Backend;User Id=sa;Password=${SQL_PASSWORD:-FieldService-Dev-2026};TrustServerCertificate=True
+      # Kept on the volume, so a rebuilt container does not sign everyone out or lose the push subscriptions.
+      # עברית: נשמרים ב-volume, כדי ש-container שנבנה מחדש לא ינתק את כולם ולא יאבד את מנויי ה-push.
+      DataProtection__Folder: /data/keys
+      Push__KeyFile: /data/vapid-keys.json
+    ports:
+      - "5080:8080"
+    volumes:
+      - backend-data:/data
+
+  agent:
+    build:
+      context: .
+      dockerfile: agent.Dockerfile
+    depends_on:
+      sql:
+        condition: service_healthy
+    restart: on-failure
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Agent: Server=sql;Database=FieldService_Agent;User Id=sa;Password=${SQL_PASSWORD:-FieldService-Dev-2026};TrustServerCertificate=True
+      # The two servers talk over the private network of this compose file, which nothing else can
+      # listen on. That is the only place where the Agent may call the Backend without TLS.
+      # עברית: שני השרתים מדברים ברשת הפרטית של קובץ ה-compose הזה, שאף אחד אחר לא יכול להאזין לה.
+      # זה המקום היחיד שבו ה-Agent רשאי לקרוא ל-Backend בלי TLS.
+      Backend__Url: http://backend:8080
+      Backend__AllowPlainHttp: "true"
+    ports:
+      - "5090:8080"
+
+volumes:
+  sql-data:
+  backend-data:
