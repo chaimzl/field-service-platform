@@ -7,6 +7,9 @@ import { TechniciansRail } from '../technicians-rail/technicians-rail';
 /**
  * The dispatcher's main screen: the event queue, the open event (a child route) and the technicians rail.
  * On a phone there is room for one pane, so the queue gives way to the event once one is open.
+ *
+ * עברית: המסך הראשי של הסדרן: תור האירועים, האירוע הפתוח (נתיב-בן) ורשימת הטכנאים שבצד (technicians rail).
+ * בטלפון יש מקום לחלונית אחת, ולכן התור מפנה את מקומו לאירוע ברגע שנפתח אחד.
  */
 @Component({
   selector: 'fs-events-page',

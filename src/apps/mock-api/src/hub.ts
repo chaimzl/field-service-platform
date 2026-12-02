@@ -10,6 +10,11 @@ import type { MockUser } from './state';
  * negotiate over HTTP, then a WebSocket that speaks the JSON hub protocol.
  * It only sends server-to-client invocations, which is all the contract defines.
  * The real server uses ASP.NET Core SignalR; the client code is the same for both.
+ *
+ * עברית: Hub מינימלי של SignalR, מספיק כדי שהלקוח הרשמי @microsoft/signalr יתחבר:
+ * negotiate ב-HTTP, ואז WebSocket שמדבר את פרוטוקול ה-JSON של ה-hub.
+ * הוא שולח רק קריאות מהשרת ללקוח, וזה כל מה שהחוזה מגדיר.
+ * השרת האמיתי משתמש ב-ASP.NET Core SignalR; קוד הלקוח זהה לשניהם.
  */
 const HUB_PATH = '/hubs/events';
 const RECORD_SEPARATOR = '\u001e';
@@ -72,6 +77,7 @@ function accept(socket: WebSocket, user: MockUser): void {
 
   socket.on('message', () => {
     // The first frame is the protocol handshake; everything after it (pings) needs no reply.
+    // עברית: ה-frame הראשון הוא לחיצת היד של הפרוטוקול; כל מה שבא אחריו (pings) לא דורש תשובה.
     if (handshakeDone) return;
     handshakeDone = true;
     socket.send(frame({}));

@@ -9,6 +9,9 @@ import { NotificationList } from './notification-list';
 /**
  * The bell in the top bar: unread counter, and a popover with the notification list.
  * Content placed inside the element is shown at the bottom of the popover.
+ *
+ * עברית: הפעמון שבסרגל העליון: מונה התראות שלא נקראו, וחלונית צפה עם רשימת ההתראות.
+ * תוכן שמוצב בתוך האלמנט מוצג בתחתית החלונית.
  */
 @Component({
   selector: 'fs-notification-bell',

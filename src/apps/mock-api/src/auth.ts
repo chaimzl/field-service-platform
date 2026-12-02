@@ -7,7 +7,10 @@ import { state, type MockUser } from './state';
 const TOKEN_PREFIX = 'mock-token.';
 const SESSION_HOURS = 12;
 
-/** The mock token is just the user id with a prefix. The real server issues a signed JWT. */
+/**
+ * The mock token is just the user id with a prefix. The real server issues a signed JWT.
+ * עברית: ה-token של שרת הדמה הוא פשוט מזהה המשתמש עם קידומת. השרת האמיתי מנפיק JWT חתום.
+ */
 export function userFromToken(token: string | null | undefined): MockUser | null {
   if (!token?.startsWith(TOKEN_PREFIX)) return null;
   const userId = token.slice(TOKEN_PREFIX.length);
@@ -27,7 +30,10 @@ export function login({ username, password }: LoginRequest): LoginResponse {
   };
 }
 
-/** Express keeps the signed-in user here for the route handlers. */
+/**
+ * Express keeps the signed-in user here for the route handlers.
+ * עברית: כאן Express שומר את המשתמש המחובר עבור ה-handlers של הנתיבים.
+ */
 export interface AuthenticatedRequest extends Request {
   user: MockUser;
 }

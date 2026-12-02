@@ -7,8 +7,9 @@
     "start:technician": "nx serve technician-pwa",
     "api:generate": "orval",
     "test": "nx run-many -t test",
-    "lint": "nx run-many -t lint",
-    "build": "nx run-many -t build"
+    "lint": "nx run-many -t lint && node tools/check-comments.mjs",
+    "build": "nx run-many -t build",
+    "lint:comments": "node tools/check-comments.mjs"
   },
   "private": true,
   "dependencies": {

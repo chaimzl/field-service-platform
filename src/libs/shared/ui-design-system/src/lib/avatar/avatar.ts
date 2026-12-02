@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 const HUE_COUNT = 8;
 
-/** The first letter of the first two words: "יוסי אברהם" -> "יא". */
+/**
+ * The first letter of the first two words: "יוסי אברהם" -> "יא".
+ * עברית: האות הראשונה של שתי המילים הראשונות בשם.
+ */
 function initialsOf(name: string): string {
   return name
     .split(' ')
@@ -11,7 +14,10 @@ function initialsOf(name: string): string {
     .join('');
 }
 
-/** A stable number between 1 and HUE_COUNT for an id, so a person always gets the same colour. */
+/**
+ * A stable number between 1 and HUE_COUNT for an id, so a person always gets the same colour.
+ * עברית: מספר קבוע בין 1 ל-HUE_COUNT עבור מזהה, כך שאדם מקבל תמיד אותו צבע.
+ */
 function hueOf(id: string): number {
   let sum = 0;
   for (const char of id) sum += char.charCodeAt(0);
@@ -21,6 +27,9 @@ function hueOf(id: string): number {
 /**
  * A round badge with a person's initials. `online` adds a presence dot:
  * green when true, grey when false, none when not given.
+ *
+ * עברית: תג עגול עם ראשי התיבות של אדם. online מוסיף נקודת נוכחות:
+ * ירוקה כש-true, אפורה כש-false, ובלי נקודה כשלא נמסר ערך.
  */
 @Component({
   selector: 'fs-avatar',

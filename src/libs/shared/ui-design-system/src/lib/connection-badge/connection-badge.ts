@@ -10,7 +10,10 @@ const LABELS: Record<ConnectionState, string> = {
   disconnected: 'מנותק',
 };
 
-/** The live-connection indicator in the top bar. The user must always know if the screen is up to date. */
+/**
+ * The live-connection indicator in the top bar. The user must always know if the screen is up to date.
+ * עברית: מחוון החיבור החי שבסרגל העליון. המשתמש חייב לדעת תמיד אם המסך מעודכן.
+ */
 @Component({
   selector: 'fs-connection-badge',
   imports: [Icon],

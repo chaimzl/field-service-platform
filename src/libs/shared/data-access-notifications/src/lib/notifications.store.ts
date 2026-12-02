@@ -9,6 +9,10 @@ const LIVE_TOAST_MS = 8000;
  * The signed-in user's notifications.
  * Loaded from the server and extended in real time; a notification that arrives live
  * is also shown as a toast for a few seconds.
+ *
+ * עברית: ההתראות של המשתמש המחובר.
+ * נטענות מהשרת ומתעדכנות בזמן אמת; התראה שמגיעה בשידור חי
+ * מוצגת גם כהודעה קופצת (toast) למשך כמה שניות.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationsStore {
@@ -18,7 +22,10 @@ export class NotificationsStore {
   readonly notifications = signal<UserNotification[]>([]);
   readonly unreadCount = computed(() => this.notifications().filter((n) => !n.read).length);
 
-  /** Notifications that just arrived and are on screen as toasts. */
+  /**
+   * Notifications that just arrived and are on screen as toasts.
+   * עברית: התראות שזה עתה הגיעו ומוצגות על המסך כהודעות קופצות (live toasts).
+   */
   readonly liveToasts = signal<UserNotification[]>([]);
 
   constructor() {
@@ -28,6 +35,7 @@ export class NotificationsStore {
       .subscribe((notification) => this.receive(notification));
 
     // Notifications sent while there was no connection were stored on the server: fetch them.
+    // עברית: התראות שנשלחו בזמן שלא היה חיבור נשמרו בשרת: מביאים אותן.
     this.realtime.connected.pipe(takeUntilDestroyed()).subscribe(() => this.load());
   }
 
@@ -40,7 +48,10 @@ export class NotificationsStore {
     this.api.markNotificationsRead({ all: true }).subscribe();
   }
 
-  /** Opening an event reads every notification about it. */
+  /**
+   * Opening an event reads every notification about it.
+   * עברית: פתיחת אירוע מסמנת כנקראו את כל ההתראות שעוסקות בו.
+   */
   markEventRead(eventId: string): void {
     const ids = this.notifications()
       .filter((n) => n.eventId === eventId && !n.read)

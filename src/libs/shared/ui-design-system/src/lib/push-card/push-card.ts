@@ -8,6 +8,9 @@ import { Icon } from '../icon/icon';
  * The texts are inputs because each app explains the benefit in its own words.
  *
  *   <fs-push-card [status]="push.status()" heading="..." explanation="..." (enable)="push.enable()" />
+ *
+ * עברית: מציג אם המכשיר הזה מקבל התראות כשהאפליקציה סגורה, ומציע להפעיל אותן.
+ * הטקסטים הם inputs, כי כל אפליקציה מסבירה את התועלת במילים שלה.
  */
 @Component({
   selector: 'fs-push-card',

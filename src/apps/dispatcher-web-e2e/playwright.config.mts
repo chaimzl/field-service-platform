@@ -7,6 +7,9 @@ const baseURL = process.env['BASE_URL'] || 'http://localhost:4200';
 /**
  * End-to-end tests for dispatcher-web. They run in a real browser against the app and the mock server;
  * both are started here unless they are already running.
+ *
+ * עברית: בדיקות קצה-לקצה של dispatcher-web. הן רצות בדפדפן אמיתי מול האפליקציה ושרת הדמה (mock);
+ * שניהם מופעלים כאן אם אינם רצים כבר.
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './src' }),

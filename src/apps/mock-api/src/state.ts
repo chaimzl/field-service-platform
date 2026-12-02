@@ -13,11 +13,17 @@ export interface MockUser {
   username: string;
   name: string;
   role: UserRole;
-  /** Shown on the technicians dashboard for users that "have a registered device" in the seed. */
+  /**
+   * Shown on the technicians dashboard for users that "have a registered device" in the seed.
+   * עברית: מוצג בלוח הטכנאים עבור משתמשים שב-seed רשום להם מכשיר.
+   */
   pushDeviceName: string | null;
 }
 
-/** An event as stored: the full details plus a per-user unread counter. */
+/**
+ * An event as stored: the full details plus a per-user unread counter.
+ * עברית: אירוע כפי שהוא שמור: כל הפרטים, ועוד מונה הודעות שלא נקראו לכל משתמש.
+ */
 export interface StoredEvent extends FieldEventDetails {
   unreadBy: Record<string, number>;
 }
@@ -38,7 +44,10 @@ export interface MockState {
   pushSubscriptions: StoredPushSubscription[];
   lastSeenAt: Record<string, string>;
   simulatedOnline: Set<string>;
-  /** Result of each command that carried an Idempotency-Key, so a replay returns it unchanged. */
+  /**
+   * Result of each command that carried an Idempotency-Key, so a replay returns it unchanged.
+   * עברית: התוצאה של כל פקודה שנשאה Idempotency-Key, כדי ששידור חוזר יחזיר אותה ללא שינוי.
+   */
   handledIdempotencyKeys: Map<string, unknown>;
   nextEventNumber: number;
   nextId: number;
@@ -51,10 +60,16 @@ export const nextId = (prefix: string) => `${prefix}${++state.nextId}`;
 export const ACTIVE_STATUSES: FieldEvent['status'][] = ['new', 'assigned', 'inProgress', 'waitingForInfo'];
 export const isActive = (event: FieldEvent) => ACTIVE_STATUSES.includes(event.status);
 
-/** Reporter contact details are for dispatchers only. */
+/**
+ * Reporter contact details are for dispatchers only.
+ * עברית: פרטי הקשר של המדווח מיועדים לסדרנים בלבד.
+ */
 const isReporterField = (label: string) => label.startsWith('מדווח');
 
-/** The event as one specific user is allowed to see it. */
+/**
+ * The event as one specific user is allowed to see it.
+ * עברית: האירוע כפי שמשתמש מסוים רשאי לראות אותו.
+ */
 export function toEventFor(viewer: MockUser, stored: StoredEvent): FieldEvent {
   const { history: _history, messages: _messages, unreadBy, ...event } = stored;
   return {

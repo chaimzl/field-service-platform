@@ -6,7 +6,10 @@ import { AuthStore, LOGIN_URL } from '@field-service/shared/util-auth';
 import { TechnicianDb } from './db/technician-db';
 import { SyncEngine } from './sync-engine/sync-engine';
 
-/** Starts and ends the technician's working session: the local copy, the sync and the live connection. */
+/**
+ * Starts and ends the technician's working session: the local copy, the sync and the live connection.
+ * עברית: מתחיל ומסיים את סשן העבודה (session) של הטכנאי: העותק המקומי, הסנכרון והחיבור החי.
+ */
 @Injectable({ providedIn: 'root' })
 export class TechnicianSession {
   private readonly auth = inject(AuthStore);
@@ -17,7 +20,10 @@ export class TechnicianSession {
   private readonly push = inject(PushRegistration);
   private readonly router = inject(Router);
 
-  /** Called when the signed-in part of the app opens. */
+  /**
+   * Called when the signed-in part of the app opens.
+   * עברית: נקרא כשהחלק של האפליקציה שדורש כניסה נפתח.
+   */
   async start(): Promise<void> {
     const user = this.auth.user();
     if (!user) return;
@@ -31,6 +37,9 @@ export class TechnicianSession {
   /**
    * Signs out and leaves nothing of this technician on the device.
    * Changes that are still waiting are sent first; without reception they are lost, like the rest of the copy.
+   *
+   * עברית: מוציא מהמערכת ולא משאיר במכשיר דבר של הטכנאי הזה.
+   * שינויים שעדיין ממתינים נשלחים קודם; בלי קליטה הם אובדים, כמו שאר העותק.
    */
   async signOut(): Promise<void> {
     await this.sync.sync();

@@ -4,7 +4,10 @@ import { DispatchStore } from '@field-service/dispatcher/data-access-dispatch';
 import { errorMessage } from '@field-service/shared/data-access-api';
 import { Alert, Button, TimeAgo, ToastService } from '@field-service/shared/ui-design-system';
 
-/** A technician's pending request to take the event, with approve and reject buttons. */
+/**
+ * A technician's pending request to take the event, with approve and reject buttons.
+ * עברית: בקשה ממתינה של טכנאי לקחת את האירוע, עם כפתורי אישור ודחייה.
+ */
 @Component({
   selector: 'fs-pending-request-alert',
   imports: [Alert, Button, TimeAgo],

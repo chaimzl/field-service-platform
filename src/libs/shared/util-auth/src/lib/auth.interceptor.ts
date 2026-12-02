@@ -8,6 +8,9 @@ import { AuthStore } from './auth.store';
 /**
  * Adds the bearer token to API calls. When the server answers 401 for a signed-in user
  * (the token expired or was revoked), the session is cleared and the login page opens.
+ *
+ * עברית: מוסיף את ה-bearer token לקריאות ה-API. כשהשרת עונה 401 למשתמש מחובר
+ * (ה-token פג או בוטל), הסשן (session) נמחק ומסך הכניסה נפתח.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthStore);

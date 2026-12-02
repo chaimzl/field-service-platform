@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input, model, signal } fr
 import type { Technician } from '@field-service/shared/api-models';
 import { Avatar, Icon } from '@field-service/shared/ui-design-system';
 
-/** Search, filter and choose one technician. Connected technicians with fewer active events come first. */
+/**
+ * Search, filter and choose one technician. Connected technicians with fewer active events come first.
+ * עברית: חיפוש, סינון ובחירה של טכנאי אחד. טכנאים מחוברים עם פחות אירועים פעילים מופיעים ראשונים.
+ */
 @Component({
   selector: 'fs-technician-picker',
   imports: [Avatar, Icon],
@@ -12,9 +15,15 @@ import { Avatar, Icon } from '@field-service/shared/ui-design-system';
 })
 export class TechnicianPicker {
   readonly technicians = input.required<Technician[]>();
-  /** Number of active events of each technician, by technician id. */
+  /**
+   * Number of active events of each technician, by technician id.
+   * עברית: מספר האירועים הפעילים של כל טכנאי, לפי מזהה הטכנאי.
+   */
   readonly activeEventCounts = input.required<ReadonlyMap<string, number>>();
-  /** The id of the chosen technician (two-way). */
+  /**
+   * The id of the chosen technician (two-way).
+   * עברית: מזהה הטכנאי שנבחר (קישור דו-כיווני).
+   */
   readonly selectedId = model<string | null>(null);
 
   protected readonly searchText = signal('');

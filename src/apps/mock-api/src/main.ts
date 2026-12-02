@@ -10,6 +10,10 @@ import { dispatchers, state } from './state';
  * Mock of the Field Event Management server, for developing and testing the clients.
  * It implements contract/openapi.yaml in memory: REST under /api, SignalR hub under /hubs/events.
  * State resets on every restart.
+ *
+ * עברית: שרת דמה (mock) של שרת ניהול אירועי השטח, לפיתוח ולבדיקה של הלקוחות.
+ * הוא מממש את contract/openapi.yaml בזיכרון: REST תחת /api, ו-hub של SignalR תחת /hubs/events.
+ * המצב מתאפס בכל הפעלה מחדש.
  */
 const PORT = Number(process.env['PORT'] ?? 3000);
 const NEW_EVENT_EVERY_MS = Number(process.env['MOCK_EVENT_INTERVAL_MS'] ?? 90_000);
@@ -25,6 +29,7 @@ const server = createServer(app);
 attachHub(app, server);
 
 // Tell the dispatchers when a technician connects or disconnects.
+// עברית: מודיע לסדרנים כשטכנאי מתחבר או מתנתק.
 onPresenceChange((user, online) => {
   if (user.role !== 'technician') return;
 

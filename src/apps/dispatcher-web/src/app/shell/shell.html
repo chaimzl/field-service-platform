@@ -47,7 +47,10 @@
   <router-outlet />
 </main>
 
-<!-- On a phone the navigation moves to the bottom of the screen. -->
+<!--
+  On a phone the navigation moves to the bottom of the screen.
+  עברית: בטלפון הניווט עובר לתחתית המסך.
+-->
 <nav class="grid shrink-0 grid-cols-3 border-t border-line bg-surface md:hidden" aria-label="ניווט ראשי">
   @for (item of navItems(); track item.path) {
     <a

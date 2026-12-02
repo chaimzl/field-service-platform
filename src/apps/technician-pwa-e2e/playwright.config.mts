@@ -7,6 +7,9 @@ const baseURL = process.env['BASE_URL'] || 'http://localhost:4300';
 /**
  * End-to-end tests for technician-pwa. They run in a real browser against the app and the mock server;
  * both are started here unless they are already running.
+ *
+ * עברית: בדיקות קצה-לקצה של technician-pwa. הן רצות בדפדפן אמיתי מול האפליקציה ושרת הדמה (mock);
+ * שניהם מופעלים כאן אם אינם רצים כבר.
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './src' }),

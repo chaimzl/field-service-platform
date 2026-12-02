@@ -7,9 +7,16 @@ import { Icon, TimeAgo } from '@field-service/shared/ui-design-system';
  * The three pieces of information shown per technician.
  * They are separate components because the page shows them twice:
  * as table cells on a wide screen and inside a card on a phone.
+ *
+ * עברית: שלושת פריטי המידע שמוצגים לכל טכנאי.
+ * הם קומפוננטות נפרדות כי העמוד מציג אותם פעמיים:
+ * כתאים בטבלה במסך רחב, ובתוך כרטיס בטלפון.
  */
 
-/** Connected or not, and when the technician was last seen. */
+/**
+ * Connected or not, and when the technician was last seen.
+ * עברית: מחובר או לא, ומתי הטכנאי נראה לאחרונה.
+ */
 @Component({
   selector: 'fs-technician-connection',
   imports: [TimeAgo],
@@ -28,7 +35,10 @@ export class TechnicianConnection {
   readonly technician = input.required<Technician>();
 }
 
-/** Whether the technician can be notified while the app is closed. */
+/**
+ * Whether the technician can be notified while the app is closed.
+ * עברית: האם אפשר להתריע לטכנאי כשהאפליקציה סגורה.
+ */
 @Component({
   selector: 'fs-technician-push',
   imports: [Icon],
@@ -60,7 +70,10 @@ const STATUS_DOT_CLASSES: Record<EventStatus, string> = {
   cancelled: 'bg-off',
 };
 
-/** The technician's active events as small links to the event screen. */
+/**
+ * The technician's active events as small links to the event screen.
+ * עברית: האירועים הפעילים של הטכנאי כקישורים קטנים למסך האירוע.
+ */
 @Component({
   selector: 'fs-technician-events',
   imports: [RouterLink],

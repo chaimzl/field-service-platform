@@ -1,4 +1,7 @@
-<!-- The list. On a phone it gives way to the event once one is open. -->
+<!--
+  The list. On a phone it gives way to the event once one is open.
+  עברית: הרשימה. בטלפון היא מפנה את מקומה לאירוע ברגע שנפתח אחד.
+-->
 <section
   class="grid content-start gap-2.5 overflow-y-auto border-line bg-canvas p-3 md:border-e"
   [class]="eventIsOpen() ? 'max-md:hidden' : ''"
@@ -51,7 +54,7 @@
   }
 </section>
 
-<!-- The open event -->
+<!-- The open event · האירוע הפתוח -->
 <section class="min-h-0 min-w-0 bg-surface" [class]="eventIsOpen() ? '' : 'max-md:hidden'">
   <router-outlet />
 </section>

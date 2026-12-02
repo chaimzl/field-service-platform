@@ -18,10 +18,16 @@ import { isActive } from '@field-service/shared/util-events';
 import { EventActions } from './event-actions';
 import { PendingRequestAlert } from './pending-request-alert';
 
-/** On a phone the lower part of the screen is split into tabs; on a wide screen everything is visible. */
+/**
+ * On a phone the lower part of the screen is split into tabs; on a wide screen everything is visible.
+ * עברית: בטלפון החלק התחתון של המסך מחולק ללשוניות; במסך רחב הכול גלוי.
+ */
 type MobileTab = 'details' | 'chat' | 'history';
 
-/** The dispatcher's screen for one event. The event id comes from the route. */
+/**
+ * The dispatcher's screen for one event. The event id comes from the route.
+ * עברית: מסך האירוע (event screen) של הסדרן. מזהה האירוע מגיע מהנתיב (route).
+ */
 @Component({
   selector: 'fs-event-detail-page',
   imports: [
@@ -73,7 +79,10 @@ export class EventDetailPage implements OnDestroy {
     return this.store.technicians().find((t) => t.id === assigneeId)?.online ?? false;
   });
 
-  /** Why the dispatcher cannot write in the conversation, or null when they can. */
+  /**
+   * Why the dispatcher cannot write in the conversation, or null when they can.
+   * עברית: למה הסדרן לא יכול לכתוב בשיחה, או null כשהוא יכול.
+   */
   protected readonly chatReadOnlyReason = computed(() => {
     const event = this.openEvent();
     if (!event || !isActive(event)) return 'האירוע סגור. אין אפשרות לשלוח הודעות.';
@@ -83,6 +92,7 @@ export class EventDetailPage implements OnDestroy {
 
   constructor() {
     // Load the event whenever the route points at another one.
+    // עברית: טוענים את האירוע בכל פעם שהנתיב מצביע על אירוע אחר.
     effect(() => {
       const eventId = this.eventId();
       untracked(() => {
@@ -93,6 +103,7 @@ export class EventDetailPage implements OnDestroy {
     });
 
     // Having the event open counts as reading its messages.
+    // עברית: כשהאירוע פתוח על המסך, ההודעות שלו נחשבות כנקראו.
     effect(() => {
       const event = this.openEvent();
       if (event && event.unreadMessages > 0) untracked(() => this.store.markMessagesRead(event.id));
@@ -103,7 +114,10 @@ export class EventDetailPage implements OnDestroy {
     this.store.closeEventDetails();
   }
 
-  /** On a phone only the chosen tab is shown; from the md breakpoint up every part is visible. */
+  /**
+   * On a phone only the chosen tab is shown; from the md breakpoint up every part is visible.
+   * עברית: בטלפון מוצגת רק הלשונית שנבחרה; מנקודת השבירה md ומעלה כל החלקים גלויים.
+   */
   protected hiddenOnPhoneUnless(tab: MobileTab): string {
     return this.mobileTab() === tab ? '' : 'max-md:hidden';
   }

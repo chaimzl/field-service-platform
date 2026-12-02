@@ -9,7 +9,10 @@ interface Toast {
   text: string;
 }
 
-/** Short confirmations and errors after a user action ("EV-1873 סומן בעדיפות"). They disappear on their own. */
+/**
+ * Short confirmations and errors after a user action ("EV-1873 סומן בעדיפות"). They disappear on their own.
+ * עברית: אישורים ושגיאות קצרים אחרי פעולה של המשתמש. הם נעלמים מעצמם.
+ */
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   private nextId = 0;
@@ -35,7 +38,10 @@ export class ToastService {
   }
 }
 
-/** Renders the toasts. Place once, in the app shell. */
+/**
+ * Renders the toasts. Place once, in the app shell.
+ * עברית: מציג את ההודעות הקופצות. מציבים פעם אחת, במסגרת (shell) של האפליקציה.
+ */
 @Component({
   selector: 'fs-toast-outlet',
   imports: [Icon],

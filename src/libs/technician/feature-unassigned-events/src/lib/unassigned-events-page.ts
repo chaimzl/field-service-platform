@@ -7,7 +7,10 @@ import { Connectivity } from '@field-service/technician/data-access-offline';
 import { RequestDialog } from './request-dialog';
 import { UnassignedEventsStore } from './unassigned-events.store';
 
-/** Events without a technician. The technician may ask for one; the dispatcher decides. */
+/**
+ * Events without a technician. The technician may ask for one; the dispatcher decides.
+ * עברית: אירועים בלי טכנאי. הטכנאי רשאי לבקש אחד מהם; הסדרן מחליט.
+ */
 @Component({
   selector: 'fs-unassigned-events-page',
   imports: [Alert, Button, EmptyState, EventCard, Icon],
@@ -23,7 +26,10 @@ export class UnassignedEventsPage implements OnInit {
   protected readonly online = inject(Connectivity).online;
   protected readonly loaded = this.store.loaded;
 
-  /** Each event with this technician's latest request for it, if there is one. */
+  /**
+   * Each event with this technician's latest request for it, if there is one.
+   * עברית: כל אירוע עם הבקשה האחרונה של הטכנאי הזה עבורו, אם יש כזו.
+   */
   protected readonly items = computed(() => {
     const requests = this.store.latestRequestByEvent();
     return this.store.events().map((event) => ({ event, request: requests.get(event.id) ?? null }));

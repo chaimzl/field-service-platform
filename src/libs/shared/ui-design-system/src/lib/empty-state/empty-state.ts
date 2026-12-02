@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Icon, type IconName } from '../icon/icon';
 
-/** A centred icon, title and explanation for a list or pane with nothing to show. Extra content (a button) is projected. */
+/**
+ * A centred icon, title and explanation for a list or pane with nothing to show. Extra content (a button) is projected.
+ * עברית: אייקון, כותרת והסבר ממורכזים, לרשימה או לחלונית שאין בהן מה להציג. תוכן נוסף (כפתור) מוקרן פנימה.
+ */
 @Component({
   selector: 'fs-empty-state',
   imports: [Icon],

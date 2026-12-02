@@ -5,14 +5,20 @@ import { notify } from './notifications';
 import { forbidden, notFound, ProblemError } from './problem';
 import { dispatchers, nextId, state, type MockUser } from './state';
 
-/** Assigns the event, then approves the winner's request and rejects the others. */
+/**
+ * Assigns the event, then approves the winner's request and rejects the others.
+ * עברית: מקצה את האירוע, ואז מאשר את הבקשה (request) של הטכנאי שקיבל אותו ודוחה את האחרות.
+ */
 export function assignAndSettle(user: MockUser, eventId: string, body: AssignRequest) {
   const event = assign(user, eventId, body);
   settlePendingRequests(eventId, body.technicianId, user);
   return event;
 }
 
-/** Changes the status; a cancelled event also rejects the requests that were waiting for it. */
+/**
+ * Changes the status; a cancelled event also rejects the requests that were waiting for it.
+ * עברית: משנה את הסטטוס; אירוע שבוטל דוחה גם את הבקשות שחיכו לו.
+ */
 export function transitionAndSettle(user: MockUser, eventId: string, body: TransitionRequest) {
   const event = transition(user, eventId, body);
   if (body.to === 'cancelled') settlePendingRequests(eventId, null, null);
@@ -65,6 +71,7 @@ export function decideRequest(user: MockUser, requestId: string, approve: boolea
 
   if (approve) {
     // Assigning settles every pending request for the event, including this one.
+    // עברית: ההקצאה סוגרת כל בקשה ממתינה לאירוע, כולל זו.
     const event = findEvent(request.eventId);
     assignAndSettle(user, event.id, { technicianId: request.technician.id, expectedVersion: event.version });
     notify([request.technician.id], {
@@ -83,6 +90,9 @@ export function decideRequest(user: MockUser, requestId: string, approve: boolea
 /**
  * When an event is assigned or cancelled, the winner's request (if any) is approved and
  * every other pending request for the event is rejected automatically.
+ *
+ * עברית: כשאירוע מוקצה או מבוטל, הבקשה של הטכנאי שקיבל אותו (אם יש) מאושרת,
+ * וכל בקשה ממתינה אחרת לאותו אירוע נדחית אוטומטית.
  */
 function settlePendingRequests(eventId: string, winnerId: string | null, decidedBy: MockUser | null): void {
   const pending = state.requests.filter((r) => r.eventId === eventId && r.status === 'pending');

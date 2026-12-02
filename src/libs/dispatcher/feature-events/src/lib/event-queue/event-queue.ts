@@ -5,12 +5,18 @@ import { EmptyState, Icon } from '@field-service/shared/ui-design-system';
 import { STATUS_LABELS } from '@field-service/shared/util-events';
 import { EventQueueRow } from './event-queue-row';
 
-/** A filter chip: every active event, one active status, or the closed events. */
+/**
+ * A filter chip: every active event, one active status, or the closed events.
+ * עברית: שבב סינון: כל האירועים הפעילים, סטטוס פעיל אחד, או האירועים הסגורים.
+ */
 type QueueFilter = 'all' | 'closed' | EventStatus;
 
 const STATUS_FILTERS: EventStatus[] = ['new', 'assigned', 'inProgress', 'waitingForInfo'];
 
-/** The list of events on the dispatcher's main screen, with search and status filters. */
+/**
+ * The list of events on the dispatcher's main screen, with search and status filters.
+ * עברית: רשימת האירועים במסך הראשי של הסדרן, עם חיפוש וסינון לפי סטטוס.
+ */
 @Component({
   selector: 'fs-event-queue',
   imports: [EmptyState, EventQueueRow, Icon],

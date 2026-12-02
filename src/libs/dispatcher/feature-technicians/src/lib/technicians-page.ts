@@ -6,6 +6,9 @@ import { TechnicianConnection, TechnicianEvents, TechnicianPush } from './techni
 /**
  * The technicians dashboard: who is connected, who can be reached while the app is closed,
  * and which events each technician is handling.
+ *
+ * עברית: לוח הטכנאים (dashboard): מי מחובר, למי אפשר להגיע כשהאפליקציה סגורה,
+ * ובאילו אירועים כל טכנאי מטפל.
  */
 @Component({
   selector: 'fs-technicians-page',

@@ -17,6 +17,9 @@ interface NavItem {
 /**
  * The frame around every technician screen: top bar, navigation (tabs on a wide screen, a bar at the
  * bottom on a phone) and the notice that the app is working without reception.
+ *
+ * עברית: המסגרת (shell) שסביב כל מסך של הטכנאי: סרגל עליון, ניווט (לשוניות במסך רחב, סרגל
+ * בתחתית בטלפון) וההודעה שהאפליקציה עובדת בלי קליטה.
  */
 @Component({
   selector: 'fs-shell',
@@ -34,7 +37,10 @@ export class Shell implements OnInit {
   protected readonly user = inject(AuthStore).user;
   protected readonly online = inject(Connectivity).online;
 
-  /** Without reception the live connection cannot be up, whatever SignalR still believes. */
+  /**
+   * Without reception the live connection cannot be up, whatever SignalR still believes.
+   * עברית: בלי קליטה החיבור החי לא יכול להיות פעיל, גם אם SignalR עדיין חושב שכן.
+   */
   protected readonly connectionState = computed<ConnectionState>(() =>
     this.online() ? this.realtime.state() : 'disconnected',
   );

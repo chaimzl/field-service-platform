@@ -7,6 +7,10 @@ import { Icon } from '../icon/icon';
  * The dark bar at the top of both apps: logo, the app's navigation (projected content),
  * the connection indicator, the signed-in user and a sign-out button.
  * Content marked with the `topBarActions` attribute is placed next to the connection indicator.
+ *
+ * עברית: הסרגל הכהה שבראש שתי האפליקציות: לוגו, הניווט של האפליקציה (תוכן מוקרן),
+ * מחוון החיבור, המשתמש המחובר וכפתור יציאה.
+ * תוכן שמסומן ב-attribute בשם topBarActions מוצב ליד מחוון החיבור.
  */
 @Component({
   selector: 'fs-top-bar',

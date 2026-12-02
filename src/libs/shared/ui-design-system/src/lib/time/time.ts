@@ -3,7 +3,10 @@ import { formatTime, formatTimeAgo } from './format-time';
 
 const TICK_MS = 30_000;
 
-/** The current time as a signal that updates every 30 seconds, so "5 minutes ago" texts stay correct. */
+/**
+ * The current time as a signal that updates every 30 seconds, so "5 minutes ago" texts stay correct.
+ * עברית: השעה הנוכחית כ-signal שמתעדכן כל 30 שניות, כדי שטקסטים כמו 'לפני 5 דקות' יישארו נכונים.
+ */
 @Injectable({ providedIn: 'root' })
 export class Clock {
   readonly now = signal(Date.now());
@@ -13,7 +16,10 @@ export class Clock {
   }
 }
 
-/** `{{ event.createdAt | fsTime }}` -> "14:02". Pass `true` for seconds. */
+/**
+ * `{{ event.createdAt | fsTime }}` -> "14:02". Pass `true` for seconds.
+ * עברית: pipe שמציג שעה מתוך תאריך. מעבירים true כדי להציג גם שניות.
+ */
 @Pipe({ name: 'fsTime' })
 export class TimePipe implements PipeTransform {
   transform(isoDate: string, withSeconds = false): string {
@@ -21,7 +27,10 @@ export class TimePipe implements PipeTransform {
   }
 }
 
-/** `<fs-time-ago [date]="request.createdAt" />` -> "לפני 5 דק׳", kept up to date. */
+/**
+ * `<fs-time-ago [date]="request.createdAt" />` -> "לפני 5 דק׳", kept up to date.
+ * עברית: קומפוננטה שמציגה לפני כמה זמן משהו קרה, ונשארת מעודכנת.
+ */
 @Component({
   selector: 'fs-time-ago',
   template: '{{ text() }}',
