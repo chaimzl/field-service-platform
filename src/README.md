@@ -88,12 +88,14 @@ public IP, and in it the databases `FieldService_Backend` and `FieldService_Agen
 - The first run asks for the instance's password and for the password of the demo users, and keeps
   both in Secret Manager. It generates the keys of the Agent and of the sources.
 - It builds the images in Cloud Build (about 15 minutes) and prints the addresses at the end.
-- A source's key, to send a report: `gcloud secrets versions access latest --secret=source-key-field-reports`.
+- The source simulator is at `<Agent address>/simulator/`. Its key, to give the reviewers:
+  `gcloud secrets versions access latest --secret=source-key-simulator`.
 - Running it again deploys the current code; what it created before is kept.
 - What it creates costs money while it exists, even when nobody uses it: the database, and two
   services that always keep one instance running.
 
-This script **was not run yet**; see open item 19 in [../docs/HANDOVER.md](../docs/HANDOVER.md).
+This script was run once and the system works in Google Cloud; open item 19 in
+[../docs/HANDOVER.md](../docs/HANDOVER.md) lists what was checked there and what was not.
 
 ### Test users
 
@@ -127,6 +129,11 @@ curl -X POST https://localhost:5090/ingress/v1/events \
 The keys of the development sources are in `server/src/FieldService.Agent/appsettings.Development.json`.
 A curl that does not read the Windows certificate store (the one in Git Bash, for example) does not
 know the development certificate; add `-k` there.
+
+Without a tool, use the **source simulator**, a page of the Agent: https://localhost:5090/simulator/.
+Type a source's key (in development: the key of the source `simulator`), pick a ready-made report
+or write one, and send. The page shows the receipt until the Backend confirms it and the event
+appears in the console. Outside development it exists only when `Simulator:Enabled` is set.
 
 ### Start again from the demo data
 

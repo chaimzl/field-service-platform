@@ -1,0 +1,446 @@
+<!doctype html>
+<!--
+  The source simulator (see SimulatorPage.cs). One self-contained file: no build, no library, no
+  address outside the Agent. It sends a report to the Agent's ingress with the key the person typed,
+  and follows the receipt until the Backend confirms it.
+  עברית: סימולטור המקור (ראו SimulatorPage.cs). קובץ אחד שעומד בפני עצמו: בלי build, בלי ספרייה,
+  ובלי כתובת מחוץ ל-Agent. הוא שולח דיווח ל-ingress של ה-Agent עם המפתח שהאדם הקליד, ועוקב אחרי
+  הקבלה עד שה-Backend מאשר אותה.
+-->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צומת · סימולטור מקור</title>
+<style>
+  /* The colours of the product's design system (ui-design-system/styles/theme.css) · הצבעים של מערכת העיצוב של המוצר */
+  :root {
+    --bg: #e5ebf2; --surface: #ffffff; --surface-2: #edf2f7;
+    --line: #d8e0ea; --line-strong: #bdc9d6;
+    --ink: #0c1724; --ink-2: #405064; --ink-3: #6f7f93;
+    --accent: #1663d6; --accent-ink: #ffffff; --accent-soft: #e0ecfd;
+    --crit: #d63a25; --crit-soft: #fde3de; --ok: #14894a; --ok-soft: #d6f1e0;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #070d14; --surface: #111a24; --surface-2: #17222e;
+      --line: #21303f; --line-strong: #2f4256;
+      --ink: #e6edf5; --ink-2: #a7b5c4; --ink-3: #738398;
+      --accent: #5c9eff; --accent-ink: #03122a; --accent-soft: #122a4d;
+      --crit: #ff705d; --crit-soft: #3d1913; --ok: #4fd08a; --ok-soft: #0e3220;
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 'IBM Plex Sans Hebrew', 'Segoe UI', system-ui, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 16px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; color: var(--ink-2); }
+  .path { font-family: ui-monospace, 'IBM Plex Mono', monospace; font-size: 13px; color: var(--ink-3); direction: ltr; unicode-bidi: isolate; }
+
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; }
+  section h2 { margin: 0; font-size: 16px; }
+  .hint { margin: 0; color: var(--ink-3); font-size: 13px; }
+
+  label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+  input[type=text], input[type=password], input[type=number], textarea {
+    font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong);
+    border-radius: 6px; padding: 7px 9px; width: 100%; min-width: 0;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .ltr { direction: ltr; text-align: left; }
+  .row { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+  .row > label { flex: 1 1 160px; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+
+  button {
+    font: inherit; border-radius: 6px; padding: 7px 14px; cursor: pointer;
+    border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink);
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  button.link { border: 0; background: none; color: var(--accent); padding: 4px 6px; }
+  button:disabled { opacity: .55; cursor: default; }
+
+  .scenarios { display: flex; flex-wrap: wrap; gap: 8px; }
+  .scenarios button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+
+  .fields { display: grid; gap: 8px; }
+  .field { display: grid; grid-template-columns: 1fr 1fr auto auto auto; gap: 8px; align-items: center; }
+  @media (max-width: 600px) { .field { grid-template-columns: 1fr 1fr; } }
+
+  .error { margin: 0; color: var(--crit); font-weight: 600; }
+  .sent { display: grid; gap: 10px; }
+  .report { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; }
+  .report .top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .badge { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px; background: var(--surface-2); color: var(--ink-2); }
+  .badge.delivered { background: var(--ok-soft); color: var(--ok); }
+  .badge.blocked, .badge.refused { background: var(--crit-soft); color: var(--crit); }
+  .meta { font-size: 13px; color: var(--ink-3); }
+  .note { font-size: 13px; color: var(--ok); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>צומת · סימולטור מקור</h1>
+    <p>שולח דיווח ל-Agent בדיוק כמו מערכת חיצונית (חיישן, מוקד, SCADA). הדיווח עובר את המסלול האמיתי:</p>
+    <p class="path">source → Agent → Backend → dispatcher / technician</p>
+  </header>
+
+  <section aria-labelledby="key-title">
+    <h2 id="key-title">מפתח המקור</h2>
+    <p class="hint">כל מקור מזדהה מול ה-Agent במפתח משלו (כותרת X-Api-Key). המקור של האירוע נקבע לפי המפתח.</p>
+    <div class="row">
+      <label>API key
+        <input id="key" type="password" class="ltr" autocomplete="off" spellcheck="false">
+      </label>
+      <button type="button" id="show-key">הצג</button>
+    </div>
+    <label class="check"><input id="remember" type="checkbox"> לזכור את המפתח בדפדפן הזה</label>
+  </section>
+
+  <section aria-labelledby="report-title">
+    <h2 id="report-title">הדיווח</h2>
+    <div class="scenarios" id="scenarios" role="group" aria-label="תרחישים מוכנים"></div>
+    <label>כותרת <input id="title" type="text" maxlength="200" required></label>
+    <label>תיאור <textarea id="description" maxlength="2000"></textarea></label>
+    <label>כתובת <input id="address" type="text" maxlength="200" required></label>
+    <div class="row">
+      <label>קו רוחב <input id="latitude" type="number" step="any" class="ltr"></label>
+      <label>קו אורך <input id="longitude" type="number" step="any" class="ltr"></label>
+    </div>
+
+    <div>
+      <h2>ערכים שהמקור מוסר</h2>
+      <p class="hint">"חריג" מסמן ערך מחוץ לטווח. "לסדרן בלבד" מסתיר את הערך מהטכנאי.</p>
+    </div>
+    <div class="fields" id="fields"></div>
+    <div><button type="button" class="link" id="add-field">+ ערך נוסף</button></div>
+
+    <p class="error" id="error" role="alert" hidden></p>
+    <div><button type="button" class="primary" id="send">שלח דיווח</button></div>
+  </section>
+
+  <section aria-labelledby="sent-title">
+    <h2 id="sent-title">דיווחים ששלחת</h2>
+    <p class="hint">"התקבל" (202) פירושו שה-Agent שמר את הדיווח ולקח אחריות למסור אותו. העמוד שואל על הקבלה עד שה-Backend מאשר ונוצר אירוע. האירוע מופיע מיד בקונסולת הסדרן.</p>
+    <div class="sent" id="sent"><p class="meta">עדיין לא נשלח דיווח.</p></div>
+  </section>
+</main>
+
+<script>
+  // Ready-made reports, around the demo data's town. A person may change any of them before sending.
+  // עברית: דיווחים מוכנים, באזור של נתוני ההדגמה. אפשר לשנות כל אחד מהם לפני השליחה.
+  const SCENARIOS = [
+    {
+      name: 'ירידת לחץ',
+      title: 'ירידת לחץ בקו ראשי',
+      description: 'חיישן הלחץ מדווח על ירידה חדה בקו הראשי.',
+      address: 'רח׳ ויצמן 120', latitude: 32.1789, longitude: 34.9075,
+      fields: [
+        { label: 'לחץ', value: '1.2 בר', abnormal: true },
+        { label: 'טווח תקין', value: '3.5–4.5 בר' },
+        { label: 'חיישן', value: 'PS-214' },
+      ],
+    },
+    {
+      name: 'דליפה ברחוב',
+      title: 'דליפת מים ברחוב',
+      description: 'תושב מדווח על מים שזורמים על הכביש ליד מכסה ביוב.',
+      address: 'רח׳ התע״ש 8', latitude: 32.1712, longitude: 34.9128,
+      fields: [
+        { label: 'עוצמה', value: 'זרימה חזקה', abnormal: true },
+        { label: 'טלפון מדווח', value: '050-0000000', dispatcherOnly: true },
+      ],
+    },
+    {
+      name: 'תקלה במשאבה',
+      title: 'משאבה נעצרה בתחנת השאיבה',
+      description: 'משאבה 3 עצרה ולא חזרה לפעולה אחרי ניסיון הפעלה מרחוק.',
+      address: 'תחנת שאיבה צפון, דרך השרון', latitude: 32.1918, longitude: 34.8987,
+      fields: [
+        { label: 'משאבה', value: 'P-3' },
+        { label: 'מצב', value: 'נעצרה', abnormal: true },
+        { label: 'זרם מנוע', value: '0 A', abnormal: true },
+      ],
+    },
+    {
+      name: 'צריכה חריגה',
+      title: 'צריכה חריגה במונה',
+      description: 'קריאת מונה מרחוק מראה צריכה גבוהה מהרגיל בשעות הלילה.',
+      address: 'רח׳ הגליל 15', latitude: 32.1835, longitude: 34.8952,
+      fields: [
+        { label: 'צריכה שעתית', value: '2.8 מ״ק', abnormal: true },
+        { label: 'ממוצע', value: '0.3 מ״ק' },
+      ],
+    },
+  ];
+
+  const STATUS_TEXT = {
+    pending: 'ממתין למסירה ל-Backend',
+    delivered: 'נמסר: נוצר אירוע',
+    blocked: 'נחסם: ה-Backend דחה את הדיווח',
+    refused: 'נדחה',
+  };
+
+  const KEY_STORAGE = 'fs-simulator-key';
+  const $ = (id) => document.getElementById(id);
+  let fields = [];
+  const sent = [];
+
+  // ── the key · המפתח ──
+
+  // Storage may be blocked (a private window); the page works without it.
+  // עברית: האחסון עלול להיות חסום (חלון פרטי); העמוד עובד גם בלעדיו.
+  try {
+    const saved = localStorage.getItem(KEY_STORAGE);
+    if (saved) { $('key').value = saved; $('remember').checked = true; }
+  } catch { /* nothing kept · לא נשמר דבר */ }
+
+  function rememberKey() {
+    try {
+      if ($('remember').checked) localStorage.setItem(KEY_STORAGE, $('key').value);
+      else localStorage.removeItem(KEY_STORAGE);
+    } catch { /* nothing kept · לא נשמר דבר */ }
+  }
+  $('remember').addEventListener('change', rememberKey);
+  $('key').addEventListener('change', rememberKey);
+  $('show-key').addEventListener('click', () => {
+    const shown = $('key').type === 'text';
+    $('key').type = shown ? 'password' : 'text';
+    $('show-key').textContent = shown ? 'הצג' : 'הסתר';
+  });
+
+  // ── the form · הטופס ──
+
+  function useScenario(index) {
+    const scenario = SCENARIOS[index];
+    $('title').value = scenario.title;
+    $('description').value = scenario.description;
+    $('address').value = scenario.address;
+    $('latitude').value = scenario.latitude;
+    $('longitude').value = scenario.longitude;
+    fields = scenario.fields.map((field) => ({ abnormal: false, dispatcherOnly: false, ...field }));
+    renderFields();
+    document.querySelectorAll('#scenarios button').forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+  }
+
+  SCENARIOS.forEach((scenario, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = scenario.name;
+    button.addEventListener('click', () => useScenario(index));
+    $('scenarios').append(button);
+  });
+
+  function renderFields() {
+    const list = $('fields');
+    list.replaceChildren();
+    fields.forEach((field, index) => {
+      const row = document.createElement('div');
+      row.className = 'field';
+      row.append(
+        textInput('שם הערך', field.label, (value) => (field.label = value)),
+        textInput('ערך', field.value, (value) => (field.value = value)),
+        checkbox('חריג', field.abnormal, (value) => (field.abnormal = value)),
+        checkbox('לסדרן בלבד', field.dispatcherOnly, (value) => (field.dispatcherOnly = value)),
+      );
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'link';
+      remove.textContent = 'הסר';
+      remove.addEventListener('click', () => { fields.splice(index, 1); renderFields(); });
+      row.append(remove);
+      list.append(row);
+    });
+  }
+
+  function textInput(label, value, onInput) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = value ?? '';
+    input.placeholder = label;
+    input.setAttribute('aria-label', label);
+    input.addEventListener('input', () => onInput(input.value));
+    return input;
+  }
+
+  function checkbox(label, checked, onChange) {
+    const wrapper = document.createElement('label');
+    wrapper.className = 'check';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = checked;
+    input.addEventListener('change', () => onChange(input.checked));
+    wrapper.append(input, label);
+    return wrapper;
+  }
+
+  $('add-field').addEventListener('click', () => {
+    fields.push({ label: '', value: '', abnormal: false, dispatcherOnly: false });
+    renderFields();
+  });
+
+  // ── sending · שליחה ──
+
+  // A new id for every report, so each send creates a new event. A repeat sends the same body.
+  // עברית: מזהה חדש לכל דיווח, כדי שכל שליחה תיצור אירוע חדש. שליחה חוזרת שולחת את אותו גוף.
+  function newExternalId() {
+    const time = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+    return `SIM-${time}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  }
+
+  function readReport() {
+    const number = (id) => ($(id).value === '' ? null : Number($(id).value));
+    return {
+      externalEventId: newExternalId(),
+      title: $('title').value.trim(),
+      description: $('description').value.trim(),
+      location: { address: $('address').value.trim(), latitude: number('latitude'), longitude: number('longitude') },
+      fields: fields.map((field) => ({
+        label: field.label.trim(), value: field.value.trim(), abnormal: field.abnormal, dispatcherOnly: field.dispatcherOnly,
+      })),
+    };
+  }
+
+  function problemOf(report) {
+    if (!$('key').value.trim()) return 'הקלידו את מפתח המקור.';
+    if (!report.title) return 'חסרה כותרת.';
+    if (!report.location.address) return 'חסרה כתובת.';
+    if (report.fields.some((field) => !field.label || !field.value)) return 'לכל ערך צריך שם וערך (או להסיר אותו).';
+    return null;
+  }
+
+  $('send').addEventListener('click', async () => {
+    const report = readReport();
+    const problem = problemOf(report);
+    $('error').hidden = !problem;
+    $('error').textContent = problem ?? '';
+    if (!problem) await send(report, null);
+  });
+
+  async function send(report, repeatOf) {
+    const entry = { report, repeatOf, status: 'sending', receiptId: null, eventId: null, message: '' };
+    sent.unshift(entry);
+    render();
+    $('send').disabled = true;
+    try {
+      const response = await fetch('../ingress/v1/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Api-Key': $('key').value.trim() },
+        body: JSON.stringify(report),
+      });
+      const body = await response.json().catch(() => null);
+      if (response.status === 202) {
+        Object.assign(entry, { status: body.status, receiptId: body.receiptId, eventId: body.eventId });
+        render();
+        if (entry.status === 'pending') follow(entry);
+      } else {
+        Object.assign(entry, { status: 'refused', message: refusal(response.status, body) });
+        render();
+      }
+    } catch {
+      Object.assign(entry, { status: 'refused', message: 'אין חיבור ל-Agent.' });
+      render();
+    } finally {
+      $('send').disabled = false;
+    }
+  }
+
+  function refusal(status, body) {
+    switch (status) {
+      case 401: return '401: המפתח אינו מוכר ל-Agent. שום דבר לא נשמר.';
+      case 400: return `400: הדיווח אינו תקין (${body?.title ?? ''}). שום דבר לא נשמר.`;
+      case 409: return '409: המזהה הזה כבר דווח עם תוכן אחר.';
+      case 503: return '503: הדיווח לא נשמר כרגע; שלחו שוב.';
+      default: return `${status}: ${body?.title ?? 'שגיאה'}`;
+    }
+  }
+
+  // Asks about the receipt until the Backend confirmed or refused, for up to two minutes.
+  // עברית: שואל על הקבלה עד שה-Backend אישר או סירב, עד שתי דקות.
+  async function follow(entry) {
+    for (let attempt = 0; attempt < 120 && entry.status === 'pending'; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      try {
+        const response = await fetch(`../ingress/v1/receipts/${entry.receiptId}`, { headers: { 'X-Api-Key': $('key').value.trim() } });
+        if (!response.ok) continue;
+        const receipt = await response.json();
+        Object.assign(entry, { status: receipt.status, eventId: receipt.eventId });
+        render();
+      } catch { /* try again on the next round · מנסים שוב בסבב הבא */ }
+    }
+  }
+
+  // ── the list of sent reports · רשימת הדיווחים שנשלחו ──
+
+  function render() {
+    const list = $('sent');
+    list.replaceChildren();
+    for (const entry of sent) {
+      const card = document.createElement('div');
+      card.className = 'report';
+
+      const top = document.createElement('div');
+      top.className = 'top';
+      const title = document.createElement('strong');
+      title.textContent = entry.report.title;
+      const badge = document.createElement('span');
+      badge.className = `badge ${entry.status}`;
+      badge.textContent = entry.status === 'sending' ? 'שולח…' : STATUS_TEXT[entry.status] ?? entry.status;
+      top.append(title, badge);
+      card.append(top);
+
+      card.append(meta(`externalEventId: ${entry.report.externalEventId}`));
+      if (entry.receiptId) card.append(meta(`receipt: ${entry.receiptId}`));
+      if (entry.eventId) card.append(meta(`event: ${entry.eventId}`));
+      if (entry.message) {
+        const message = document.createElement('div');
+        message.className = 'error';
+        message.textContent = entry.message;
+        card.append(message);
+      }
+
+      // A repeat of a report the Agent already has must get the same receipt and create nothing.
+      // עברית: שליחה חוזרת של דיווח שה-Agent כבר מכיר חייבת לקבל את אותה קבלה ולא ליצור דבר.
+      if (entry.repeatOf && entry.receiptId) {
+        const note = document.createElement('div');
+        note.className = 'note';
+        note.textContent = entry.receiptId === entry.repeatOf.receiptId
+          ? 'שליחה חוזרת: אותה קבלה, ולא נוצר אירוע שני.'
+          : 'שליחה חוזרת: קבלה שונה.';
+        card.append(note);
+      }
+
+      if (entry.receiptId && !entry.repeatOf) {
+        const again = document.createElement('button');
+        again.type = 'button';
+        again.className = 'link';
+        again.textContent = 'שלח שוב את אותו דיווח';
+        again.addEventListener('click', () => send(entry.report, entry));
+        const actions = document.createElement('div');
+        actions.append(again);
+        card.append(actions);
+      }
+
+      list.append(card);
+    }
+  }
+
+  function meta(text) {
+    const line = document.createElement('div');
+    line.className = 'meta ltr';
+    line.textContent = text;
+    return line;
+  }
+
+  useScenario(0);
+</script>
+</body>
+</html>

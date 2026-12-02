@@ -1,5 +1,6 @@
 using FieldService.Agent.Ingress;
 using FieldService.Agent.Outbox;
+using FieldService.Agent.Simulator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -50,6 +51,7 @@ if (configuration.GetValue<bool>("Database:MigrateOnStartup"))
 }
 
 app.MapIngress();
+app.MapSimulator();
 
 // "Ready" means the Agent can store a report. It does not depend on the Backend:
 // accepting reports while the Backend is down is the reason the Agent exists.

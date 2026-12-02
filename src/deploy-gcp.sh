@@ -108,13 +108,18 @@ fi
 generated_secret agent-key
 
 # The sources of the Agent: the same ids and names as in development, each with a key of its own.
+# The last one is for the reviewers, who report through the simulator page; its key can be
+# replaced or removed without touching the others.
 # עברית: המקורות של ה-Agent: אותם מזהים ושמות כמו בפיתוח, לכל אחד מפתח משלו.
+# האחרון מיועד לבודקים, שמדווחים דרך עמוד הסימולטור; אפשר להחליף או להסיר את המפתח שלו בלי
+# לגעת באחרים.
 SOURCES=(
   "pressure-sensors-acme|חיישני לחץ ACME"
   "call-center-106|מוקד 106"
   "scada-pumps|SCADA תחנות שאיבה"
   "meter-reading|קריאת מונים מרחוק"
   "field-reports|דיווח ידני"
+  "simulator|סימולטור"
 )
 for source in "${SOURCES[@]}"; do
   generated_secret "source-key-${source%%|*}"
@@ -188,6 +193,7 @@ AGENT_ENV="$(mktemp)"
 trap 'rm -f "$AGENT_ENV"' EXIT
 {
   echo 'Database__MigrateOnStartup: "true"'
+  echo 'Simulator__Enabled: "true"'
   echo "Backend__Url: \"$BACKEND_URL\""
   echo 'Agent__Name: "מוקד-צפון"'
 } >"$AGENT_ENV"
@@ -214,7 +220,8 @@ Done.
   Dispatcher console:  $BACKEND_URL/dispatcher/
   Technician app:      $BACKEND_URL/technician/
   Agent (reports):     $AGENT_URL/ingress/v1/events
+  Source simulator:    $AGENT_URL/simulator/
 
-The key of a source, to send a report (server/requests/send-event.http shows the body):
-  gcloud secrets versions access latest --secret=source-key-field-reports
+The key for the simulator (give it to the reviewers with the address above):
+  gcloud secrets versions access latest --secret=source-key-simulator
 EOF
