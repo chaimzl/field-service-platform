@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -17,8 +18,10 @@ const WRONG_APP_MESSAGES: Record<UserRole, string> = {
 };
 
 /**
- * The sign-in screen of both apps. Only users with the role of the current app are let in.
- * עברית: מסך הכניסה של שתי האפליקציות. נכנסים רק משתמשים שהתפקיד שלהם מתאים לאפליקציה הנוכחית.
+ * The sign-in screen of both apps. The server lets in only users with the role of the current app,
+ * and answers a successful sign-in with the session cookie and the user.
+ * עברית: מסך הכניסה של שתי האפליקציות. השרת מכניס רק משתמשים שהתפקיד שלהם מתאים לאפליקציה הנוכחית,
+ * ועונה לכניסה מוצלחת עם ה-cookie של הסשן ועם המשתמש.
  */
 @Component({
   selector: 'fs-login-page',
@@ -49,18 +52,15 @@ export class LoginPage {
     this.submitting.set(true);
 
     this.authApi.login(this.form.getRawValue()).subscribe({
-      next: (session) => {
+      next: (user) => {
         this.submitting.set(false);
-        if (session.user.role !== this.appRole) {
-          this.error.set(WRONG_APP_MESSAGES[this.appRole]);
-          return;
-        }
-        this.authStore.signIn(session);
+        this.authStore.signIn(user);
         void this.router.navigateByUrl('/');
       },
       error: (error: unknown) => {
         this.submitting.set(false);
-        this.error.set(errorMessage(error));
+        const wrongApp = error instanceof HttpErrorResponse && error.status === 403;
+        this.error.set(wrongApp ? WRONG_APP_MESSAGES[this.appRole] : errorMessage(error));
       },
     });
   }

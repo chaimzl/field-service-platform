@@ -2,18 +2,20 @@ import type { Express } from 'express';
 import type { Server } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { WebSocket, WebSocketServer } from 'ws';
-import { userFromToken } from './auth';
+import { CLIENT_PREFIXES, userFromCookies } from './auth';
 import type { MockUser } from './state';
 
 /**
  * A minimal SignalR hub, enough for the official @microsoft/signalr client to connect:
  * negotiate over HTTP, then a WebSocket that speaks the JSON hub protocol.
  * It only sends server-to-client invocations, which is all the contract defines.
+ * The user is identified by the session cookie, and each client connects under its own prefix.
  * The real server uses ASP.NET Core SignalR; the client code is the same for both.
  *
  * עברית: Hub מינימלי של SignalR, מספיק כדי שהלקוח הרשמי @microsoft/signalr יתחבר:
  * negotiate ב-HTTP, ואז WebSocket שמדבר את פרוטוקול ה-JSON של ה-hub.
  * הוא שולח רק קריאות מהשרת ללקוח, וזה כל מה שהחוזה מגדיר.
+ * המשתמש מזוהה לפי ה-cookie של הסשן, וכל לקוח מתחבר תחת הקידומת שלו.
  * השרת האמיתי משתמש ב-ASP.NET Core SignalR; קוד הלקוח זהה לשניהם.
  */
 const HUB_PATH = '/hubs/events';
@@ -44,21 +46,26 @@ export function sendToUsers(userIds: string[], method: string, payload: unknown)
 }
 
 export function attachHub(app: Express, server: Server): void {
-  app.post(`${HUB_PATH}/negotiate`, (_req, res) => {
-    const connectionId = randomUUID();
-    res.send({
-      negotiateVersion: 1,
-      connectionId,
-      connectionToken: connectionId,
-      availableTransports: [{ transport: 'WebSockets', transferFormats: ['Text'] }],
-    });
-  });
+  const hubPaths = CLIENT_PREFIXES.map((prefix) => prefix + HUB_PATH);
+
+  app.post(
+    hubPaths.map((path) => `${path}/negotiate`),
+    (_req, res) => {
+      const connectionId = randomUUID();
+      res.send({
+        negotiateVersion: 1,
+        connectionId,
+        connectionToken: connectionId,
+        availableTransports: [{ transport: 'WebSockets', transferFormats: ['Text'] }],
+      });
+    },
+  );
 
   const sockets = new WebSocketServer({ noServer: true });
 
   server.on('upgrade', (request, rawSocket, head) => {
     const url = new URL(request.url ?? '', 'http://localhost');
-    const user = url.pathname === HUB_PATH ? userFromToken(url.searchParams.get('access_token')) : null;
+    const user = hubPaths.includes(url.pathname) ? userFromCookies(request.headers.cookie) : null;
     if (!user) {
       rawSocket.destroy();
       return;

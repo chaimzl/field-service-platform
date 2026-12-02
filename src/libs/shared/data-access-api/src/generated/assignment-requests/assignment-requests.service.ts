@@ -89,7 +89,7 @@ export class AssignmentRequestsService {
      options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.get<TData>(
-      `/api/assignment-requests`,{
+      `api/assignment-requests`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -98,7 +98,7 @@ export class AssignmentRequestsService {
 
     if (options?.observe === 'response') {
       return this.http.get<TData>(
-      `/api/assignment-requests`,{
+      `api/assignment-requests`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -106,7 +106,7 @@ export class AssignmentRequestsService {
     }
 
     return this.http.get<TData>(
-      `/api/assignment-requests`,{
+      `api/assignment-requests`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -126,7 +126,7 @@ export class AssignmentRequestsService {
     createAssignmentRequest: CreateAssignmentRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/assignment-requests`,
+      `api/events/${eventId}/assignment-requests`,
       createAssignmentRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -136,7 +136,7 @@ export class AssignmentRequestsService {
 
     if (options?.observe === 'response') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/assignment-requests`,
+      `api/events/${eventId}/assignment-requests`,
       createAssignmentRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -145,7 +145,7 @@ export class AssignmentRequestsService {
     }
 
     return this.http.post<TData>(
-      `/api/events/${eventId}/assignment-requests`,
+      `api/events/${eventId}/assignment-requests`,
       createAssignmentRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
@@ -162,7 +162,7 @@ export class AssignmentRequestsService {
     requestId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.delete<TData>(
-      `/api/assignment-requests/${requestId}`,{
+      `api/assignment-requests/${requestId}`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -171,7 +171,7 @@ export class AssignmentRequestsService {
 
     if (options?.observe === 'response') {
       return this.http.delete<TData>(
-      `/api/assignment-requests/${requestId}`,{
+      `api/assignment-requests/${requestId}`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -179,7 +179,7 @@ export class AssignmentRequestsService {
     }
 
     return this.http.delete<TData>(
-      `/api/assignment-requests/${requestId}`,{
+      `api/assignment-requests/${requestId}`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -200,7 +200,7 @@ export class AssignmentRequestsService {
     decideAssignmentRequestBody: DecideAssignmentRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
-      `/api/assignment-requests/${requestId}/decision`,
+      `api/assignment-requests/${requestId}/decision`,
       decideAssignmentRequestBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -210,7 +210,7 @@ export class AssignmentRequestsService {
 
     if (options?.observe === 'response') {
       return this.http.post<TData>(
-      `/api/assignment-requests/${requestId}/decision`,
+      `api/assignment-requests/${requestId}/decision`,
       decideAssignmentRequestBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -219,7 +219,7 @@ export class AssignmentRequestsService {
     }
 
     return this.http.post<TData>(
-      `/api/assignment-requests/${requestId}/decision`,
+      `api/assignment-requests/${requestId}/decision`,
       decideAssignmentRequestBody,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',

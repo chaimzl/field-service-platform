@@ -2,9 +2,13 @@
   "name": "field-service-platform",
   "version": "0.0.0",
   "scripts": {
+    "start:server": "nx serve server",
+    "start:agent": "nx run server:serve-agent",
     "start:mock": "nx serve mock-api",
     "start:dispatcher": "nx serve dispatcher-web",
     "start:technician": "nx serve technician-pwa",
+    "start:dispatcher:mock": "nx run dispatcher-web:serve-mock",
+    "start:technician:mock": "nx run technician-pwa:serve-mock",
     "api:generate": "orval",
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint && node tools/check-comments.mjs",

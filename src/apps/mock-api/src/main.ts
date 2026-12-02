@@ -1,5 +1,6 @@
 import express from 'express';
 import { createServer } from 'node:http';
+import { CLIENT_PREFIXES } from './auth';
 import { sendToUsers, attachHub, onPresenceChange } from './hub';
 import { problemHandler } from './problem';
 import { api } from './routes';
@@ -8,11 +9,13 @@ import { dispatchers, state } from './state';
 
 /**
  * Mock of the Field Event Management server, for developing and testing the clients.
- * It implements contract/openapi.yaml in memory: REST under /api, SignalR hub under /hubs/events.
+ * It implements contract/openapi.yaml in memory: REST under /api, SignalR hub under /hubs/events,
+ * both also under the prefix of each client (/dispatcher, /technician), as the real server serves them.
  * State resets on every restart.
  *
  * עברית: שרת דמה (mock) של שרת ניהול אירועי השטח, לפיתוח ולבדיקה של הלקוחות.
- * הוא מממש את contract/openapi.yaml בזיכרון: REST תחת /api, ו-hub של SignalR תחת /hubs/events.
+ * הוא מממש את contract/openapi.yaml בזיכרון: REST תחת /api, ו-hub של SignalR תחת /hubs/events,
+ * שניהם גם תחת הקידומת של כל לקוח (/dispatcher, /technician), כפי שהשרת האמיתי מגיש אותם.
  * המצב מתאפס בכל הפעלה מחדש.
  */
 const PORT = Number(process.env['PORT'] ?? 3000);
@@ -21,7 +24,10 @@ const NEW_EVENT_EVERY_MS = Number(process.env['MOCK_EVENT_INTERVAL_MS'] ?? 90_00
 const app = express();
 app.use(express.json());
 app.get('/health', (_req, res) => void res.send({ status: 'ok' }));
-app.use('/api', api);
+app.use(
+  CLIENT_PREFIXES.map((prefix) => `${prefix}/api`),
+  api,
+);
 app.use('/mock', mockControls);
 app.use(problemHandler);
 

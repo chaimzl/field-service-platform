@@ -1,0 +1,74 @@
+{
+  "name": "server",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "server/src",
+  "tags": ["scope:server", "type:app"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet build",
+        "cwd": "server"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet test",
+        "cwd": "server"
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet run --project src/FieldService.Backend",
+        "cwd": "server"
+      }
+    },
+    "serve-agent": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet run --project src/FieldService.Agent",
+        "cwd": "server"
+      }
+    },
+    "serve-e2e": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "build",
+        {
+          "projects": ["dispatcher-web", "technician-pwa"],
+          "target": "build"
+        }
+      ],
+      "options": {
+        "command": "dotnet run --no-build --no-launch-profile --project src/FieldService.Backend --urls https://localhost:5180",
+        "cwd": "server",
+        "env": {
+          "ASPNETCORE_ENVIRONMENT": "Development",
+          "Database__File": "../../.data/backend-e2e.mdf",
+          "Database__Name": "FieldService_BackendE2E"
+        }
+      }
+    },
+    "serve-agent-e2e": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "dotnet run --no-build --no-launch-profile --project src/FieldService.Agent --urls https://localhost:5190",
+        "cwd": "server",
+        "env": {
+          "ASPNETCORE_ENVIRONMENT": "Development",
+          "Database__File": "../../.data/agent-e2e.mdf",
+          "Database__Name": "FieldService_AgentE2E",
+          "Backend__Url": "https://localhost:5180"
+        }
+      }
+    }
+  }
+}

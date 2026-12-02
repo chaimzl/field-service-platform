@@ -15,6 +15,7 @@ export const ProblemCode = {
   validation_failed: 'validation_failed',
   invalid_transition: 'invalid_transition',
   version_conflict: 'version_conflict',
+  assignment_changed: 'assignment_changed',
   already_assigned: 'already_assigned',
   already_requested: 'already_requested',
   request_already_decided: 'request_already_decided',

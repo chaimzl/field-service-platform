@@ -3,7 +3,8 @@
  */
 
 /**
- * How the notification reached the user.
+ * How the notification reached the user: `live` - a connected client confirmed it;
+ * `push` - sent as Web Push; `stored` - neither yet, it waits in the list.
  */
 export type NotificationChannel = typeof NotificationChannel[keyof typeof NotificationChannel];
 

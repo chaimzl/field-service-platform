@@ -9,7 +9,7 @@ import type {
 import { sendToUsers } from './hub';
 import { notify } from './notifications';
 import { forbidden, notFound, ProblemError } from './problem';
-import { dispatchers, isActive, nextId, state, toEventFor, type MockUser, type StoredEvent } from './state';
+import { dispatchers, isActive, nextId, state, type MockUser, type StoredEvent } from './state';
 
 type Actor = 'dispatcher' | 'assignee' | 'dispatcherOrAssignee';
 
@@ -56,9 +56,7 @@ export function assign(user: MockUser, eventId: string, { technicianId, expected
 
   const technician = findTechnician(technicianId);
   changeStatus(event, 'assigned', user, { assignee: technician });
-  event.assignee = { id: technician.id, name: technician.name };
-  event.assignedAt = new Date().toISOString();
-  event.acknowledged = false;
+  giveTo(event, technician);
 
   publish(event);
   notify([technician.id], {
@@ -81,11 +79,10 @@ export function transfer(user: MockUser, eventId: string, { technicianId, expect
 
   const technician = findTechnician(technicianId);
   changeStatus(event, 'assigned', user, { assignee: technician, previousAssignee: previous, note });
-  event.assignee = { id: technician.id, name: technician.name };
-  event.assignedAt = new Date().toISOString();
-  event.acknowledged = false;
+  giveTo(event, technician);
 
-  publish(event, [previous.id]);
+  publish(event);
+  sendToUsers([previous.id], 'EventAccessRevoked', { eventId });
   notify([previous.id], {
     kind: 'eventTransferredAway',
     eventId,
@@ -101,7 +98,11 @@ export function transfer(user: MockUser, eventId: string, { technicianId, expect
   return event;
 }
 
-export function transition(user: MockUser, eventId: string, { to, note, expectedVersion }: TransitionRequest): StoredEvent {
+export function transition(
+  user: MockUser,
+  eventId: string,
+  { to, note, expectedVersion, expectedAssignment }: TransitionRequest,
+): StoredEvent {
   const event = findEvent(eventId);
   if (expectedVersion !== undefined) requireVersion(event, expectedVersion);
 
@@ -117,6 +118,12 @@ export function transition(user: MockUser, eventId: string, { to, note, expected
     (actor === 'assignee' && isAssignee) ||
     (actor === 'dispatcherOrAssignee' && (isDispatcher || isAssignee));
   if (!allowed) throw forbidden('You may not make this status change');
+
+  // A command the technician gave during an earlier round of work on this event.
+  // עברית: פקודה שהטכנאי נתן בסבב עבודה קודם על האירוע הזה.
+  if (expectedAssignment !== undefined && expectedAssignment !== event.assignmentNumber) {
+    throw new ProblemError(409, 'assignment_changed', 'The event was assigned again after this command was given');
+  }
 
   changeStatus(event, to, user, { note });
   if (to === 'done' || to === 'cancelled') event.closedAt = new Date().toISOString();
@@ -186,7 +193,6 @@ export function sendMessage(user: MockUser, eventId: string, text: string): Mess
   const recipients = audience(event).filter((id) => id !== user.id);
   recipients.forEach((id) => (event.unreadBy[id] = (event.unreadBy[id] ?? 0) + 1));
 
-  sendToUsers(audience(event), 'MessageAdded', message);
   publish(event);
 
   const notifyIds = isDispatcher ? (event.assignee ? [event.assignee.id] : []) : dispatcherIds();
@@ -198,19 +204,18 @@ export function markMessagesRead(user: MockUser, eventId: string): void {
   const event = findEvent(eventId);
   if (event.unreadBy[user.id]) {
     event.unreadBy[user.id] = 0;
-    sendToUsers([user.id], 'EventUpdated', toEventFor(user, event));
+    sendToUsers([user.id], 'EventChanged', { eventId });
   }
 }
 
 /**
- * Sends the event to everyone who may see it, each with their own view of it.
- * עברית: שולח את האירוע לכל מי שרשאי לראות אותו, לכל אחד בתצוגה שמותרת לו.
+ * Tells everyone who may see the event that it is new or that it changed. The message carries only
+ * the id; each client then reads the event through the API, in the view its user is allowed.
+ * עברית: מודיע לכל מי שרשאי לראות את האירוע שהוא חדש או שהוא השתנה. ההודעה נושאת רק את המזהה;
+ * כל לקוח קורא אז את האירוע דרך ה-API, בתצוגה שמותרת למשתמש שלו.
  */
-export function publish(event: StoredEvent, alsoTo: string[] = [], method: 'EventUpdated' | 'EventCreated' = 'EventUpdated'): void {
-  const recipientIds = new Set([...audience(event), ...alsoTo]);
-  for (const user of state.users) {
-    if (recipientIds.has(user.id)) sendToUsers([user.id], method, toEventFor(user, event));
-  }
+export function publish(event: StoredEvent, method: 'EventChanged' | 'EventCreated' = 'EventChanged'): void {
+  sendToUsers(audience(event), method, { eventId: event.id });
 }
 
 function audience(event: StoredEvent): string[] {
@@ -238,6 +243,17 @@ function changeStatus(
   event.history.push(change);
   event.status = to;
   event.version++;
+}
+
+/**
+ * The event goes to a technician: on assign and on transfer. Each time is a new assignment number.
+ * עברית: האירוע עובר לטכנאי: בהקצאה ובהעברה. כל פעם היא מספר הקצאה (assignment number) חדש.
+ */
+function giveTo(event: StoredEvent, technician: MockUser): void {
+  event.assignee = { id: technician.id, name: technician.name };
+  event.assignedAt = new Date().toISOString();
+  event.acknowledged = false;
+  event.assignmentNumber++;
 }
 
 function requireDispatcher(user: MockUser): void {

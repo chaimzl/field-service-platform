@@ -20,7 +20,7 @@ export default defineConfig({
       target: './libs/shared/data-access-api/src/generated',
       schemas: './libs/shared/api-models/src/generated',
       client: 'angular',
-      baseUrl: '/api',
+      baseUrl: 'api',
       clean: true,
       prettier: true,
       override: {

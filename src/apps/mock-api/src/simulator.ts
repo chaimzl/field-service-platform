@@ -41,6 +41,7 @@ export function createIncomingEvent(template: EventTemplate = randomTemplate()):
     fields: template.fields,
     assignee: null,
     version: 1,
+    assignmentNumber: 0,
     createdAt: created.at,
     assignedAt: null,
     closedAt: null,
@@ -52,7 +53,7 @@ export function createIncomingEvent(template: EventTemplate = randomTemplate()):
   };
   state.events.unshift(event);
 
-  publish(event, [], 'EventCreated');
+  publish(event, 'EventCreated');
   notify(
     dispatchers().map((d) => d.id),
     { kind: 'eventCreated', eventId: event.id, title: event.title, body: `${source.name} · ${event.location.address}` },

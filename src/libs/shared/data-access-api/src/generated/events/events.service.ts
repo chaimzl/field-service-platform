@@ -168,7 +168,7 @@ export class EventsService {
 
     if (options?.observe === 'events') {
       return this.http.get<TData>(
-      `/api/events`,{
+      `api/events`,{
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
         params: filteredParams,}
@@ -177,7 +177,7 @@ export class EventsService {
 
     if (options?.observe === 'response') {
       return this.http.get<TData>(
-      `/api/events`,{
+      `api/events`,{
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
         params: filteredParams,}
@@ -185,7 +185,7 @@ export class EventsService {
     }
 
     return this.http.get<TData>(
-      `/api/events`,{
+      `api/events`,{
     ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
         params: filteredParams,}
@@ -201,7 +201,7 @@ export class EventsService {
      options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.get<TData>(
-      `/api/events/unassigned`,{
+      `api/events/unassigned`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -210,7 +210,7 @@ export class EventsService {
 
     if (options?.observe === 'response') {
       return this.http.get<TData>(
-      `/api/events/unassigned`,{
+      `api/events/unassigned`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -218,7 +218,7 @@ export class EventsService {
     }
 
     return this.http.get<TData>(
-      `/api/events/unassigned`,{
+      `api/events/unassigned`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -234,7 +234,7 @@ export class EventsService {
     eventId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.get<TData>(
-      `/api/events/${eventId}`,{
+      `api/events/${eventId}`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -243,7 +243,7 @@ export class EventsService {
 
     if (options?.observe === 'response') {
       return this.http.get<TData>(
-      `/api/events/${eventId}`,{
+      `api/events/${eventId}`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -251,7 +251,7 @@ export class EventsService {
     }
 
     return this.http.get<TData>(
-      `/api/events/${eventId}`,{
+      `api/events/${eventId}`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }
@@ -272,7 +272,7 @@ export class EventsService {
     assignRequest: AssignRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/assign`,
+      `api/events/${eventId}/assign`,
       assignRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -282,7 +282,7 @@ export class EventsService {
 
     if (options?.observe === 'response') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/assign`,
+      `api/events/${eventId}/assign`,
       assignRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -291,7 +291,7 @@ export class EventsService {
     }
 
     return this.http.post<TData>(
-      `/api/events/${eventId}/assign`,
+      `api/events/${eventId}/assign`,
       assignRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
@@ -313,7 +313,7 @@ export class EventsService {
     transferRequest: TransferRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/transfer`,
+      `api/events/${eventId}/transfer`,
       transferRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -323,7 +323,7 @@ export class EventsService {
 
     if (options?.observe === 'response') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/transfer`,
+      `api/events/${eventId}/transfer`,
       transferRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -332,7 +332,7 @@ export class EventsService {
     }
 
     return this.http.post<TData>(
-      `/api/events/${eventId}/transfer`,
+      `api/events/${eventId}/transfer`,
       transferRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
@@ -353,7 +353,7 @@ export class EventsService {
     transitionRequest: TransitionRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/transition`,
+      `api/events/${eventId}/transition`,
       transitionRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -363,7 +363,7 @@ export class EventsService {
 
     if (options?.observe === 'response') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/transition`,
+      `api/events/${eventId}/transition`,
       transitionRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -372,7 +372,7 @@ export class EventsService {
     }
 
     return this.http.post<TData>(
-      `/api/events/${eventId}/transition`,
+      `api/events/${eventId}/transition`,
       transitionRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
@@ -393,7 +393,7 @@ export class EventsService {
     setPriorityRequest: SetPriorityRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.put<TData>(
-      `/api/events/${eventId}/priority`,
+      `api/events/${eventId}/priority`,
       setPriorityRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -403,7 +403,7 @@ export class EventsService {
 
     if (options?.observe === 'response') {
       return this.http.put<TData>(
-      `/api/events/${eventId}/priority`,
+      `api/events/${eventId}/priority`,
       setPriorityRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -412,7 +412,7 @@ export class EventsService {
     }
 
     return this.http.put<TData>(
-      `/api/events/${eventId}/priority`,
+      `api/events/${eventId}/priority`,
       setPriorityRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
@@ -429,7 +429,7 @@ export class EventsService {
     eventId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/acknowledge`,
+      `api/events/${eventId}/acknowledge`,
       undefined,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -439,7 +439,7 @@ export class EventsService {
 
     if (options?.observe === 'response') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/acknowledge`,
+      `api/events/${eventId}/acknowledge`,
       undefined,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -448,7 +448,7 @@ export class EventsService {
     }
 
     return this.http.post<TData>(
-      `/api/events/${eventId}/acknowledge`,
+      `api/events/${eventId}/acknowledge`,
       undefined,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',

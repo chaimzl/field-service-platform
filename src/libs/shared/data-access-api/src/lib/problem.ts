@@ -12,6 +12,7 @@ const MESSAGES: Record<ProblemCode, string> = {
   validation_failed: 'הנתונים שנשלחו אינם תקינים',
   invalid_transition: 'המעבר הזה לא אפשרי במצב הנוכחי של האירוע',
   version_conflict: 'האירוע השתנה בזמן שעבדת עליו. הנתונים עודכנו, אפשר לנסות שוב',
+  assignment_changed: 'האירוע הוקצה מחדש אחרי שביצעת את הפעולה, ולכן היא לא נשמרה',
   already_assigned: 'האירוע כבר הוקצה',
   already_requested: 'כבר נשלחה בקשה לאירוע הזה',
   request_already_decided: 'הבקשה כבר טופלה',

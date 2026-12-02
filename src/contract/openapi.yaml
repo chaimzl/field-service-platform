@@ -1,14 +1,32 @@
 openapi: 3.0.3
 info:
   title: Field Event Management API
-  version: 0.1.0
+  version: 0.3.0
   description: |
     Contract between the server and the two web clients (dispatcher, technician).
     The clients generate their types and REST calls from this file with Orval.
 
+    ## Addresses
+    Both clients are served from one origin: the dispatcher console under `/dispatcher/` and the
+    technician app under `/technician/`. Each client calls the API and the hub under its own
+    prefix (`/dispatcher/api/...`, `/technician/hubs/events`). The server removes the prefix,
+    so the paths below are the same for both. The prefix only decides which session cookie the
+    browser sends; what a user may do is always decided by the role of the signed-in user.
+
+    ## Session
+    `POST /auth/login` starts a session and sets two cookies, both limited to the client's prefix:
+
+    * `fs.session` - the session itself. `HttpOnly`, `SameSite=Strict`; scripts cannot read it.
+    * `XSRF-TOKEN` - a random value the client must send back in the `X-XSRF-TOKEN` header on
+      every call that changes something (`POST`, `PUT`, `DELETE`). A call without it is rejected
+      with `403`. This is what stops another site from acting in the user's name.
+
+    A client signs in only users of its own role: a technician cannot sign in to the console.
+    Every call except `POST /auth/login` needs the session cookie; without it the answer is `401`.
+
     ## Roles
-    Every call except `POST /auth/login` needs a bearer token. The server decides what a
-    user may see and do from the role in the token; the client never sends a role.
+    The server decides what a user may see and do from the role of the signed-in user; the
+    client never sends a role.
 
     * **dispatcher** sees every event and may assign, transfer, mark priority, close and cancel.
     * **technician** sees only the events assigned to them, plus the list of unassigned
@@ -30,9 +48,19 @@ info:
     Any other transition is rejected with `409` and code `invalid_transition`.
 
     ## Concurrency
-    Each event carries a `version` that grows by one on every change. Commands accept
-    `expectedVersion`; when it no longer matches, the server answers `409` with code
+    Each event carries a `version` that grows by one whenever its status, its assignee or its
+    priority changes. Messages and read markers do not change it.
+
+    Dispatcher commands send `expectedVersion`, because two dispatchers may act on the same event
+    at the same moment; when it no longer matches, the server answers `409` with code
     `version_conflict` and the client reloads the event.
+
+    Technician commands do not send it, so a technician can queue several commands while offline:
+    each of them changes the version, and the later ones would all be refused. They send
+    `expectedAssignment` instead: the `assignmentNumber` the event had when the technician gave
+    the command. The number grows by one on every assign and every transfer. A command given
+    during an earlier round of work - before the event was transferred away and came back - no
+    longer matches, and the server answers `409` with code `assignment_changed`.
 
     ## Offline replay (technician)
     The technician app queues commands while offline and replays them later. Each queued
@@ -40,27 +68,44 @@ info:
     is not applied twice.
 
     ## Real time (SignalR)
-    Hub URL: `/hubs/events` (token passed as `access_token`). The server pushes:
+    Hub URL: `/hubs/events`, authenticated by the session cookie. Hub messages are **thin**: they
+    carry ids only, and the client reads the data through the REST API, where the server applies
+    the caller's permissions. A message that was missed is not repeated; after every (re)connection
+    the client reloads its lists.
 
-    | Method | Payload | Sent to |
-    |---|---|---|
-    | `EventCreated` | `FieldEvent` | dispatchers |
-    | `EventUpdated` | `FieldEvent` | dispatchers, the assigned technician, a technician who just lost the event |
-    | `MessageAdded` | `Message` | dispatchers, the assigned technician |
-    | `AssignmentRequestChanged` | `AssignmentRequest` | dispatchers, the requesting technician |
-    | `TechnicianPresenceChanged` | `TechnicianPresence` | dispatchers |
-    | `NotificationReceived` | `UserNotification` | the user it belongs to |
+    | Method | Payload | Sent to | The client then |
+    |---|---|---|---|
+    | `EventCreated` | `EventRef` | dispatchers | reads the event |
+    | `EventChanged` | `EventRef` | dispatchers, the assigned technician | reads the event again |
+    | `EventAccessRevoked` | `EventRef` | a technician who just lost the event | drops its copy |
+    | `AssignmentRequestChanged` | `AssignmentRequestRef` | dispatchers, the requesting technician | reloads the requests |
+    | `TechnicianPresenceChanged` | `TechnicianPresence` | dispatchers | updates the technician |
+    | `NotificationAvailable` | `NotificationRef` | the user it belongs to | reads the notification, shows it, confirms receipt |
 
-    A user with no open hub connection gets the same notification as a Web Push message,
-    if a device is registered. Either way the notification is stored and returned by
-    `GET /notifications`.
+    `EventChanged` is sent for every change of what `GET /events/{eventId}` returns: status,
+    assignee, priority, a new message.
 
-    Clicking a push notification opens `/notifications/open?kind={kind}&eventId={eventId}` in the
-    client. The server only says what the notification is about; each client maps it to a screen.
+    ## Notifications: two channels
+    Every notification is stored and returned by `GET /notifications`. Delivery:
+
+    1. A user with an open hub connection gets `NotificationAvailable`. The client reads the
+       notification (`GET /notifications/{id}`), shows it, and only then confirms with
+       `POST /notifications/{id}/received`.
+    2. If that confirmation does not arrive within a few seconds, or the user has no open
+       connection, the server sends the notification as a Web Push message to the user's
+       registered devices.
+
+    The confirmation reduces duplicates; it does not rule them out. A Web Push message may already
+    be on its way when the confirmation arrives, so a client treats the notification id as the
+    identity and shows each notification once.
+
+    Clicking a push notification opens `notifications/open?kind={kind}&eventId={eventId}`, relative
+    to the client's prefix. The server only says what the notification is about; each client maps
+    it to a screen.
 servers:
   - url: /api
 security:
-  - bearerAuth: []
+  - sessionCookie: []
 tags:
   - name: auth
   - name: events
@@ -76,6 +121,7 @@ paths:
       tags: [auth]
       operationId: login
       summary: Sign in with user name and password
+      description: Sets the session cookie and the `XSRF-TOKEN` cookie. Returns the signed-in user.
       security: []
       requestBody:
         required: true
@@ -87,8 +133,17 @@ paths:
           description: Signed in
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/LoginResponse' }
+              schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: End the session and delete its cookies
+      responses:
+        '204': { description: Signed out }
 
   /auth/me:
     get:
@@ -384,6 +439,46 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/UserNotification' }
 
+  /notifications/{notificationId}:
+    parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [notifications]
+      operationId: getNotification
+      summary: Read one notification
+      description: |
+        Called by a connected client after `NotificationAvailable`. Reading does not confirm
+        anything: the client confirms with `POST /notifications/{id}/received` once it has shown
+        the notification.
+      responses:
+        '200':
+          description: The notification
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserNotification' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /notifications/{notificationId}/received:
+    parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [notifications]
+      operationId: confirmNotificationReceived
+      summary: Confirm that a notification reached the screen
+      description: |
+        Called by a connected client after it read the notification and showed it. The server
+        records the receipt and does not send the same notification as a Web Push message.
+        "Received" is not "read": the user may not have opened it yet.
+      responses:
+        '204': { description: Recorded }
+        '404': { $ref: '#/components/responses/Problem' }
+
   /notifications/read:
     post:
       tags: [notifications]
@@ -437,10 +532,10 @@ paths:
 
 components:
   securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: fs.session
 
   parameters:
     EventId:
@@ -499,14 +594,6 @@ components:
         username: { type: string }
         password: { type: string, format: password }
 
-    LoginResponse:
-      type: object
-      required: [accessToken, expiresAt, user]
-      properties:
-        accessToken: { type: string }
-        expiresAt: { type: string, format: date-time }
-        user: { $ref: '#/components/schemas/User' }
-
     EventStatus:
       type: string
       enum: [new, assigned, inProgress, waitingForInfo, done, cancelled]
@@ -550,7 +637,7 @@ components:
 
     FieldEvent:
       type: object
-      required: [id, title, status, priority, location, source, fields, version, createdAt, acknowledged, unreadMessages]
+      required: [id, title, status, priority, location, source, fields, version, assignmentNumber, createdAt, acknowledged, unreadMessages]
       properties:
         id: { type: string, example: EV-1873 }
         title: { type: string }
@@ -569,6 +656,12 @@ components:
           allOf: [{ $ref: '#/components/schemas/UserRef' }]
           nullable: true
         version: { type: integer, format: int32 }
+        assignmentNumber:
+          type: integer
+          format: int32
+          description: >-
+            How many times the event was given to a technician (assign or transfer). Zero while
+            it was never assigned.
         createdAt: { type: string, format: date-time }
         assignedAt: { type: string, format: date-time, nullable: true }
         closedAt: { type: string, format: date-time, nullable: true }
@@ -658,7 +751,13 @@ components:
         expectedVersion:
           type: integer
           format: int32
-          description: Omitted by the technician's offline replay, where the transition rule alone decides.
+          description: Sent by a dispatcher. A technician omits it and sends `expectedAssignment`.
+        expectedAssignment:
+          type: integer
+          format: int32
+          description: >-
+            Sent by a technician: the `assignmentNumber` of the event when the command was given.
+            When the event was assigned again since, the server answers `assignment_changed`.
 
     SetPriorityRequest:
       type: object
@@ -697,6 +796,28 @@ components:
         technicianId: { type: string }
         online: { type: boolean }
         lastSeenAt: { type: string, format: date-time, nullable: true }
+
+    EventRef:
+      type: object
+      description: Hub payload. Points at an event; the data is read through the REST API.
+      required: [eventId]
+      properties:
+        eventId: { type: string, example: EV-1873 }
+
+    AssignmentRequestRef:
+      type: object
+      description: Hub payload. Points at a request that was created or decided.
+      required: [requestId, eventId]
+      properties:
+        requestId: { type: string }
+        eventId: { type: string, example: EV-1873 }
+
+    NotificationRef:
+      type: object
+      description: Hub payload. Points at a notification waiting for the user.
+      required: [notificationId]
+      properties:
+        notificationId: { type: string }
 
     AssignmentRequestStatus:
       type: string
@@ -744,7 +865,9 @@ components:
 
     NotificationChannel:
       type: string
-      description: How the notification reached the user.
+      description: |
+        How the notification reached the user: `live` - a connected client confirmed it;
+        `push` - sent as Web Push; `stored` - neither yet, it waits in the list.
       enum: [live, push, stored]
 
     UserNotification:
@@ -804,6 +927,7 @@ components:
         - validation_failed
         - invalid_transition
         - version_conflict
+        - assignment_changed
         - already_assigned
         - already_requested
         - request_already_decided

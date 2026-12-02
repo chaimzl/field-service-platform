@@ -18,25 +18,27 @@ import {
   TechniciansService,
 } from '@field-service/shared/data-access-api';
 import { byPriorityThenNewest, isActive } from '@field-service/shared/util-events';
-import { catchError, forkJoin, Observable, tap, throwError } from 'rxjs';
+import { catchError, EMPTY, forkJoin, Observable, retry, tap, throwError, timer } from 'rxjs';
 
 /**
  * How long a just-arrived event is highlighted in the queue.
  * עברית: כמה זמן אירוע שזה עתה הגיע מודגש בתור.
  */
 const NEW_ARRIVAL_HIGHLIGHT_MS = 12_000;
+const REFRESH_RETRY_MS = 1000;
 
 /**
  * Everything the dispatcher console shows, in memory.
  *
- * It is loaded once over REST and then kept current by the SignalR messages, so every screen
- * reads the same signals. Commands go to the server; the store updates from the server's answer
- * and never guesses the result of a command.
+ * It is loaded once over REST and then kept current by the hub: a message says which event or
+ * request changed, and the store reads that one again. So every screen reads the same signals.
+ * Commands go to the server; the store updates from the server's answer and never guesses the
+ * result of a command.
  *
  * עברית: כל מה שקונסולת הסדרן מציגה, בזיכרון.
- * נטען פעם אחת ב-REST ונשמר מעודכן על ידי הודעות SignalR, כך שכל המסכים
- * קוראים את אותם signals. פקודות (commands) נשלחות לשרת; ה-store מתעדכן מתשובת השרת
- * ולעולם אינו מנחש את תוצאת הפקודה.
+ * נטען פעם אחת ב-REST ונשמר מעודכן על ידי ה-hub: הודעה אומרת איזה אירוע או בקשה השתנו,
+ * וה-store קורא אותם שוב. כך כל המסכים קוראים את אותם signals.
+ * פקודות (commands) נשלחות לשרת; ה-store מתעדכן מתשובת השרת ולעולם אינו מנחש את תוצאת הפקודה.
  */
 @Injectable({ providedIn: 'root' })
 export class DispatchStore {
@@ -90,13 +92,23 @@ export class DispatchStore {
   });
 
   constructor() {
-    this.realtime.on('EventCreated').pipe(takeUntilDestroyed()).subscribe((event) => this.onEventCreated(event));
-    this.realtime.on('EventUpdated').pipe(takeUntilDestroyed()).subscribe((event) => this.onEventUpdated(event));
-    this.realtime.on('MessageAdded').pipe(takeUntilDestroyed()).subscribe((message) => this.onMessageAdded(message));
+    // The hub says only which event or request changed; the data is read through the REST API.
+    // עברית: ה-hub אומר רק איזה אירוע או בקשה השתנו; הנתונים נקראים דרך ה-REST API.
+    this.realtime
+      .on('EventCreated')
+      .pipe(takeUntilDestroyed())
+      .subscribe(({ eventId }) => {
+        this.refreshEvent(eventId);
+        this.highlightArrival(eventId);
+      });
+    this.realtime
+      .on('EventChanged')
+      .pipe(takeUntilDestroyed())
+      .subscribe(({ eventId }) => this.refreshEvent(eventId));
     this.realtime
       .on('AssignmentRequestChanged')
       .pipe(takeUntilDestroyed())
-      .subscribe((request) => this.requests.update((list) => upsert(list, request)));
+      .subscribe(() => this.loadRequests());
     this.realtime
       .on('TechnicianPresenceChanged')
       .pipe(takeUntilDestroyed())
@@ -164,11 +176,11 @@ export class DispatchStore {
   }
 
   /**
-   * The stored message comes back over SignalR like everyone else's, so there is nothing to apply here.
-   * עברית: ההודעה שנשמרה חוזרת דרך SignalR כמו של כל אחד אחר, ולכן אין מה לעדכן כאן.
+   * The conversation on screen is read again from the server, so it shows the message as it was stored.
+   * עברית: השיחה שעל המסך נקראת שוב מהשרת, כך שהיא מציגה את ההודעה כפי שנשמרה.
    */
   sendMessage(eventId: string, text: string): Observable<Message> {
-    return this.messagesApi.sendMessage(eventId, { text });
+    return this.messagesApi.sendMessage(eventId, { text }).pipe(tap(() => this.refreshEvent(eventId)));
   }
 
   markMessagesRead(eventId: string): void {
@@ -192,7 +204,7 @@ export class DispatchStore {
    */
   private applyResult(eventId: string, request: Observable<FieldEvent>): Observable<FieldEvent> {
     return request.pipe(
-      tap((event) => this.onEventUpdated(event)),
+      tap((event) => this.applyEvent(event)),
       catchError((error: unknown) => {
         if (problemOf(error)?.code === 'version_conflict') this.refreshEvent(eventId);
         return throwError(() => error);
@@ -206,23 +218,46 @@ export class DispatchStore {
     if (open) this.openEventDetails(open.id);
   }
 
-  private refreshEvent(eventId: string): void {
-    this.eventsApi.getEvent(eventId).subscribe((details) => {
-      this.events.update((list) => upsert(list, details));
-      if (this.openEvent()?.id === eventId) this.openEvent.set(details);
-    });
+  private loadRequests(): void {
+    this.requestsApi.listAssignmentRequests().subscribe((requests) => this.requests.set(requests));
   }
 
-  private onEventCreated(event: FieldEvent): void {
-    this.events.update((list) => upsert(list, event));
+  /**
+   * Reads one event from the server and puts it in the list, and on the event screen when it is the open one.
+   * A hub message carries only the id, so a read that fails would leave the screen behind with nothing
+   * to correct it: a read that got no answer from the server is tried twice more. If those fail too,
+   * the connection is in trouble, and the reload on reconnect brings everything.
+   *
+   * עברית: קורא אירוע אחד מהשרת ומכניס אותו לרשימה, וגם למסך האירוע כשהוא האירוע הפתוח.
+   * הודעת hub נושאת רק את המזהה, ולכן קריאה שנכשלת הייתה משאירה את המסך מאחור בלי שמשהו יתקן אותו:
+   * קריאה שלא קיבלה תשובה מהשרת מנוסה עוד פעמיים. אם גם הן נכשלות, יש בעיה בחיבור,
+   * והטעינה מחדש בהתחברות חוזרת (reconnect) מביאה הכול.
+   */
+  private refreshEvent(eventId: string): void {
+    this.eventsApi
+      .getEvent(eventId)
+      .pipe(
+        retry({ count: 2, delay: (error) => (problemOf(error) ? throwError(() => error) : timer(REFRESH_RETRY_MS)) }),
+        catchError(() => EMPTY),
+      )
+      .subscribe((details) => {
+        this.events.update((list) => upsert(list, details));
+        if (this.openEventId() === eventId) this.openEvent.set(details);
+      });
+  }
 
-    this.newArrivalIds.update((ids) => new Set(ids).add(event.id));
+  private highlightArrival(eventId: string): void {
+    this.newArrivalIds.update((ids) => new Set(ids).add(eventId));
     setTimeout(() => {
-      this.newArrivalIds.update((ids) => new Set([...ids].filter((id) => id !== event.id)));
+      this.newArrivalIds.update((ids) => new Set([...ids].filter((id) => id !== eventId)));
     }, NEW_ARRIVAL_HIGHLIGHT_MS);
   }
 
-  private onEventUpdated(event: FieldEvent): void {
+  /**
+   * Stores the event that a command returned.
+   * עברית: שומר את האירוע שפקודה החזירה.
+   */
+  private applyEvent(event: FieldEvent): void {
     this.events.update((list) => upsert(list, event));
 
     const open = this.openEvent();
@@ -232,17 +267,9 @@ export class DispatchStore {
     // עברית: מחילים את השדות החדשים מיד, כדי שהפקודה הבאה תישלח עם הגרסה (version) הנוכחית.
     this.openEvent.set({ ...open, ...event });
 
-    // The open event also shows history, which the update does not carry: fetch the details again.
-    // עברית: האירוע הפתוח מציג גם היסטוריה, שהעדכון אינו נושא: מביאים שוב את הפרטים.
-    if (open.version !== event.version) this.openEventDetails(event.id);
-  }
-
-  private onMessageAdded(message: Message): void {
-    const open = this.openEvent();
-    const alreadyShown = open?.messages.some((m) => m.id === message.id);
-    if (open?.id === message.eventId && !alreadyShown) {
-      this.openEvent.set({ ...open, messages: [...open.messages, message] });
-    }
+    // The open event also shows history, which the command's answer does not carry: fetch the details again.
+    // עברית: האירוע הפתוח מציג גם היסטוריה, שתשובת הפקודה אינה נושאת: מביאים שוב את הפרטים.
+    if (open.version !== event.version) this.refreshEvent(event.id);
   }
 
   private onPresenceChanged(presence: TechnicianPresence): void {

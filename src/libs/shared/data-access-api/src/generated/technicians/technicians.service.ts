@@ -86,7 +86,7 @@ export class TechniciansService {
      options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.get<TData>(
-      `/api/technicians`,{
+      `api/technicians`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
       }
@@ -95,7 +95,7 @@ export class TechniciansService {
 
     if (options?.observe === 'response') {
       return this.http.get<TData>(
-      `/api/technicians`,{
+      `api/technicians`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
       }
@@ -103,7 +103,7 @@ export class TechniciansService {
     }
 
     return this.http.get<TData>(
-      `/api/technicians`,{
+      `api/technicians`,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
       }

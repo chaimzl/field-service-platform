@@ -92,7 +92,7 @@ export class MessagesService {
     sendMessageRequest: SendMessageRequest, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/messages`,
+      `api/events/${eventId}/messages`,
       sendMessageRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -102,7 +102,7 @@ export class MessagesService {
 
     if (options?.observe === 'response') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/messages`,
+      `api/events/${eventId}/messages`,
       sendMessageRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -111,7 +111,7 @@ export class MessagesService {
     }
 
     return this.http.post<TData>(
-      `/api/events/${eventId}/messages`,
+      `api/events/${eventId}/messages`,
       sendMessageRequest,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',
@@ -128,7 +128,7 @@ export class MessagesService {
     eventId: string, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
     if (options?.observe === 'events') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/messages/read`,
+      `api/events/${eventId}/messages/read`,
       undefined,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'events',
@@ -138,7 +138,7 @@ export class MessagesService {
 
     if (options?.observe === 'response') {
       return this.http.post<TData>(
-      `/api/events/${eventId}/messages/read`,
+      `api/events/${eventId}/messages/read`,
       undefined,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'response',
@@ -147,7 +147,7 @@ export class MessagesService {
     }
 
     return this.http.post<TData>(
-      `/api/events/${eventId}/messages/read`,
+      `api/events/${eventId}/messages/read`,
       undefined,{
         ...(options as Omit<NonNullable<typeof options>, 'observe'>),
         observe: 'body',

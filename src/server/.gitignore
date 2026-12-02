@@ -1,0 +1,6 @@
+bin/
+obj/
+# Local database files and generated development keys
+.data/
+*.user
+TestResults/

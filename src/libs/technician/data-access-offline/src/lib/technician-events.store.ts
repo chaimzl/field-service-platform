@@ -75,7 +75,7 @@ export class TechnicianEventsStore {
     await this.apply(
       event.id,
       { status: to, history: [...event.history, change] },
-      { kind: 'transition', eventId: event.id, to },
+      { kind: 'transition', eventId: event.id, to, assignment: event.assignmentNumber },
     );
   }
 

@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { DispatchStore } from '@field-service/dispatcher/data-access-dispatch';
-import { RealtimeService } from '@field-service/shared/data-access-api';
+import { AuthService, RealtimeService } from '@field-service/shared/data-access-api';
 import { NotificationsStore, PushRegistration } from '@field-service/shared/data-access-notifications';
 import { NotificationBell, NotificationToasts } from '@field-service/shared/feature-notifications';
 import { Alert, Icon, type IconName, PushCard, ToastOutlet, TopBar } from '@field-service/shared/ui-design-system';
 import { AuthStore, LOGIN_URL } from '@field-service/shared/util-auth';
+import { firstValueFrom } from 'rxjs';
 
 interface NavItem {
   path: string;
@@ -35,6 +36,7 @@ interface NavItem {
 })
 export class Shell implements OnInit, OnDestroy {
   private readonly auth = inject(AuthStore);
+  private readonly authApi = inject(AuthService);
   private readonly router = inject(Router);
   private readonly realtime = inject(RealtimeService);
   private readonly store = inject(DispatchStore);
@@ -68,10 +70,13 @@ export class Shell implements OnInit, OnDestroy {
 
   /**
    * Signing out also stops push notifications to this browser, so they never reach the next user.
+   * The server ends the session by removing its cookie; the app then forgets the user.
    * עברית: יציאה מהמערכת מפסיקה גם את התראות ה-Push לדפדפן הזה, כדי שלא יגיעו למשתמש הבא.
+   * השרת מסיים את הסשן על ידי הסרת ה-cookie שלו; האפליקציה שוכחת אז את המשתמש.
    */
   protected async signOut(): Promise<void> {
     await this.push.disable();
+    await firstValueFrom(this.authApi.logout()).catch(() => undefined);
     this.auth.signOut();
     void this.router.navigateByUrl(LOGIN_URL);
   }

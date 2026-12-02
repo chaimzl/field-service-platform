@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { PushRegistration } from '@field-service/shared/data-access-notifications';
 import { Avatar, Button, Icon, PushCard } from '@field-service/shared/ui-design-system';
 import { AuthStore } from '@field-service/shared/util-auth';
-import { Connectivity, TechnicianEventsStore, TechnicianSession } from '@field-service/technician/data-access-offline';
+import { Connectivity, TechnicianEventsStore } from '@field-service/technician/data-access-offline';
+import { SignOutFlow } from './sign-out-flow';
 
 /**
  * The technician's own page: who is signed in, notification settings and the connection state.
@@ -20,7 +21,7 @@ import { Connectivity, TechnicianEventsStore, TechnicianSession } from '@field-s
             <h1 class="text-[17px] font-semibold">{{ signedInUser.name }}</h1>
             <div class="caption">טכנאי</div>
           </div>
-          <button fsButton type="button" (click)="session.signOut()"><fs-icon name="logout" />יציאה</button>
+          <button fsButton type="button" [disabled]="signOut.checking()" (click)="signOut.start()"><fs-icon name="logout" />יציאה</button>
         </section>
       }
 
@@ -58,7 +59,7 @@ export class ProfilePage {
   protected readonly online = inject(Connectivity).online;
   private readonly store = inject(TechnicianEventsStore);
 
-  protected readonly session = inject(TechnicianSession);
+  protected readonly signOut = inject(SignOutFlow);
   protected readonly push = inject(PushRegistration);
 
   protected pendingCount(): number {

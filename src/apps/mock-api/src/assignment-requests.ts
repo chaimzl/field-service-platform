@@ -115,7 +115,7 @@ function close(request: AssignmentRequest, status: AssignmentRequest['status'], 
 
 function broadcast(request: AssignmentRequest): void {
   const recipients = [...dispatchers().map((d) => d.id), request.technician.id];
-  sendToUsers(recipients, 'AssignmentRequestChanged', request);
+  sendToUsers(recipients, 'AssignmentRequestChanged', { requestId: request.id, eventId: request.eventId });
 }
 
 function notifyRejected(request: AssignmentRequest, body: string): void {
