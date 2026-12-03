@@ -1,0 +1,17 @@
+# What a build does not need, or must make again inside the image.
+# עברית: מה ש-build לא צריך, או שחייב להיווצר מחדש בתוך ה-image.
+
+node_modules
+dist
+tmp
+.nx
+.angular
+coverage
+**/test-results
+**/playwright-report
+
+# .NET build output and the local development databases.
+# עברית: תוצרי build של ‎.NET ומסדי הנתונים המקומיים של הפיתוח.
+**/bin
+**/obj
+server/.data

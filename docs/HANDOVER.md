@@ -85,6 +85,11 @@ src/                     Nx workspace root. Run every command from here.
     tests/               unit tests of the Domain, integration tests of the Backend and of the Agent
     requests/            an example report to send to the Agent (send-event.http)
     .data/               development database files and generated push keys (not in git)
+  backend.Dockerfile     the Backend image: the server with the two built client apps inside it
+  agent.Dockerfile       the Agent image
+  docker-compose.yml     the whole system on one machine with Docker: SQL Server, Backend, Agent
+  deploy-gcp.sh          deploys the whole system to Google Cloud: Cloud Run, Cloud SQL, Secret Manager
+  cloudbuild.yaml        builds the two images in Google Cloud Build (deploy-gcp.sh runs it)
   tools/                 build and check scripts (API client fix-up, the comment check)
   README.md              how to run, test users, short architecture notes
 ```
@@ -134,7 +139,32 @@ npm run api:generate       # regenerate the typed API client from the contract
   Backend (REST and the hub). Neither server opens a plain HTTP address, the session cookies are
   marked `Secure`, and the Agent refuses a `Backend:Url` that is not `https`. The only plain HTTP
   left is between the browser and the Angular dev server on `localhost` (a development tool); the
-  dev server itself calls the Backend over HTTPS.
+  dev server itself calls the Backend over HTTPS. Containers are a separate case, described next.
+- **With Docker, on any operating system**: from `src/`, `docker compose up --build`, then
+  `http://localhost:5080/dispatcher/` and `/technician/`; the Agent is on `http://localhost:5090`.
+  SQL Server runs in a container too, so the machine needs neither LocalDB, nor Node, nor the .NET
+  SDK. It is a development setup: both servers run with `ASPNETCORE_ENVIRONMENT=Development` and
+  take the demo settings from `appsettings.Development.json`; the compose file adds only the
+  connection strings, the Backend's address for the Agent, and a volume for what must outlive a
+  container (`/data`: the keys of the session cookie and the push keys).
+  Inside a container a server listens on **plain HTTP**, port 8080, and TLS is expected to end in
+  front of it. With compose nothing stands in front, and it still works for two reasons: a browser
+  treats `http://localhost` as a secure origin (so the `Secure` cookies and the service worker
+  work; Safari may refuse such a cookie, so use Chrome, Edge or Firefox), and the Agent is allowed
+  to call the Backend without TLS by `Backend:AllowPlainHttp`, which only the compose file sets,
+  for the private network between its containers. From any other address than `localhost` the
+  containers need TLS in front of them.
+  **The Docker files were not built yet** (open item 18).
+- **In Google Cloud**: `deploy-gcp.sh`, run in Cloud Shell from `src/` of a clone. Before the
+  first run, create by hand a Cloud SQL for SQL Server instance with a private IP and the two
+  databases (the script's opening comment says exactly what). The script builds both images in
+  Cloud Build, keeps the passwords and keys in Secret Manager, and runs the Backend and the Agent as
+  two Cloud Run services, each with exactly one instance and the CPU always on, reaching the
+  database over the private network. The keys of the session cookie and the push keys are kept in a
+  Cloud Storage bucket mounted on `/data`. The servers run with the production settings (not
+  `Development`), so every setting comes from the script. Cloud Run ends TLS, so the browser gets
+  real HTTPS. It was run once, on 2026-12-03, and the system works there (open item 19 says what
+  was checked).
 - **Database.** On its first start in development the Backend creates its database, runs the
   migrations and adds demo data; the Agent creates its own. The files are in `src/server/.data/`.
   To start again from the demo data: stop both servers and run, from `src/server`,
@@ -143,6 +173,13 @@ npm run api:generate       # regenerate the typed API client from the contract
   `ConnectionStrings:Agent`. That path was **not run**: every run so far, tests included, was on
   LocalDB, which exists on Windows only. On another system, set the two connection strings.
 - **Send a report** the way a source does: `src/server/requests/send-event.http` (source -> Agent -> Backend -> both clients).
+- **Or with the source simulator**: `https://localhost:5090/simulator/`, a page of the Agent for
+  people (the reviewers) who want to create an event without a tool. Type a source's key; the
+  development key of the source `simulator` is in `Agent/appsettings.Development.json`. The page
+  calls the same `POST /ingress/v1/events` as a source and follows the receipt, so its reports take
+  the real path. It is on in development, and outside it only when `Simulator:Enabled` is set (the
+  Google Cloud script sets it). It is a demo tool added at the project owner's request, not a
+  feature of the product.
 - Test users are the same in the Backend's demo data and in the mock; the list and the development
   password are in `src/README.md`. Each app accepts only users of its own role.
 - Development settings (demo password, keys of the Agent and of the sources) are in the two
@@ -201,7 +238,7 @@ HTTP message.
 | `FieldService.Domain` | The rules of an event: the state machine, the version, who may do what. Depends on nothing. | `FieldEvent.cs`, `EventStateMachine.cs` |
 | `FieldService.IngestContract` | The one message the Agent sends to the Backend. Shared by both, so they cannot drift apart. | `IncomingEvent.cs` |
 | `FieldService.Backend` | REST API of both clients, the hub, the entry for reports from the Agent, notifications and Web Push. Also serves the two built client apps. | `Program.cs` |
-| `FieldService.Agent` | Receives reports from sources, stores each one in its outbox, and delivers it to the Backend until the Backend confirms. | `Program.cs`, `Ingress/Ingress.cs` |
+| `FieldService.Agent` | Receives reports from sources, stores each one in its outbox, and delivers it to the Backend until the Backend confirms. When `Simulator:Enabled` is set it also serves the **source simulator** page (`/simulator/`). | `Program.cs`, `Ingress/Ingress.cs` |
 | `tests/FieldService.Domain.Tests` | Unit tests of the rules. | `EventStateMachineTests.cs` |
 | `tests/FieldService.Backend.Tests` | Integration tests: the real Backend inside the test process, on a LocalDB file of their own. | `Support/BackendFactory.cs` |
 | `tests/FieldService.Agent.Tests` | Integration tests: the real Agent inside the test process, on a LocalDB file of its own, with a stand-in Backend that the test turns off, on, or into one that refuses. | `Support/AgentFactory.cs` |
@@ -333,6 +370,7 @@ comments, and add a row here.
 | report | דיווח | What a source sends to the Agent about one incident. The Backend turns it into an event, once. | `SourceReport`, `IncomingEventV1`, `IncomingEvents` |
 | receipt | קבלה | The Agent's answer to a source: the report is stored and will be delivered. Its id lets the source ask what happened. | `Receipt`, `receiptId` |
 | Agent outbox | ה-outbox של ה-Agent | Reports the Agent stored and the Backend has not confirmed yet. Not the technician's outbox below. | `OutboxMessage`, `OutboxForwarder` |
+| source simulator | סימולטור המקור | A page of the Agent that sends a report the way a source does, for people who try the system. A demo tool, served only when `Simulator:Enabled` is set. | `SimulatorPage`, `Simulator:Enabled` |
 | field | שדה, ערך | A labelled value that arrived with an event (a reading, a tag). `abnormal` marks an out-of-range value. | `EventField` |
 | status, active, final | סטטוס, פעיל, סופי | See [Domain rules](#7-domain-rules). | `EventStatus`, `ACTIVE_STATUSES`, `isActive` |
 | state machine | מכונת המצבים | The table of allowed status moves and who may make each. | `TRANSITIONS`, `canTransition` |
@@ -612,6 +650,7 @@ because it is a specification shared with the server team and copied into genera
 | Change who gets a hub message | `Backend/Realtime/RealtimePublisher.cs` |
 | Change the session or its length | `Backend/Api/Session.cs` |
 | Add a source, or change what a source may send | `Agent/appsettings*.json` (`Agent:Sources`), `Agent/Ingress/Ingress.cs` |
+| Change the source simulator | `Agent/Simulator/simulator.html` (the page, one file with its style and script), `Agent/Simulator/SimulatorPage.cs` (when and where it is served) |
 | Change the message between the Agent and the Backend | `FieldService.IngestContract/IncomingEvent.cs` (a breaking change is a new `V2` record and route, not an edit) |
 | Change the demo data of the Backend | `Backend/Persistence/DemoSeed.cs` (it runs only on an empty database) |
 | Add a server test | `server/tests/FieldService.Backend.Tests/` or `server/tests/FieldService.Agent.Tests/`; helpers in `Support/` |
@@ -630,6 +669,9 @@ because it is a specification shared with the server team and copied into genera
 | Change what the comment check accepts | `tools/check-comments.mjs`, `tools/comment-blocks.mjs` |
 | Add an end-to-end test of one app | `apps/<app>-e2e/src/` (against the mock), helpers in `libs/shared/util-e2e` |
 | Add an end-to-end test of the whole system | `apps/system-e2e/src/`; the servers it starts are the targets `serve-e2e` and `serve-agent-e2e` in `server/project.json` |
+| Change how the servers are built and run in containers | `src/backend.Dockerfile`, `src/agent.Dockerfile`, `src/docker-compose.yml`, `src/.dockerignore` |
+| Give a server its settings in a container | Environment variables, `__` for `:`. Backend: `ConnectionStrings__Backend`, `Ingest__AgentKey`, `Database__MigrateOnStartup`, `Seed__Enabled`, `Seed__Password`, `Push__PublicKey` and `Push__PrivateKey` (or `Push__KeyFile`), `DataProtection__Folder`, `Clients__Folder`. Agent: `ConnectionStrings__Agent`, `Backend__Url`, `Backend__Key`, `Agent__Sources__0__Id` / `Name` / `ApiKey`, `Database__MigrateOnStartup`, `Simulator__Enabled` |
+| Deploy to Google Cloud, or change a setting there | `src/deploy-gcp.sh` (services, settings, secrets), `src/cloudbuild.yaml` (the image build) |
 | Change what a sign-out does on the technician's device | `libs/technician/feature-profile/src/lib/sign-out-flow.ts`, `libs/technician/data-access-offline/src/lib/technician-session.ts` |
 
 ---
@@ -657,6 +699,14 @@ because it is a specification shared with the server team and copied into genera
   A tool that does not read the Windows certificate store (Node, curl from Git Bash) does not trust
   the development certificate: the dev-server proxies set `secure: false`, Playwright sets
   `ignoreHTTPSErrors`, curl needs `-k`.
+- **In a container a server listens on plain HTTP**, and TLS ends in front of it. Behind such a
+  proxy set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, so the server knows the request came over
+  HTTPS. The log line "Failed to determine the https port for redirect" is expected in a container.
+- **Outside development nothing is turned on by default**: no migrations at start, no demo data, no
+  keys. A container that runs without `ASPNETCORE_ENVIRONMENT=Development` needs every setting of
+  the row "Give a server its settings in a container" in section 12.
+- **In Google Cloud a secret that exists is not asked again.** To change a password or a key, add a
+  version (`gcloud secrets versions add <name> --data-file=-`) and run `deploy-gcp.sh` again.
 - **If an e2e run stays on "Waiting for ...:serve-mock to be ready"**, a server from an earlier run
   is still alive on port 3000, 4200 or 4300. Stop it and run again.
 - `SyncEngine` starts its first sync from an Angular `effect`, which runs a little after the engine
@@ -699,9 +749,10 @@ Not done or not verified. Check here before assuming something works.
    against the Backend: the technician's offline queue, close and cancel, a version conflict between
    two dispatchers. The Backend tests cover these rules, and the offline queue is tested in a browser
    against the mock.
-2. **Web Push was never verified end to end.** The client follows the Angular service worker API, the
-   Backend's sending is tested with a stand-in sender, but nobody has yet granted permission in a
-   browser and received a real push.
+2. **Web Push was verified on a desktop browser only.** In the Google Cloud deployment the
+   technician app, with permission granted and the browser closed, showed the system notification.
+   Not tried: a phone (an installed app, and on iPhone only from the home screen), and the
+   dispatcher console with the browser closed.
 3. **PWA install and loading the app shell without network** were not tried (production build only).
    The manifest icon is an SVG; some browsers may want PNG icons before offering installation.
 4. **Dark mode** tokens exist but were not checked visually in the real apps.
@@ -712,8 +763,10 @@ Not done or not verified. Check here before assuming something works.
    effect). Not fixed.
 8. Unit tests cover the rules, the sync engine and formatting. The stores and components of the
    dispatcher have no unit tests; they are covered by the end-to-end tests only.
-9. **Production settings are not written.** There is no deployment, no production certificate (the
-   servers use the .NET development certificate), and no real secrets: the keys of the Agent and of
+9. **Production settings exist only in the Google Cloud script** (item 19).
+   The two container images are described (`backend.Dockerfile`, `agent.Dockerfile`), and
+   `deploy-gcp.sh` gives the servers production settings with secrets in Secret Manager. Outside
+   it there is no production certificate (the servers use the .NET development certificate), and no real secrets: the keys of the Agent and of
    the sources are development values in `appsettings.Development.json`. Users exist only as demo
    data; there is no screen or API to manage them.
 10. **One Backend process only**: presence is in memory and there is no SignalR backplane.
@@ -722,8 +775,10 @@ Not done or not verified. Check here before assuming something works.
 12. Old rows are never removed: stored idempotent answers, delivered outbox messages and read
     notifications grow without limit.
 13. The server's API types are kept in step with the contract by hand (section 8).
-14. **Only LocalDB was run.** It exists on Windows only. Another SQL Server is one setting
-    (section 3), and that setting was never tried.
+14. **Two SQL Servers were run: LocalDB (Windows only, in development and in every test) and
+    Cloud SQL for SQL Server (the Google Cloud deployment).** `docker-compose.yml` uses SQL
+    Server 2022 in a container, and it was never started (item 18). What was tried: a connection string that names a database on
+    the LocalDB engine, without a file; the server created the database and ran the migrations.
 15. **A queued command that the server keeps failing on (`5xx`) holds the technician's outbox.** A
     failure is not a refusal, so the command is kept and tried again on every sync, and the commands
     behind it wait. There is no limit and no way for the technician to drop it, except signing out.
@@ -732,6 +787,28 @@ Not done or not verified. Check here before assuming something works.
     one's answer. A repeat that comes after the first answer was stored is handled.
 17. Events that were in a database before the `AssignmentNumber` migration have number 0, also
     when they are assigned. Commands on them still match, because the device reads the same 0.
+18. **The Docker files were built and run only in Google Cloud** (Cloud Build and Cloud Run, item
+    19); `docker-compose.yml` was never started. Docker is not installed on the development
+    machine. Checked without it: the build and publish commands that the Dockerfiles run; both
+    servers started from their published output the way a container starts them (plain HTTP,
+    settings from environment variables, a database created by name from a connection string, keys
+    kept in a given folder); in a browser on `http://localhost`: sign-in, the live connection, and
+    a report sent to the Agent reaching the console, with the Agent calling the Backend over plain
+    HTTP. Not checked: the SQL Server container and its health check, the volumes of the compose
+    file, an ARM machine (where the SQL Server image runs through emulation), and Safari.
+19. **The Google Cloud deployment was run once** (2026-12-03, region `me-west1`). Checked by
+    hand: both images built in Cloud Build, both services started on Cloud SQL over the private
+    network and created their tables, both apps work over real HTTPS, a report sent to the Agent
+    with a source's key became an event that reached the dispatcher live with its notification, and
+    the technician app showed a Web Push on a desktop browser that was closed. Not checked: PWA
+    install and work on a phone, that the keys kept in the bucket survive a restart, and a second
+    run of the script. A second run replaces all the settings and secrets of both services, so a
+    source added by hand to the Agent is lost unless it is also added to `SOURCES` in the script.
+    The source simulator was added after that run; it reaches the cloud with the next run of the
+    script, which also creates the key of its source (`source-key-simulator`). The connection to the database
+    is encrypted but trusts the server's certificate without checking it
+    (`TrustServerCertificate=True`); it travels only inside the private network. The Backend's
+    entry for reports from the Agent is on its public address, protected by the Agent's key.
 
 ---
 
@@ -741,6 +818,10 @@ Newest first. One line per change that a future reader needs to know about.
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | **Source simulator.** At the project owner's request, a demo page for the reviewers: the Agent serves `/simulator/` when `Simulator:Enabled` is set (on in development and in the Google Cloud script). It sends a report to the Agent's own ingress with a source's key and follows the receipt; ready-made reports, a resend that shows the same receipt. New source `simulator` in development and in `deploy-gcp.sh`. Status: lint clean (584 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 17 Agent tests (2 new: the page exists only when turned on, and then reports to the ingress), `system-e2e` passes, all builds pass. Tried by hand in a browser against the local Agent and Backend: a wrong key (401, nothing stored), a report that reached the console with the source "סימולטור", a resend that got the same receipt. The deploy script was run only against the stand-in for `gcloud`; the simulator is not in the cloud yet. |
+| 2026-12-03 | **Google Cloud deployment run.** `deploy-gcp.sh` ran once and the system works in Google Cloud: both apps over HTTPS, a report through the Agent reaching the dispatcher live, and a Web Push on a closed desktop browser. Open items 2, 9, 14, 18 and 19 updated. No code changed. Not verified: a phone (PWA install, push, offline). |
+| 2026-12-02 | **Google Cloud deployment, scripted.** New: `src/deploy-gcp.sh` (Cloud Build, Artifact Registry, Secret Manager, a Cloud Storage bucket for the keys, two Cloud Run services on the private network of a Cloud SQL for SQL Server instance) and `src/cloudbuild.yaml`. No server code changed. Status: lint clean (579 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 15 Agent tests, all builds pass; the end-to-end tests were not run again (no code changed since the line below). **Not verified: nothing was deployed yet**; the script was run only against a stand-in for `gcloud` (open item 19). |
+| 2026-12-02 | **Containers.** New: `src/backend.Dockerfile` (the server with both built client apps), `src/agent.Dockerfile`, `src/docker-compose.yml` (SQL Server 2022, Backend, Agent; a development setup for any operating system) and `src/.dockerignore`. Server changes: the Agent accepts a plain HTTP `Backend:Url` only when `Backend:AllowPlainHttp` is set (the compose file sets it, for its private network); the Backend keeps the keys of the session cookie in `DataProtection:Folder` when one is given. Status: lint clean (579 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 15 Agent tests, 6 end-to-end tests (5 against the mock, 1 against the real system), all builds pass. **Not verified: the Docker files were never built** (no Docker on the development machine; open item 18 lists what was checked instead). |
 | 2026-12-02 | **Fixes after an architecture review.** Contract 0.3.0. (1) A notification is now read (`GET /notifications/{id}`), shown, and only then confirmed (`POST .../received`, `204`); before, one call did both, so a page that failed before showing it still stopped the Web Push. (2) **Assignment number**: a technician's status change sends `expectedAssignment` and is refused with `assignment_changed` when the event was assigned again since (migration `AssignmentNumber`). (3) Technician offline: any `5xx` keeps the command in the outbox; a pull is not applied over a command queued while it was reading; both sign-out buttons ask before erasing changes that were not sent. (4) **HTTPS on every channel in development**; both servers have no plain HTTP address and the cookies are `Secure`. (5) Hub messages of a command with an idempotency key now leave after its commit (`AfterCommit`); found by the new test of the whole system. (6) The Agent logs an error and stops the round when the Backend does not accept its key; the console tries a failed read of an event again. (7) New tests: `FieldService.Agent.Tests`, and `apps/system-e2e` (real Backend, Agent and browser). Status: lint clean (575 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 12 Agent tests, 6 end-to-end tests (5 against the mock, 1 against the real system), all builds pass. Not verified: a real Web Push in a browser, PWA install, another SQL Server than LocalDB. |
 | 2026-12-02 | Architecture document added (`docs/ARCHITECTURE.md`, Hebrew, Mermaid diagrams): what is built and what is only designed, the alternatives considered for each decision, the data model, behaviour when a component is down, a future diagram with RabbitMQ, the offline answer, known limitations and the use of AI tools. A decision that changes must be changed there too. No code changed. |
 | 2026-12-02 | **Server built** (`src/server`): Domain, Backend, Agent, on SQL Server LocalDB files in `src/server/.data/`. Contract 0.2.0: the session is a cookie (no token), both clients are served from the Backend under `/dispatcher/` and `/technician/`, the hub messages are thin (`EventChanged`, `EventAccessRevoked`, `NotificationAvailable` replace `EventUpdated`, `MessageAdded`, `NotificationReceived`), and Web Push is sent only when the client did not confirm a notification. Client and mock updated to it. `npm test` and `npm run build` now include the server; the comment check now covers the C# code. The technician's chat screen now says so when its event is no longer theirs (it stayed empty). Status: lint clean (512 comments), 29 client unit tests, 19 Domain tests, 31 Backend tests, 4 end-to-end tests (against the mock), all builds pass. |

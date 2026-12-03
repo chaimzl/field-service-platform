@@ -1,5 +1,6 @@
 using FieldService.Agent.Ingress;
 using FieldService.Agent.Outbox;
+using FieldService.Agent.Simulator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -28,17 +29,15 @@ services.AddDbContext<AgentDbContext>(options =>
 
 // The Agent listens on an HTTPS address only (Properties/launchSettings.json), and it refuses to
 // call the Backend over anything else: its key and the reports travel on that connection.
+// The one exception is a private network between containers, and it must be allowed on purpose
+// (see BackendOptions.Address).
 // עברית: ה-Agent מאזין רק בכתובת HTTPS (Properties/launchSettings.json), והוא מסרב לקרוא ל-Backend
 // בכל דרך אחרת: המפתח שלו והדיווחים עוברים בחיבור הזה.
+// היוצא מן הכלל היחיד הוא רשת פרטית בין קונטיינרים, וצריך להתיר אותו בכוונה
+// (ראו BackendOptions.Address).
 services.AddHttpClient(OutboxForwarder.HttpClientName, (provider, client) =>
 {
-    var backend = new Uri(provider.GetRequiredService<IOptions<BackendOptions>>().Value.Url);
-    if (backend.Scheme != Uri.UriSchemeHttps)
-    {
-        throw new InvalidOperationException("Backend:Url must be an https address");
-    }
-
-    client.BaseAddress = backend;
+    client.BaseAddress = provider.GetRequiredService<IOptions<BackendOptions>>().Value.Address();
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 services.AddHostedService<OutboxForwarder>();
@@ -52,6 +51,7 @@ if (configuration.GetValue<bool>("Database:MigrateOnStartup"))
 }
 
 app.MapIngress();
+app.MapSimulator();
 
 // "Ready" means the Agent can store a report. It does not depend on the Backend:
 // accepting reports while the Backend is down is the reason the Agent exists.

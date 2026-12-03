@@ -1,0 +1,25 @@
+# Builds the two images in Google Cloud Build and stores them in Artifact Registry.
+# deploy-gcp.sh runs it and gives the two values below; it is not meant to be run by hand.
+#   _IMAGES  the Artifact Registry folder, e.g. me-west1-docker.pkg.dev/<project>/field-service
+#   _TAG     the tag of this build
+#
+# עברית: בונה את שני ה-images ב-Google Cloud Build ושומר אותם ב-Artifact Registry.
+# deploy-gcp.sh מריץ אותו ונותן את שני הערכים שלמעלה; הוא לא נועד להרצה ידנית.
+
+steps:
+  # One after the other: the default build machine has little memory for both at once.
+  # עברית: אחד אחרי השני: למכונת ה-build של ברירת המחדל אין מספיק זיכרון לשניהם יחד.
+  - id: backend
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'backend.Dockerfile', '-t', '${_IMAGES}/backend:${_TAG}', '.']
+  - id: agent
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'agent.Dockerfile', '-t', '${_IMAGES}/agent:${_TAG}', '.']
+
+images:
+  - '${_IMAGES}/backend:${_TAG}'
+  - '${_IMAGES}/agent:${_TAG}'
+
+# The client build and two .NET publishes take longer than the default ten minutes.
+# עברית: ה-build של הלקוחות ושני ה-publish של ‎.NET לוקחים יותר מעשר הדקות של ברירת המחדל.
+timeout: 3600s
