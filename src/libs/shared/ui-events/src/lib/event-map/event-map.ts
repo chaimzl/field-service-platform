@@ -59,6 +59,14 @@ export class EventMap implements OnDestroy {
   private readonly marker = L.marker([0, 0], { icon: PIN_ICON, interactive: false });
 
   /**
+   * Leaflet notices only a change in the window's size. The map's own box can change without one
+   * (the page above it grows), so the map is told about every change of its box.
+   * עברית: Leaflet מבחין רק בשינוי גודל החלון. התיבה של המפה יכולה להשתנות גם בלעדיו
+   * (העמוד שמעליה גדל), ולכן מעדכנים את המפה על כל שינוי בגודל התיבה שלה.
+   */
+  private readonly resizeObserver = new ResizeObserver(() => this.map()?.invalidateSize());
+
+  /**
    * True after the user dragged the map away from the pin.
    * עברית: true אחרי שהמשתמש גרר את המפה הרחק מהסיכה.
    */
@@ -92,6 +100,7 @@ export class EventMap implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.resizeObserver.disconnect();
     this.map()?.remove();
   }
 
@@ -110,6 +119,7 @@ export class EventMap implements OnDestroy {
     L.tileLayer(TILE_URL, { maxZoom: 19 }).addTo(map);
     L.control.scale({ imperial: false, position: 'topright' }).addTo(map);
     map.on('dragend', () => this.moved.set(true));
+    this.resizeObserver.observe(this.mapElement().nativeElement);
     return map;
   }
 }

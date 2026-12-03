@@ -588,6 +588,12 @@ unless `Push:PublicKey` / `Push:PrivateKey` are set.
 - Responsive: phone first, `md:` and up for wide screens. The event screens arrange themselves by the
   width of their own pane with container queries (`@container/detail`, `@min-[620px]/detail:`), not by
   the window width, because side panels take a varying share.
+- The dispatcher's event screen on a desktop (`@min-[760px]/detail:`) fills the screen's height. The
+  conversation and the history take the row that is left, side by side and the same size, and each
+  scrolls inside itself (the composer stays below the messages). Their inner grid is laid over the
+  row (`absolute inset-0`), so long content cannot make the row taller. The map takes what the source
+  details leave (`EventMap` follows its own box with a `ResizeObserver`). From `md:` up, below that
+  width, the two panels have one fixed height (380px). On a phone nothing of this applies.
 - To hide something on phones only, use `max-md:hidden`. Do not combine `hidden` with a display class
   such as `flex` on the same element: both set `display` and the winner is not predictable.
 - Hebrew text: a one-letter prefix before a Latin word or a number needs a hyphen ("מ-SCADA").
@@ -818,6 +824,7 @@ Newest first. One line per change that a future reader needs to know about.
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | **Dispatcher event screen fits a desktop screen.** The conversation and the history are the same size with or without content, fill the height that is left and scroll inside; the message composer stays outside the scroll. The source details are more compact, and the map takes the rest of its column. On a phone nothing changed. Checked by measurement against the mock at 1920×920, 1920×650, 1280×800 and 375×812. Status: lint, all tests and the build of both apps pass. Not checked: the real Backend, and dark mode by eye. |
 | 2026-12-03 | **Source simulator.** At the project owner's request, a demo page for the reviewers: the Agent serves `/simulator/` when `Simulator:Enabled` is set (on in development and in the Google Cloud script). It sends a report to the Agent's own ingress with a source's key and follows the receipt; ready-made reports, a resend that shows the same receipt. New source `simulator` in development and in `deploy-gcp.sh`. Status: lint clean (584 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 17 Agent tests (2 new: the page exists only when turned on, and then reports to the ingress), `system-e2e` passes, all builds pass. Tried by hand in a browser against the local Agent and Backend: a wrong key (401, nothing stored), a report that reached the console with the source "סימולטור", a resend that got the same receipt. The deploy script was run only against the stand-in for `gcloud`; the simulator is not in the cloud yet. |
 | 2026-12-03 | **Google Cloud deployment run.** `deploy-gcp.sh` ran once and the system works in Google Cloud: both apps over HTTPS, a report through the Agent reaching the dispatcher live, and a Web Push on a closed desktop browser. Open items 2, 9, 14, 18 and 19 updated. No code changed. Not verified: a phone (PWA install, push, offline). |
 | 2026-12-02 | **Google Cloud deployment, scripted.** New: `src/deploy-gcp.sh` (Cloud Build, Artifact Registry, Secret Manager, a Cloud Storage bucket for the keys, two Cloud Run services on the private network of a Cloud SQL for SQL Server instance) and `src/cloudbuild.yaml`. No server code changed. Status: lint clean (579 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 15 Agent tests, all builds pass; the end-to-end tests were not run again (no code changed since the line below). **Not verified: nothing was deployed yet**; the script was run only against a stand-in for `gcloud` (open item 19). |

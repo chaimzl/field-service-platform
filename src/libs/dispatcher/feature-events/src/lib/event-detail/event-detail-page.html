@@ -1,11 +1,19 @@
 <!--
   Layout follows the width of this pane, not of the window (the queue and the technicians rail take
   their share first). Narrow: one column. Wide: title across, then the main column next to the map column.
+  Wider still (760px, a desktop screen): the page fills the screen's height. The conversation and the
+  history take the height that is left, side by side and the same size, each scrolling inside itself;
+  the map takes what the source details leave. Only a short screen scrolls the page itself.
   עברית: הפריסה נקבעת לפי רוחב החלונית הזו ולא לפי רוחב החלון (התור ורשימת הטכנאים שבצד לוקחים
   את חלקם קודם). צר: עמודה אחת. רחב: כותרת לכל הרוחב, ומתחתיה העמודה הראשית לצד עמודת המפה.
+  רחב עוד יותר (760px, מסך דסקטופ): העמוד ממלא את גובה המסך. השיחה וההיסטוריה מקבלות את הגובה
+  שנשאר, זו לצד זו ובגודל זהה, וכל אחת נגללת בתוך עצמה; המפה מקבלת את מה שפרטי המקור משאירים.
+  רק במסך נמוך העמוד עצמו נגלל.
 -->
 @if (openEvent(); as event) {
-  <div class="grid items-start gap-4 px-4 pt-4 pb-8 md:px-6 md:pt-5 @min-[620px]/detail:grid-cols-[minmax(0,1fr)_clamp(240px,34%,330px)]">
+  <div
+    class="grid items-start gap-4 px-4 pt-4 pb-8 md:px-6 md:pt-5 @min-[620px]/detail:grid-cols-[minmax(0,1fr)_clamp(240px,34%,330px)] @min-[760px]/detail:min-h-full @min-[760px]/detail:grid-rows-[auto_auto_minmax(320px,1fr)] @min-[760px]/detail:pb-5"
+  >
     <!-- Title: status, name, where and when · כותרת: סטטוס, שם, איפה ומתי -->
     <header class="grid min-w-0 gap-2.5 @min-[620px]/detail:col-span-2">
       <!--
@@ -88,14 +96,17 @@
 
     <!-- Map column: stays in view while the main column scrolls · עמודת המפה: נשארת גלויה בזמן שהעמודה הראשית נגללת -->
     <aside
-      class="grid min-w-0 gap-4 @min-[620px]/detail:sticky @min-[620px]/detail:top-5 @min-[620px]/detail:row-span-2"
+      class="grid min-w-0 gap-4 @min-[620px]/detail:sticky @min-[620px]/detail:top-5 @min-[620px]/detail:row-span-2 @min-[760px]/detail:grid-rows-[minmax(0,1fr)_auto] @min-[760px]/detail:self-stretch"
       [class]="hiddenOnPhoneUnless('details')"
     >
-      <fs-event-map class="h-[300px] @min-[620px]/detail:h-[390px]" [location]="event.location" />
+      <fs-event-map
+        class="h-[300px] @min-[620px]/detail:h-[390px] @min-[760px]/detail:h-auto @min-[760px]/detail:min-h-[220px]"
+        [location]="event.location"
+      />
 
-      <div class="panel grid gap-2 p-4">
-        <h3 class="mb-1 text-[13px] font-semibold">פרטי מקור</h3>
-        <dl class="grid grid-cols-[88px_minmax(0,1fr)] gap-y-1.5 text-[12.5px]">
+      <div class="panel grid gap-2 p-4 @min-[620px]/detail:gap-1.5 @min-[620px]/detail:py-3">
+        <h3 class="mb-1 text-[13px] font-semibold @min-[620px]/detail:mb-0">פרטי מקור</h3>
+        <dl class="grid grid-cols-[88px_minmax(0,1fr)] gap-y-1.5 text-[12.5px] @min-[620px]/detail:grid-cols-[76px_minmax(0,1fr)] @min-[620px]/detail:gap-y-1 @min-[620px]/detail:text-xs">
           <dt class="caption">מקור</dt>
           <dd>{{ event.source.name }}</dd>
           <dt class="caption">Agent</dt>
@@ -108,11 +119,20 @@
       </div>
     </aside>
 
-    <!-- Conversation and history, side by side when there is room · השיחה וההיסטוריה, זו לצד זו כשיש מקום -->
-    <div class="@container/talk min-w-0">
-      <div class="grid items-start gap-4 @min-[420px]/talk:grid-cols-2">
+    <!--
+      Conversation and history, side by side when there is room. From a tablet up both have the same
+      fixed size whatever they hold; on a desktop they fill the row (the inner grid is laid over the row,
+      so long content scrolls inside a panel instead of making the row taller). On a phone one tab shows.
+      עברית: השיחה וההיסטוריה, זו לצד זו כשיש מקום. מטאבלט ומעלה לשתיהן אותו גודל קבוע, בלי קשר
+      לתוכן; בדסקטופ הן ממלאות את השורה (הגריד הפנימי מונח על השורה, כך שתוכן ארוך נגלל בתוך הפאנל
+      ולא מגדיל את השורה). בטלפון מוצגת לשונית אחת.
+    -->
+    <div class="@container/talk min-w-0 @min-[760px]/detail:relative @min-[760px]/detail:self-stretch">
+      <div
+        class="grid gap-4 max-md:items-start md:auto-rows-[380px] @min-[420px]/talk:grid-cols-2 @min-[760px]/detail:absolute @min-[760px]/detail:inset-0 @min-[760px]/detail:grid-rows-[minmax(0,1fr)]"
+      >
         <fs-event-chat
-          [class]="[hiddenOnPhoneUnless('chat'), event.messages.length ? 'h-[420px]' : '']"
+          [class]="[hiddenOnPhoneUnless('chat'), event.messages.length ? 'max-md:h-[420px]' : '']"
           heading="עדכונים מהשטח"
           [messages]="event.messages"
           [currentUserId]="currentUserId"
@@ -121,11 +141,13 @@
           (send)="sendMessage($event)"
         />
 
-        <section class="panel p-4" [class]="hiddenOnPhoneUnless('history')">
-          <h3 class="mb-3 flex items-center gap-2 text-[13px] font-semibold">
+        <section class="panel flex min-h-0 flex-col overflow-hidden" [class]="hiddenOnPhoneUnless('history')">
+          <h3 class="flex shrink-0 items-center gap-2 border-b border-line px-4 py-3 text-[13.5px] font-semibold">
             <fs-icon name="history" class="text-ink-3" />היסטוריית האירוע
           </h3>
-          <fs-status-history [history]="event.history" [sourceName]="event.source.name" />
+          <div class="min-h-0 flex-1 overflow-y-auto p-4">
+            <fs-status-history [history]="event.history" [sourceName]="event.source.name" />
+          </div>
         </section>
       </div>
     </div>
