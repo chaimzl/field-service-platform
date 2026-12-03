@@ -555,7 +555,9 @@ Unassigned events and requests are online only (they need the dispatcher's answe
 answers in two steps: it reads the notification (`GET /notifications/{id}`), puts it on the screen
 (list and toast), and only then confirms (`POST /notifications/{id}/received`, `204`). Reading alone
 tells the server nothing, so a page that read the notification and failed before showing it still
-gets the fallback.
+gets the fallback. The confirmation stops the push for all the user's devices, so a page confirms
+only while it is visible (`document.visibilityState`). A page in the background shows the
+notification without confirming it, and the push then reaches every registered device.
 Web Push is the fallback: a notification that was not confirmed within `Notifications:PushDelay`
 (5 seconds) is sent as Web Push by `PushDeliveryWorker`, and a user with no open connection is due
 at once. The confirmation makes a duplicate rare, it does not rule one out: a confirmation that
@@ -824,6 +826,7 @@ Newest first. One line per change that a future reader needs to know about.
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | **Push reaches every device.** Found in the cloud: a user signed in on two devices got the push on one only. Any connected page confirmed a notification, even a tab in the background, and a confirmation stops the push for all the user's devices. Now `NotificationsStore` confirms only while the page is visible. New tests: the store (visible confirms, hidden does not) and the Backend (two devices both get the push). Status: lint, client tests, Domain 22, Backend 37, Agent 17, `system-e2e` and the build pass. Not verified: two real devices; it needs a new deployment. |
 | 2026-12-03 | **Dispatcher event screen fits a desktop screen.** The conversation and the history are the same size with or without content, fill the height that is left and scroll inside; the message composer stays outside the scroll. The source details are more compact, and the map takes the rest of its column. On a phone nothing changed. Checked by measurement against the mock at 1920×920, 1920×650, 1280×800 and 375×812. Status: lint, all tests and the build of both apps pass. Not checked: the real Backend, and dark mode by eye. |
 | 2026-12-03 | **Source simulator.** At the project owner's request, a demo page for the reviewers: the Agent serves `/simulator/` when `Simulator:Enabled` is set (on in development and in the Google Cloud script). It sends a report to the Agent's own ingress with a source's key and follows the receipt; ready-made reports, a resend that shows the same receipt. New source `simulator` in development and in `deploy-gcp.sh`. Status: lint clean (584 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 17 Agent tests (2 new: the page exists only when turned on, and then reports to the ingress), `system-e2e` passes, all builds pass. Tried by hand in a browser against the local Agent and Backend: a wrong key (401, nothing stored), a report that reached the console with the source "סימולטור", a resend that got the same receipt. The deploy script was run only against the stand-in for `gcloud`; the simulator is not in the cloud yet. |
 | 2026-12-03 | **Google Cloud deployment run.** `deploy-gcp.sh` ran once and the system works in Google Cloud: both apps over HTTPS, a report through the Agent reaching the dispatcher live, and a Web Push on a closed desktop browser. Open items 2, 9, 14, 18 and 19 updated. No code changed. Not verified: a phone (PWA install, push, offline). |

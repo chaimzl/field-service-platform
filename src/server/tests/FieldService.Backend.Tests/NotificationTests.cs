@@ -119,6 +119,22 @@ public sealed class NotificationTests(BackendFactory backend)
     }
 
     [Fact]
+    public async Task A_user_with_two_devices_gets_the_push_on_both()
+    {
+        var dispatcher = await backend.SignInAsync(UserRole.Dispatcher);
+        var technician = await backend.SignInAsync(UserRole.Technician);
+        var phone = await technician.RegisterForPushAsync();
+        var computer = await technician.RegisterForPushAsync();
+        var eventId = await backend.ReportEventAsync();
+
+        await dispatcher.PostAsync<FieldEventDto>($"events/{eventId}/assign", new AssignRequest(technician.User.Id.ToString(), 1));
+        await backend.DeliverDuePushAsync();
+
+        Assert.Contains("kind=eventAssigned", Assert.Single(backend.Push.PayloadsFor(phone)));
+        Assert.Contains("kind=eventAssigned", Assert.Single(backend.Push.PayloadsFor(computer)));
+    }
+
+    [Fact]
     public async Task A_subscription_that_the_push_service_no_longer_knows_is_deleted()
     {
         var dispatcher = await backend.SignInAsync(UserRole.Dispatcher);

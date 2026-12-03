@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { UserNotification } from '@field-service/shared/api-models';
 import { NotificationsService, RealtimeService } from '@field-service/shared/data-access-api';
@@ -15,6 +15,11 @@ const LIVE_TOAST_MS = 8000;
  * server sends the notification as Web Push after a short wait - so a read that failed, or a
  * page that closed in the middle, ends in a push and not in a lost notification.
  *
+ * The confirmation counts for all the user's devices, so a page confirms only while it is visible:
+ * the user saw the notification there. A page in the background (a hidden tab, a phone app that
+ * was put aside but is still connected) shows the notification without confirming it, and the
+ * push then reaches every device of the user.
+ *
  * עברית: ההתראות של המשתמש המחובר.
  * נטענות מהשרת ומתעדכנות בזמן אמת; התראה שמגיעה בשידור חי
  * מוצגת גם כהודעה קופצת (toast) למשך כמה שניות.
@@ -22,11 +27,16 @@ const LIVE_TOAST_MS = 8000;
  * ה-hub רק אומר שהתראה ממתינה. ה-store קורא אותה מהשרת, מציג אותה על המסך, ורק אז מאשר
  * שהיא התקבלה. בלי האישור השרת שולח את ההתראה כהתראת Push אחרי המתנה קצרה - כך שקריאה
  * שנכשלה, או דף שנסגר באמצע, מסתיימים ב-Push ולא בהתראה שאבדה.
+ *
+ * האישור חל על כל המכשירים של המשתמש, ולכן דף מאשר רק כשהוא גלוי על המסך: המשתמש ראה שם את ההתראה.
+ * דף ברקע (לשונית מוסתרת, אפליקציה בטלפון שהונחה בצד אבל עדיין מחוברת) מציג את ההתראה בלי לאשר אותה,
+ * ואז ה-Push מגיע לכל המכשירים של המשתמש.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationsStore {
   private readonly api = inject(NotificationsService);
   private readonly realtime = inject(RealtimeService);
+  private readonly document = inject(DOCUMENT);
 
   readonly notifications = signal<UserNotification[]>([]);
   readonly unreadCount = computed(() => this.notifications().filter((n) => !n.read).length);
@@ -44,7 +54,9 @@ export class NotificationsStore {
       .subscribe(({ notificationId }) => {
         this.api.getNotification(notificationId).subscribe((notification) => {
           this.show(notification);
-          this.api.confirmNotificationReceived(notificationId).subscribe();
+          if (this.document.visibilityState === 'visible') {
+            this.api.confirmNotificationReceived(notificationId).subscribe();
+          }
         });
       });
 
