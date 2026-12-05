@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Field Event Management API
-  version: 0.3.0
+  version: 0.3.1
   description: |
     Contract between the server and the two web clients (dispatcher, technician).
     The clients generate their types and REST calls from this file with Orval.
@@ -751,13 +751,16 @@ components:
         expectedVersion:
           type: integer
           format: int32
-          description: Sent by a dispatcher. A technician omits it and sends `expectedAssignment`.
+          description: >-
+            Required from a dispatcher; without it the server answers `validation_failed`.
+            A technician omits it and sends `expectedAssignment`.
         expectedAssignment:
           type: integer
           format: int32
           description: >-
-            Sent by a technician: the `assignmentNumber` of the event when the command was given.
-            When the event was assigned again since, the server answers `assignment_changed`.
+            Required from a technician: the `assignmentNumber` of the event when the command was given.
+            Without it the server answers `validation_failed`; when the event was assigned again since,
+            `assignment_changed`.
 
     SetPriorityRequest:
       type: object

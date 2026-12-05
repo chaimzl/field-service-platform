@@ -153,6 +153,7 @@ public sealed class FieldEvent
     /// What makes a waiting command of a technician stale is not any change of the event, but a
     /// change of who works on it. So the technician sends `expectedAssignment`: the command is valid
     /// only in the round of work it was given in, and then the status and the assignee decide.
+    /// Each role must send its own field; a command without it is refused, and the other field is ignored.
     ///
     /// עברית: משנה את הסטטוס לפי מכונת המצבים.
     ///
@@ -161,12 +162,18 @@ public sealed class FieldEvent
     /// מכניסה לתור את הפקודה הבאה. מה שהופך פקודה ממתינה של טכנאי ללא תקפה אינו כל שינוי באירוע, אלא
     /// שינוי של מי שעובד עליו. לכן הטכנאי שולח expectedAssignment: הפקודה תקפה רק בסבב העבודה שבו ניתנה,
     /// ואז הסטטוס והטכנאי המוקצה מכריעים.
+    /// כל תפקיד חייב לשלוח את השדה שלו; פקודה בלעדיו נדחית, והשדה האחר אינו נבדק.
     /// </summary>
     public void ChangeStatus(Actor actor, EventStatus to, string? note, int? expectedVersion, int? expectedAssignment, DateTimeOffset now)
     {
-        if (expectedVersion is { } version)
+        if (actor.IsDispatcher)
         {
-            RequireVersion(version);
+            RequireVersion(expectedVersion
+                ?? throw new ProblemException(ProblemCode.ValidationFailed, "A dispatcher must send expectedVersion"));
+        }
+        else if (expectedAssignment is null)
+        {
+            throw new ProblemException(ProblemCode.ValidationFailed, "A technician must send expectedAssignment");
         }
 
         var allowedActor = EventStateMachine.WhoMayMove(Status, to)
@@ -184,7 +191,7 @@ public sealed class FieldEvent
             throw ProblemException.Forbidden("You may not make this status change");
         }
 
-        if (expectedAssignment is { } assignment && assignment != AssignmentNumber)
+        if (!actor.IsDispatcher && expectedAssignment != AssignmentNumber)
         {
             throw new ProblemException(ProblemCode.AssignmentChanged, "The event was assigned again after this command was given");
         }

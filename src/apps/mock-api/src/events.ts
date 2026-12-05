@@ -104,14 +104,22 @@ export function transition(
   { to, note, expectedVersion, expectedAssignment }: TransitionRequest,
 ): StoredEvent {
   const event = findEvent(eventId);
-  if (expectedVersion !== undefined) requireVersion(event, expectedVersion);
+  const isDispatcher = user.role === 'dispatcher';
+
+  // Each role must send its own field: a dispatcher the version, a technician the assignment number.
+  // עברית: כל תפקיד חייב לשלוח את השדה שלו: סדרן את הגרסה (version), טכנאי את מספר ההקצאה.
+  if (isDispatcher) {
+    if (expectedVersion === undefined) throw new ProblemError(400, 'validation_failed', 'A dispatcher must send expectedVersion');
+    requireVersion(event, expectedVersion);
+  } else if (expectedAssignment === undefined) {
+    throw new ProblemError(400, 'validation_failed', 'A technician must send expectedAssignment');
+  }
 
   const actor = TRANSITIONS[event.status]?.[to];
   if (!actor) {
     throw new ProblemError(409, 'invalid_transition', `"${event.status}" to "${to}" is not a valid transition`);
   }
 
-  const isDispatcher = user.role === 'dispatcher';
   const isAssignee = event.assignee?.id === user.id;
   const allowed =
     (actor === 'dispatcher' && isDispatcher) ||
@@ -121,7 +129,7 @@ export function transition(
 
   // A command the technician gave during an earlier round of work on this event.
   // עברית: פקודה שהטכנאי נתן בסבב עבודה קודם על האירוע הזה.
-  if (expectedAssignment !== undefined && expectedAssignment !== event.assignmentNumber) {
+  if (!isDispatcher && expectedAssignment !== event.assignmentNumber) {
     throw new ProblemError(409, 'assignment_changed', 'The event was assigned again after this command was given');
   }
 
