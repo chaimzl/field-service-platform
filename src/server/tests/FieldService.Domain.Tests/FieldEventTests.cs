@@ -28,7 +28,7 @@ public class FieldEventTests
     private static FieldEvent EventInProgress()
     {
         var inProgress = AssignedEvent();
-        inProgress.ChangeStatus(Technician, EventStatus.InProgress, null, null, expectedAssignment: null, Now);
+        inProgress.ChangeStatus(Technician, EventStatus.InProgress, null, null, expectedAssignment: inProgress.AssignmentNumber, Now);
         return inProgress;
     }
 
@@ -98,12 +98,31 @@ public class FieldEventTests
     {
         var assigned = AssignedEvent();
 
-        assigned.ChangeStatus(Technician, EventStatus.InProgress, null, expectedVersion: null, expectedAssignment: null, Now);
-        assigned.ChangeStatus(Technician, EventStatus.Done, "Replaced the valve", expectedVersion: null, expectedAssignment: null, Now);
+        assigned.ChangeStatus(Technician, EventStatus.InProgress, null, expectedVersion: null, expectedAssignment: assigned.AssignmentNumber, Now);
+        assigned.ChangeStatus(Technician, EventStatus.Done, "Replaced the valve", expectedVersion: null, expectedAssignment: assigned.AssignmentNumber, Now);
 
         Assert.Equal(EventStatus.Done, assigned.Status);
         Assert.Equal(Now, assigned.ClosedAt);
         Assert.Equal("Replaced the valve", assigned.History[^1].Note);
+    }
+
+    /// <summary>
+    /// Each role must send its own field: a dispatcher the version, a technician the assignment number.
+    /// A command without it is refused before anything changes.
+    /// עברית: כל תפקיד חייב לשלוח את השדה שלו: סדרן את הגרסה (version), טכנאי את מספר ההקצאה.
+    /// פקודה בלעדיו נדחית לפני שמשהו משתנה.
+    /// </summary>
+    [Fact]
+    public void A_status_change_without_the_field_of_its_role_is_refused()
+    {
+        var inProgress = EventInProgress();
+
+        var dispatcherCode = CodeOf(() => inProgress.ChangeStatus(Dispatcher, EventStatus.Done, null, expectedVersion: null, inProgress.AssignmentNumber, Now));
+        var technicianCode = CodeOf(() => inProgress.ChangeStatus(Technician, EventStatus.Done, null, inProgress.Version, expectedAssignment: null, Now));
+
+        Assert.Equal(ProblemCode.ValidationFailed, dispatcherCode);
+        Assert.Equal(ProblemCode.ValidationFailed, technicianCode);
+        Assert.Equal(EventStatus.InProgress, inProgress.Status);
     }
 
     [Fact]
@@ -164,7 +183,7 @@ public class FieldEventTests
     {
         var assigned = AssignedEvent();
 
-        Assert.Equal(ProblemCode.Forbidden, CodeOf(() => assigned.ChangeStatus(OtherTechnician, EventStatus.InProgress, null, null, expectedAssignment: null, Now)));
+        Assert.Equal(ProblemCode.Forbidden, CodeOf(() => assigned.ChangeStatus(OtherTechnician, EventStatus.InProgress, null, null, expectedAssignment: assigned.AssignmentNumber, Now)));
         Assert.Equal(ProblemCode.Forbidden, CodeOf(() => assigned.ChangeStatus(Dispatcher, EventStatus.InProgress, null, assigned.Version, expectedAssignment: null, Now)));
     }
 
@@ -184,7 +203,7 @@ public class FieldEventTests
     {
         foreach (var active in new[] { NewEvent(), AssignedEvent(), EventInProgress() })
         {
-            Assert.Equal(ProblemCode.Forbidden, CodeOf(() => active.ChangeStatus(Technician, EventStatus.Cancelled, null, null, expectedAssignment: null, Now)));
+            Assert.Equal(ProblemCode.Forbidden, CodeOf(() => active.ChangeStatus(Technician, EventStatus.Cancelled, null, null, expectedAssignment: active.AssignmentNumber, Now)));
 
             active.ChangeStatus(Dispatcher, EventStatus.Cancelled, "False alarm", active.Version, expectedAssignment: null, Now);
             Assert.Equal(EventStatus.Cancelled, active.Status);
@@ -196,9 +215,9 @@ public class FieldEventTests
     public void A_closed_event_accepts_no_command()
     {
         var done = EventInProgress();
-        done.ChangeStatus(Technician, EventStatus.Done, null, null, expectedAssignment: null, Now);
+        done.ChangeStatus(Technician, EventStatus.Done, null, null, expectedAssignment: done.AssignmentNumber, Now);
 
-        Assert.Equal(ProblemCode.InvalidTransition, CodeOf(() => done.ChangeStatus(Technician, EventStatus.InProgress, null, null, expectedAssignment: null, Now)));
+        Assert.Equal(ProblemCode.InvalidTransition, CodeOf(() => done.ChangeStatus(Technician, EventStatus.InProgress, null, null, expectedAssignment: done.AssignmentNumber, Now)));
         Assert.Equal(ProblemCode.InvalidTransition, CodeOf(() => done.Transfer(Dispatcher, OtherTechnician.UserId, done.Version, null, Now)));
         Assert.Equal(ProblemCode.EventClosed, CodeOf(() => done.SetPriority(Dispatcher, true)));
         Assert.Equal(ProblemCode.EventClosed, CodeOf(() => done.AddMessage(Technician, "hello", Now)));
@@ -221,7 +240,7 @@ public class FieldEventTests
 
         // The technician who lost the event can no longer act on it.
         // עברית: הטכנאי שאיבד את האירוע כבר לא יכול לפעול עליו.
-        Assert.Equal(ProblemCode.Forbidden, CodeOf(() => inProgress.ChangeStatus(Technician, EventStatus.InProgress, null, null, expectedAssignment: null, Now)));
+        Assert.Equal(ProblemCode.Forbidden, CodeOf(() => inProgress.ChangeStatus(Technician, EventStatus.InProgress, null, null, expectedAssignment: inProgress.AssignmentNumber, Now)));
     }
 
     [Fact]

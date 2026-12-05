@@ -69,9 +69,9 @@ public sealed class EventTests(BackendFactory backend)
         var dispatcher = await backend.SignInAsync(UserRole.Dispatcher);
         var technician = await backend.SignInAsync(UserRole.Technician);
         var eventId = await backend.ReportEventAsync();
-        await AssignAsync(dispatcher, eventId, technician);
+        var assigned = await AssignAsync(dispatcher, eventId, technician);
         var key = Guid.NewGuid().ToString();
-        var start = new TransitionRequest(EventStatus.InProgress, Note: null, ExpectedVersion: null);
+        var start = new TransitionRequest(EventStatus.InProgress, Note: null, ExpectedVersion: null, assigned.AssignmentNumber);
 
         // The technician's phone sends the queued command again after a lost answer.
         // עברית: הטלפון של הטכנאי שולח שוב את הפקודה שבתור אחרי תשובה שאבדה.
@@ -114,12 +114,31 @@ public sealed class EventTests(BackendFactory backend)
         var dispatcher = await backend.SignInAsync(UserRole.Dispatcher);
         var technician = await backend.SignInAsync(UserRole.Technician);
         var eventId = await backend.ReportEventAsync();
-        await AssignAsync(dispatcher, eventId, technician);
+        var assigned = await AssignAsync(dispatcher, eventId, technician);
 
-        var response = await technician.PostAsync($"events/{eventId}/transition", new TransitionRequest(EventStatus.Done, null, null));
+        var response = await technician.PostAsync($"events/{eventId}/transition", new TransitionRequest(EventStatus.Done, null, null, assigned.AssignmentNumber));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal("invalid_transition", await response.ProblemCodeAsync());
+    }
+
+    [Fact]
+    public async Task A_status_change_without_the_field_of_its_role_is_refused()
+    {
+        var dispatcher = await backend.SignInAsync(UserRole.Dispatcher);
+        var technician = await backend.SignInAsync(UserRole.Technician);
+        var eventId = await backend.ReportEventAsync();
+        var assigned = await AssignAsync(dispatcher, eventId, technician);
+
+        var byDispatcher = await dispatcher.PostAsync($"events/{eventId}/transition", new TransitionRequest(EventStatus.Cancelled, null, ExpectedVersion: null));
+        var byTechnician = await technician.PostAsync($"events/{eventId}/transition", new TransitionRequest(EventStatus.InProgress, null, assigned.Version, ExpectedAssignment: null));
+
+        Assert.Equal(HttpStatusCode.BadRequest, byDispatcher.StatusCode);
+        Assert.Equal("validation_failed", await byDispatcher.ProblemCodeAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, byTechnician.StatusCode);
+        Assert.Equal("validation_failed", await byTechnician.ProblemCodeAsync());
+        var details = await dispatcher.GetAsync<FieldEventDetailsDto>($"events/{eventId}");
+        Assert.Equal(EventStatus.Assigned, details.Status);
     }
 
     [Fact]

@@ -10,8 +10,8 @@ export interface TransitionRequest {
      * @maxLength 500
      */
   note?: string;
-  /** Sent by a dispatcher. A technician omits it and sends `expectedAssignment`. */
+  /** Required from a dispatcher; without it the server answers `validation_failed`. A technician omits it and sends `expectedAssignment`. */
   expectedVersion?: number;
-  /** Sent by a technician: the `assignmentNumber` of the event when the command was given. When the event was assigned again since, the server answers `assignment_changed`. */
+  /** Required from a technician: the `assignmentNumber` of the event when the command was given. Without it the server answers `validation_failed`; when the event was assigned again since, `assignment_changed`. */
   expectedAssignment?: number;
 }

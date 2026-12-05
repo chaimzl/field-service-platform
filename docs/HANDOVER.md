@@ -40,7 +40,7 @@ The assignment's target stack is .NET Core (or Python) + Angular + SQL Server.
 | Part | State |
 |---|---|
 | Client (two Angular apps) | Built (`src/apps`, `src/libs`). |
-| API contract | Written (`src/contract/openapi.yaml`, version 0.3.0). Source of truth for client and server. |
+| API contract | Written (`src/contract/openapi.yaml`, version 0.3.1). Source of truth for client and server. |
 | Server (.NET 10): the **Backend** and the **Agent** | Built (`src/server`). SQL Server; in development, LocalDB files inside the repository. |
 | Mock server | Built (`src/apps/mock-api`). Implements the same contract in memory. Used by the end-to-end tests and for client work without .NET. |
 
@@ -450,6 +450,9 @@ Other rules:
   command (kept in the outbox entry). Status and assignee alone are not enough: an event that went
   to another technician and came back looks the same, but the old command belongs to the earlier
   round of work. A mismatch returns `409 assignment_changed`. Messages and acknowledge are not guarded.
+- **Each role sends its own field on a status change**: a dispatcher `expectedVersion`, a technician
+  `expectedAssignment`. A status change without the field of its role is refused with
+  `400 validation_failed` (`FieldEvent.ChangeStatus`, and the same in the mock); the other field is ignored.
 - **Requests**: a technician may ask for an unassigned event (status `new`). Approving assigns the event and
   rejects the other pending requests for it automatically.
 - **Acknowledge**: an assigned event is "new for you" until the technician opens it.
@@ -524,8 +527,9 @@ time the connection comes up, *including the first time*; every store reloads on
 messages sent while there was no connection are lost. The hub messages are thin: a store that gets
 `EventChanged` reads that event again over REST.
 
-**Dispatcher.** `DispatchStore` loads events, technicians and requests once over REST and is then kept
-current by the hub messages. It never guesses the result of a command: it stores what the server
+**Dispatcher.** `DispatchStore` loads the queue, the technicians and the requests once over REST, each
+on its own, so a part that fails does not keep the others off the screen; a read of the queue that gets
+no answer is tried twice more. The store is then kept current by the hub messages. It never guesses the result of a command: it stores what the server
 returns. `openEvent` holds the details (history, messages) of the event on screen. A read of one
 event after a hub message that gets no answer from the server is tried twice more (`refreshEvent`).
 
@@ -769,8 +773,9 @@ Not done or not verified. Check here before assuming something works.
 6. Dialogs are centred on phones; the design shows a bottom sheet.
 7. A phone number inside Hebrew text is displayed with its groups reversed (a bidirectional text
    effect). Not fixed.
-8. Unit tests cover the rules, the sync engine and formatting. The stores and components of the
-   dispatcher have no unit tests; they are covered by the end-to-end tests only.
+8. Unit tests cover the rules, the sync engine and formatting. Of the dispatcher's stores and
+   components, only the load of `DispatchStore` has a unit test; the rest are covered by the
+   end-to-end tests only.
 9. **Production settings exist only in the Google Cloud script** (item 19).
    The two container images are described (`backend.Dockerfile`, `agent.Dockerfile`), and
    `deploy-gcp.sh` gives the servers production settings with secrets in Secret Manager. Outside
@@ -826,6 +831,7 @@ Newest first. One line per change that a future reader needs to know about.
 
 | Date | Change |
 |---|---|
+| 2026-12-05 | **Fixes after a code review.** (1) A status change must carry the field of its role: a dispatcher `expectedVersion`, a technician `expectedAssignment`; without it the server answers `400 validation_failed`. Before, both were optional and a command without them skipped the check, although the rule said a dispatcher must send the version. Enforced in `FieldEvent.ChangeStatus` and in the mock; the clients already sent the right field. Contract 0.3.1 (descriptions only). The demo data sends the fields as well. (2) `DispatchStore.load()` reads the queue, the technicians and the requests each on its own; before, one `forkJoin` meant that a failed read of the technicians kept the queue off the screen. The queue's read is tried twice more when it gets no answer (the same rule as `refreshEvent`). New tests: Domain and Backend (a status change without its field is refused), and a first unit test of `DispatchStore` (the queue shows when the technicians fail). Status: lint clean (591 comments), 34 client unit tests, 23 Domain tests, 38 Backend tests, 17 Agent tests, the 5 end-to-end tests against the mock, all builds pass. Not run again: `system-e2e`. Not deployed: the Google Cloud deployment still runs the code from before. |
 | 2026-12-03 | **Push reaches every device.** Found in the cloud: a user signed in on two devices got the push on one only. Any connected page confirmed a notification, even a tab in the background, and a confirmation stops the push for all the user's devices. Now `NotificationsStore` confirms only while the page is visible. New tests: the store (visible confirms, hidden does not) and the Backend (two devices both get the push). Status: lint, client tests, Domain 22, Backend 37, Agent 17, `system-e2e` and the build pass. Not verified: two real devices; it needs a new deployment. |
 | 2026-12-03 | **Dispatcher event screen fits a desktop screen.** The conversation and the history are the same size with or without content, fill the height that is left and scroll inside; the message composer stays outside the scroll. The source details are more compact, and the map takes the rest of its column. On a phone nothing changed. Checked by measurement against the mock at 1920×920, 1920×650, 1280×800 and 375×812. Status: lint, all tests and the build of both apps pass. Not checked: the real Backend, and dark mode by eye. |
 | 2026-12-03 | **Source simulator.** At the project owner's request, a demo page for the reviewers: the Agent serves `/simulator/` when `Simulator:Enabled` is set (on in development and in the Google Cloud script). It sends a report to the Agent's own ingress with a source's key and follows the receipt; ready-made reports, a resend that shows the same receipt. New source `simulator` in development and in `deploy-gcp.sh`. Status: lint clean (584 comments), 31 client unit tests, 22 Domain tests, 36 Backend tests, 17 Agent tests (2 new: the page exists only when turned on, and then reports to the ingress), `system-e2e` passes, all builds pass. Tried by hand in a browser against the local Agent and Backend: a wrong key (401, nothing stored), a report that reached the console with the source "סימולטור", a resend that got the same receipt. The deploy script was run only against the stand-in for `gcloud`; the simulator is not in the cloud yet. |

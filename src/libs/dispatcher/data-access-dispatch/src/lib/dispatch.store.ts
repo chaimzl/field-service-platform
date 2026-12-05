@@ -121,18 +121,19 @@ export class DispatchStore {
 
   // ── loading · טעינה ────────────────────────────────────────────────────────────────
 
+  /**
+   * Loads the queue, the technicians and the requests, each on its own, so a part that fails does not
+   * keep the others off the screen. The queue matters most: its read is tried twice more when it got
+   * no answer from the server, and after that the reload on reconnect brings it.
+   *
+   * עברית: טוען את התור, את הטכנאים ואת הבקשות, כל אחד בנפרד, כדי שחלק שנכשל לא ימנע מהאחרים
+   * להופיע על המסך. התור חשוב מכולם: קריאה שלו שלא קיבלה תשובה מהשרת מנוסה עוד פעמיים,
+   * ואחרי זה הטעינה מחדש בהתחברות חוזרת (reconnect) מביאה אותו.
+   */
   load(): void {
-    forkJoin({
-      active: this.eventsApi.listEvents({ state: 'active' }),
-      closed: this.eventsApi.listEvents({ state: 'closed' }),
-      technicians: this.techniciansApi.listTechnicians(),
-      requests: this.requestsApi.listAssignmentRequests(),
-    }).subscribe(({ active, closed, technicians, requests }) => {
-      this.events.set([...active, ...closed]);
-      this.technicians.set(technicians);
-      this.requests.set(requests);
-      this.loaded.set(true);
-    });
+    this.loadQueue();
+    this.loadTechnicians();
+    this.loadRequests();
   }
 
   /**
@@ -218,8 +219,30 @@ export class DispatchStore {
     if (open) this.openEventDetails(open.id);
   }
 
+  private loadQueue(): void {
+    forkJoin({
+      active: this.eventsApi.listEvents({ state: 'active' }),
+      closed: this.eventsApi.listEvents({ state: 'closed' }),
+    })
+      .pipe(retryWhenNoAnswer(), catchError(() => EMPTY))
+      .subscribe(({ active, closed }) => {
+        this.events.set([...active, ...closed]);
+        this.loaded.set(true);
+      });
+  }
+
+  private loadTechnicians(): void {
+    this.techniciansApi
+      .listTechnicians()
+      .pipe(catchError(() => EMPTY))
+      .subscribe((technicians) => this.technicians.set(technicians));
+  }
+
   private loadRequests(): void {
-    this.requestsApi.listAssignmentRequests().subscribe((requests) => this.requests.set(requests));
+    this.requestsApi
+      .listAssignmentRequests()
+      .pipe(catchError(() => EMPTY))
+      .subscribe((requests) => this.requests.set(requests));
   }
 
   /**
@@ -236,10 +259,7 @@ export class DispatchStore {
   private refreshEvent(eventId: string): void {
     this.eventsApi
       .getEvent(eventId)
-      .pipe(
-        retry({ count: 2, delay: (error) => (problemOf(error) ? throwError(() => error) : timer(REFRESH_RETRY_MS)) }),
-        catchError(() => EMPTY),
-      )
+      .pipe(retryWhenNoAnswer(), catchError(() => EMPTY))
       .subscribe((details) => {
         this.events.update((list) => upsert(list, details));
         if (this.openEventId() === eventId) this.openEvent.set(details);
@@ -288,4 +308,13 @@ export class DispatchStore {
 function upsert<T extends { id: string }>(list: T[], item: T): T[] {
   const exists = list.some((existing) => existing.id === item.id);
   return exists ? list.map((existing) => (existing.id === item.id ? item : existing)) : [item, ...list];
+}
+
+/**
+ * Tries a read twice more when it got no answer from the server. A problem answer (the server said no)
+ * is not tried again.
+ * עברית: מנסה קריאה עוד פעמיים כשלא התקבלה תשובה מהשרת. תשובת problem (השרת סירב) אינה מנוסה שוב.
+ */
+function retryWhenNoAnswer<T>() {
+  return retry<T>({ count: 2, delay: (error) => (problemOf(error) ? throwError(() => error) : timer(REFRESH_RETRY_MS)) });
 }

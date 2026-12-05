@@ -62,7 +62,7 @@ public static class DemoSeed
         }
 
         void Move(FieldEvent fieldEvent, string user, EventStatus to, double minutesAgo, string? note = null) =>
-            fieldEvent.ChangeStatus(As(user), to, note, expectedVersion: null, expectedAssignment: null, Ago(minutesAgo));
+            fieldEvent.ChangeStatus(As(user), to, note, fieldEvent.Version, fieldEvent.AssignmentNumber, Ago(minutesAgo));
 
         var valve = await ReceiveAsync(260, "החלפת מגוף ראשי", "מגוף 6״ לא נסגר עד הסוף. נדרשת החלפה.", "רח׳ גולומב 18", 32.17877, 34.9014, Manual, "MAN-55003");
         Assign(valve, "dana.c", 240);
