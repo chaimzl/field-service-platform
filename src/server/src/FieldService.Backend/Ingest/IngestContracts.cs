@@ -1,15 +1,19 @@
-namespace FieldService.IngestContract;
+namespace FieldService.Backend.Ingest;
 
 /// <summary>
 /// The message the Agent sends to the Backend for every report it accepted from a source.
 /// It says "a report was received", not "an event was created": creating the event is the Backend's decision.
 /// `MessageId` stays the same on every retry. `SourceId` + `ExternalEventId` identify the report itself.
 /// The `V1` in the name is the version of this contract; a breaking change gets a new type.
+/// The Backend owns this message: it publishes it in contract/openapi_ingest.json, and the Agent generates
+/// its client from that document. No assembly is shared between the two.
 ///
 /// עברית: ההודעה שה-Agent שולח ל-Backend על כל דיווח שקיבל ממקור (source).
 /// היא אומרת "התקבל דיווח", לא "נוצר אירוע": יצירת האירוע היא החלטה של ה-Backend.
 /// MessageId נשאר זהה בכל ניסיון חוזר. SourceId יחד עם ExternalEventId מזהים את הדיווח עצמו.
 /// ה-V1 בשם הוא גרסת החוזה; שינוי שובר מקבל טיפוס חדש.
+/// ההודעה שייכת ל-Backend: הוא מפרסם אותה ב-contract/openapi_ingest.json, וה-Agent מייצר ממסמך זה את
+/// הלקוח שלו. אין assembly משותף לשניהם.
 /// </summary>
 public sealed record IncomingEventV1(
     Guid MessageId,
@@ -37,14 +41,3 @@ public sealed record IncomingField(string Label, string Value, bool Abnormal = f
 /// עברית: התשובה של ה-Backend. Duplicate הוא true כשהדיווח כבר נשמר; ה-Agent מתייחס לשני המקרים כ"נמסר".
 /// </summary>
 public sealed record IncomingEventResult(string EventId, bool Duplicate);
-
-public static class IngestRoutes
-{
-    public const string Events = "/internal/ingest/events";
-
-    /// <summary>
-    /// The header that carries the shared secret between the Agent and the Backend.
-    /// עברית: ה-header שנושא את הסוד המשותף בין ה-Agent ל-Backend.
-    /// </summary>
-    public const string AgentKeyHeader = "X-Agent-Key";
-}

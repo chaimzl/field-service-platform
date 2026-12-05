@@ -1,8 +1,9 @@
+using FieldService.Agent.Backend;
 using FieldService.Agent.Ingress;
+using FieldService.Agent.Ingress.Adapters;
 using FieldService.Agent.Outbox;
 using FieldService.Agent.Simulator;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 // The Agent: a separate process that stands between the external sources and the Backend.
 // It identifies the source, checks the report, stores it in its own database, and delivers it.
@@ -30,17 +31,20 @@ services.AddDbContext<AgentDbContext>(options =>
 // The Agent listens on an HTTPS address only (Properties/launchSettings.json), and it refuses to
 // call the Backend over anything else: its key and the reports travel on that connection.
 // The one exception is a private network between containers, and it must be allowed on purpose
-// (see BackendOptions.Address).
+// (see BackendOptions.Address). The Backend is called through IIngestClient, which NSwag generates
+// from the document the Backend publishes (Backend/BackendClient.cs).
 // עברית: ה-Agent מאזין רק בכתובת HTTPS (Properties/launchSettings.json), והוא מסרב לקרוא ל-Backend
 // בכל דרך אחרת: המפתח שלו והדיווחים עוברים בחיבור הזה.
 // היוצא מן הכלל היחיד הוא רשת פרטית בין קונטיינרים, וצריך להתיר אותו בכוונה
-// (ראו BackendOptions.Address).
-services.AddHttpClient(OutboxForwarder.HttpClientName, (provider, client) =>
-{
-    client.BaseAddress = provider.GetRequiredService<IOptions<BackendOptions>>().Value.Address();
-    client.Timeout = TimeSpan.FromSeconds(10);
-});
+// (ראו BackendOptions.Address). הקריאה ל-Backend עוברת דרך IIngestClient, ש-NSwag מייצר
+// מהמסמך שה-Backend מפרסם (Backend/BackendClient.cs).
+services.AddIngestClient();
 services.AddHostedService<OutboxForwarder>();
+
+// The intake of reports, and the adapter of every source that sends its own format.
+// עברית: הקליטה (intake) של דיווחים, וה-adapter של כל מקור ששולח פורמט משלו.
+services.AddScoped<IReportIntake, ReportIntake>();
+services.AddSingleton<ISourceAdapter<ScadaAlarm>, ScadaAlarmAdapter>();
 
 var app = builder.Build();
 

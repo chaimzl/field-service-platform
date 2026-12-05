@@ -40,7 +40,7 @@ The assignment's target stack is .NET Core (or Python) + Angular + SQL Server.
 | Part | State |
 |---|---|
 | Client (two Angular apps) | Built (`src/apps`, `src/libs`). |
-| API document | Written by the Backend (`src/contract/openapi.json`, version 0.4.0) from its routes. The server is the source of truth; the client is generated from it. |
+| API document | Written by the Backend (`src/contract/openapi.json`, version 0.4.0) from its routes. The server is the source of truth; the client is generated from it. The ingest API between the Agent and the Backend has a document of its own (`src/contract/openapi_ingest.json`, version 1.0.0), and the Agent's client is generated from it with NSwag. |
 | Server (.NET 10): the **Backend** and the **Agent** | Built (`src/server`). SQL Server; in development, LocalDB files inside the repository. |
 | Mock server | Built (`src/apps/mock-api`). Implements the same API in memory, kept in step by hand. Used by the end-to-end tests and for client work without .NET. |
 
@@ -77,11 +77,12 @@ docs/
   tzomet-screens.html    design catalog: every screen and state (design reference only, not code)
   map/                   map tile images used by the design catalog
 src/                     Nx workspace root. Run every command from here.
-  contract/openapi.json  API document, written by every Debug build of the Backend (do not edit)
+  contract/openapi.json  API document of the clients, written by every Debug build of the Backend (do not edit)
+  contract/openapi_ingest.json  ingest document (Agent -> Backend), written by the same build; the Agent generates its client from it
   apps/                  the two Angular apps, their e2e projects, the mock server
   libs/                  libraries, grouped by scope: shared / dispatcher / technician
   server/                the .NET solution (FieldService.slnx): Backend, Agent, Domain, tests
-    src/                 the four projects (section 5)
+    src/                 the three projects (section 5)
     tests/               unit tests of the Domain, integration tests of the Backend and of the Agent
     requests/            an example report to send to the Agent (send-event.http)
     .data/               development database files and generated push keys (not in git)
@@ -128,7 +129,8 @@ npm run lint:comments      # only the comment check: every comment has an Englis
 npm test                   # client unit tests (Vitest) and server tests (dotnet test)
 npx nx run-many -t e2e     # end-to-end tests (Playwright); each project starts the servers it needs
 npx nx e2e system-e2e      # only the test of the whole system: real Backend, real Agent, real browser
-npm run api:generate       # build the Backend (writes contract/openapi.json), then regenerate the typed API client
+npm run api:generate       # build the Backend (writes both documents in contract/), then regenerate the typed API client
+                           # (the Agent regenerates its own client, IIngestClient, on every build of its own)
 ```
 
 - **One origin, two prefixes.** The console lives under `/dispatcher/`, the technician app under
@@ -223,22 +225,22 @@ Current test status (2026-12-02): see the newest line of the [Change log](#15-ch
 ## 5. Architecture
 
 ```
-source --report--> Agent --IncomingEventV1--> Backend <--REST + hub--> dispatcher console
+source --report--> Agent --IncomingEventV1 (IIngestClient)--> Backend <--REST + hub--> dispatcher console
                    (its own database)         (its own database)  <--REST + hub--> technician app
                                                     |--Web Push--> browsers
 ```
 
 ### Server (`src/server`)
 
-Two processes, each with its own database. They share no tables; the only thing between them is one
-HTTP message.
+Two processes, each with its own database. They share no tables and no code; the only thing between
+them is one HTTP message, which the Backend publishes in `contract/openapi_ingest.json` and the Agent
+calls through a client generated from that document.
 
 | Project | What it is | Start reading at |
 |---|---|---|
 | `FieldService.Domain` | The rules of an event: the state machine, the version, who may do what. Depends on nothing. | `FieldEvent.cs`, `EventStateMachine.cs` |
-| `FieldService.IngestContract` | The one message the Agent sends to the Backend. Shared by both, so they cannot drift apart. | `IncomingEvent.cs` |
 | `FieldService.Backend` | REST API of both clients, the hub, the entry for reports from the Agent, notifications and Web Push. Also serves the two built client apps. | `Program.cs` |
-| `FieldService.Agent` | Receives reports from sources, stores each one in its outbox, and delivers it to the Backend until the Backend confirms. When `Simulator:Enabled` is set it also serves the **source simulator** page (`/simulator/`). | `Program.cs`, `Ingress/Ingress.cs` |
+| `FieldService.Agent` | Receives reports from sources, stores each one in its outbox, and delivers it to the Backend until the Backend confirms. When `Simulator:Enabled` is set it also serves the **source simulator** page (`/simulator/`). Folders: `Ingress` (the routes, the intake `IReportIntake`, the source adapters in `Ingress/Adapters`), `Outbox` (the outbox and `OutboxForwarder`), `Backend` (the NSwag config and the registration of `IIngestClient`), `Simulator`. | `Program.cs`, `Ingress/IngressRoutes.cs`, `Ingress/ReportIntake.cs` |
 | `tests/FieldService.Domain.Tests` | Unit tests of the rules. | `EventStateMachineTests.cs` |
 | `tests/FieldService.Backend.Tests` | Integration tests: the real Backend inside the test process, on a LocalDB file of their own. | `Support/BackendFactory.cs` |
 | `tests/FieldService.Agent.Tests` | Integration tests: the real Agent inside the test process, on a LocalDB file of its own, with a stand-in Backend that the test turns off, on, or into one that refuses. | `Support/AgentFactory.cs` |
@@ -251,7 +253,8 @@ Folders of the Backend:
 | `Application` | The use cases: commands and queries on events, requests, turning a report into an event, idempotent commands, creating notifications | `EventCommands.cs`, `IncomingEvents.cs`, `Notifier.cs` |
 | `Persistence` | EF Core context, records that are not part of the Domain, migrations, demo data, choice of database | `BackendDbContext.cs`, `LocalDatabase.cs` |
 | `Realtime` | The hub, who is connected, sending hub messages | `EventsHub.cs`, `RealtimePublisher.cs` |
-| `Notifications` | The worker that sends Web Push, and the Web Push sender | `PushDeliveryWorker.cs` |
+| `Ingest` | The entry of reports from the Agent: the route, the message (`IncomingEventV1`) and its own API document (`IngestDocument`) | `IngestRoutes.cs`, `IngestContracts.cs` |
+| `Notifications` | One round of Web Push delivery (`IPushDelivery` / `PushDelivery`), the worker that runs a round every second (`PushDeliveryWorker`, no rule of its own), and the Web Push sender | `PushDelivery.cs` |
 
 Rules of the server:
 
@@ -366,9 +369,12 @@ comments, and add a row here.
 | event | אירוע | One incident to handle. Called `FieldEvent` in code, never `Event`. | `FieldEvent`, `FieldEventDetails` |
 | Backend | ה-Backend | The server process of both clients: API, hub, notifications. | `FieldService.Backend` |
 | API document | מסמך ה-API | The OpenAPI description of the clients' API, written by the Backend from its routes. The client is generated from it. | `ApiDocument`, `contract/openapi.json` |
+| ingest document | מסמך הקליטה | The OpenAPI description of the one route between the Agent and the Backend, written by the Backend. The Agent's client (`IIngestClient`) is generated from it with NSwag. | `IngestDocument`, `contract/openapi_ingest.json`, `IIngestClient` |
 | Agent | ה-Agent | The process that receives reports from sources and delivers them to the Backend. | `FieldService.Agent` |
 | source | מקור | The external system an event came from. It identifies itself to the Agent with its own key. | `FieldEventSource`, `source.externalId`, `SourceOptions` |
 | report | דיווח | What a source sends to the Agent about one incident. The Backend turns it into an event, once. | `SourceReport`, `IncomingEventV1`, `IncomingEvents` |
+| intake | קליטה | The Agent's handling of a report apart from HTTP: identify the source, check, store once, receipt. Every door of the ingress ends in it. | `IReportIntake`, `ReportIntake`, `IntakeResult` |
+| source adapter | source adapter | Translates the format of one kind of source into the Agent's report; a source's `Format` names the adapter whose door it reports through. | `ISourceAdapter<T>`, `ScadaAlarmAdapter`, `SourceOptions.Format` |
 | receipt | קבלה | The Agent's answer to a source: the report is stored and will be delivered. Its id lets the source ask what happened. | `Receipt`, `receiptId` |
 | Agent outbox | ה-outbox של ה-Agent | Reports the Agent stored and the Backend has not confirmed yet. Not the technician's outbox below. | `OutboxMessage`, `OutboxForwarder` |
 | source simulator | סימולטור המקור | A page of the Agent that sends a report the way a source does, for people who try the system. A demo tool, served only when `Simulator:Enabled` is set. | `SimulatorPage`, `Simulator:Enabled` |
@@ -407,7 +413,7 @@ comments, and add a row here.
 | notification | התראה | A stored message to one user about something that happened. | `UserNotification`, `NotificationsStore` |
 | live toast | הודעה קופצת | A notification shown on screen at the moment it arrives. | `liveToasts`, `NotificationToasts` |
 | received (notification) | אישור קבלה של התראה | The client's confirmation, sent after it put the notification on the screen. Without it the server sends Web Push. Not the same as "read". | `confirmNotificationReceived`, `ReceivedAt`, `PushDueAt` |
-| Web Push | התראת Push | The notification channel that works while the app is closed. | `PushRegistration`, `PushStatus`, `PushCard`, `PushDeliveryWorker` |
+| Web Push | התראת Push | The notification channel that works while the app is closed. | `PushRegistration`, `PushStatus`, `PushCard`, `PushDelivery`, `PushDeliveryWorker` |
 | notification target | יעד ההתראה | The screen a notification leads to; decided by each app. | `NOTIFICATION_TARGET`, `notification-target.ts` |
 | new arrival | אירוע שזה עתה הגיע | An event that reached the queue in the last few seconds. | `newArrivalIds`, `justArrived` |
 | mock | שרת הדמה | The in-memory stand-in for the Backend. | `apps/mock-api` |
@@ -511,11 +517,21 @@ Other rules:
   | `TechnicianPresenceChanged` | `technicianId`, `online`, `lastSeenAt` | dispatchers |
   | `NotificationAvailable` | `notificationId` | the user it is for |
 
-- The contract between the Agent and the Backend is not in `openapi.json`; it is the C# record
-  `IncomingEventV1` in `FieldService.IngestContract`, which both projects reference. What a source
-  sends to the Agent is `SourceReport` (`FieldService.Agent/Ingress/Ingress.cs`, example in
-  `server/requests/send-event.http`). The ingest route is left out of `contract/openapi.json`, which
-  holds only the clients' API.
+- **The contract between the Agent and the Backend is a document of its own**, not a shared project.
+  The Backend owns the message (`Ingest/IngestContracts.cs`) and the same Debug build writes
+  `src/contract/openapi_ingest.json` (`Ingest/IngestDocument.cs`; served in development at
+  `/openapi/ingest.json`). It holds only `POST /internal/ingest/events` (`deliverIncomingEvent`), and the
+  `X-Agent-Key` header is described as an API-key security scheme, not as a parameter.
+  The ingest route is left out of `contract/openapi.json`, which holds only the clients' API.
+- **The Agent generates its client on every build**: `NSwag.MSBuild` runs `Agent/Backend/ingest.nswag`
+  on the document and writes `obj/.../IngestClient.g.cs` (the `IIngestClient` interface, the `IngestClient`
+  class, the message types and `IngestApiException`, System.Text.Json). The generated file is never
+  edited and is not in git. `AddIngestClient` (`Agent/Backend/BackendClient.cs`) registers it as a typed
+  client with the address, the 10-second limit and the Agent's key. A change in the Backend reaches the
+  Agent as: build the Backend (the document changes), commit the document, build the Agent (the client
+  changes, and the compiler reports what no longer fits).
+- What a source sends to the Agent is `SourceReport` (`Agent/Ingress/IngressContracts.cs`), or the format
+  of a source adapter (`ScadaAlarm`). Examples of both in `server/requests/send-event.http`.
 - The mock server must be kept in step with the API by hand (`src/apps/mock-api/src/`). It uses the
   generated models, so a changed type breaks its compilation (`npx tsc --noEmit -p apps/mock-api/tsconfig.json`),
   but nothing checks its behaviour against the Backend.
@@ -528,7 +544,10 @@ Other rules:
 
 **A report becomes an event.** A source posts a report to the Agent (`POST /ingress/v1/events`, its
 own key in `X-Api-Key`). The Agent stores it in its outbox and only then answers `202` with a
-receipt. `OutboxForwarder` delivers it to the Backend (`POST /internal/ingest/events`, the Agent's key
+receipt (the route only translates; `IReportIntake` checks, deduplicates and stores). A SCADA system
+posts its own alarm format to `POST /ingress/v1/scada/alarms` instead; `ScadaAlarmAdapter` turns it into
+a report and the same intake follows. `OutboxForwarder` delivers it to the Backend through
+`IIngestClient` (`POST /internal/ingest/events`, the Agent's key
 in `X-Agent-Key`) and repeats, with growing pauses, until the Backend answers. `IncomingEvents` creates
 the event, its first history line and the notifications for the dispatchers in one transaction; a
 report it already has gets the same answer and creates nothing. A report the Backend refuses as
@@ -583,7 +602,7 @@ gets the fallback. The confirmation stops the push for all the user's devices, s
 only while it is visible (`document.visibilityState`). A page in the background shows the
 notification without confirming it, and the push then reaches every registered device.
 Web Push is the fallback: a notification that was not confirmed within `Notifications:PushDelay`
-(5 seconds) is sent as Web Push by `PushDeliveryWorker`, and a user with no open connection is due
+(5 seconds) is sent as Web Push by `PushDelivery` (run every second by `PushDeliveryWorker`), and a user with no open connection is due
 at once. The confirmation makes a duplicate rare, it does not rule one out: a confirmation that
 arrives after the 5 seconds finds the push already sent. A duplicate was chosen over a lost notification.
 `NotificationsStore` holds the list and the live toasts. Each app provides `NOTIFICATION_TARGET`
@@ -682,9 +701,12 @@ English only; its few texts are in `ApiDocument.cs`.
 | Change the text of a notification | `Backend/Application/Notifier.cs` (`NotificationTexts`) |
 | Change who gets a hub message | `Backend/Realtime/RealtimePublisher.cs` |
 | Change the session or its length | `Backend/Api/Session.cs` |
-| Add a source, or change what a source may send | `Agent/appsettings*.json` (`Agent:Sources`), `Agent/Ingress/Ingress.cs` |
+| Add a source, or change what a source may send | `Agent/appsettings*.json` (`Agent:Sources`: id, name, key, `Format`), the rules in `Agent/Ingress/ReportIntake.cs` |
+| Add a source with its own format | a class that implements `ISourceAdapter<TPayload>` in `Agent/Ingress/Adapters/` (like `ScadaAlarmAdapter.cs`), its registration in `Agent/Program.cs`, one `MapSourceAdapter<TPayload>(...)` line in `Agent/Ingress/IngressRoutes.cs`, and `Format` on the source in the settings |
 | Change the source simulator | `Agent/Simulator/simulator.html` (the page, one file with its style and script), `Agent/Simulator/SimulatorPage.cs` (when and where it is served) |
-| Change the message between the Agent and the Backend | `FieldService.IngestContract/IncomingEvent.cs` (a breaking change is a new `V2` record and route, not an edit) |
+| Change the message between the Agent and the Backend | `Backend/Ingest/IngestContracts.cs` (+ `IngestRoutes.cs`), build the Backend (writes `contract/openapi_ingest.json`), build the Agent (regenerates `IIngestClient`), fix `Agent/Ingress/ReportIntake.cs` (`ToMessage`). A breaking change is a new `V2` record and route, not an edit |
+| Change how the Agent's client is generated | `Agent/Backend/ingest.nswag` (NSwag settings), `Agent/FieldService.Agent.csproj` (the target that runs it) |
+| Change how Web Push is delivered | `Backend/Notifications/PushDelivery.cs` (the worker only runs it) |
 | Change the demo data of the Backend | `Backend/Persistence/DemoSeed.cs` (it runs only on an empty database) |
 | Add a server test | `server/tests/FieldService.Backend.Tests/` or `server/tests/FieldService.Agent.Tests/`; helpers in `Support/` |
 | Change a server error message | `libs/shared/data-access-api/src/lib/problem.ts` |
@@ -728,6 +750,9 @@ English only; its few texts are in `ApiDocument.cs`.
   `GetDocument.Insider`). Anything added to startup that reaches outside the process (the database, a
   file, a network call) must be skipped when `ApiDocument.IsBeingWritten` is true, like
   `Startup.PrepareDatabaseAsync` and `PushDeliveryWorker`.
+- **The Agent cannot build without `src/contract/openapi_ingest.json`.** It generates its client from it on
+  every build; the Agent image copies `contract/` for that reason (`agent.Dockerfile`). A change to the
+  ingest route that is not followed by a Debug build of the Backend leaves the Agent on the old document.
 - **A Debug build changes `contract/openapi.json` when the API changed.** Commit it together with the
   server change and the regenerated client; a diff in it that nobody asked for means the API changed.
 - **Never send a hub message from inside an open transaction.** The client reads the event the moment
@@ -810,8 +835,10 @@ Not done or not verified. Check here before assuming something works.
    the sources are development values in `appsettings.Development.json`. Users exist only as demo
    data; there is no screen or API to manage them.
 10. **One Backend process only**: presence is in memory and there is no SignalR backplane.
-11. The Agent accepts one report format over HTTP. A source that speaks another protocol would need
-    its own adapter in the Agent; none is built.
+11. The Agent accepts its own report format and one source adapter, SCADA alarms
+    (`ScadaAlarmAdapter`), both over HTTP. The SCADA adapter expects the station's address inside the alarm;
+    a SCADA system that sends only a station code would need a list of stations. A source that speaks
+    another protocol (MQTT, files) would need an adapter that reads from its channel; none is built.
 12. Old rows are never removed: stored idempotent answers, delivered outbox messages and read
     notifications grow without limit.
 13. The mock is kept in step with the API by hand (section 8); the compiler checks its types, nothing
@@ -860,6 +887,7 @@ Newest first. One line per change that a future reader needs to know about.
 
 | Date | Change |
 |---|---|
+| 2026-12-05 | **The Agent calls the Backend through a generated client; intake and push delivery are services; one source adapter.** At the project owner's request: (1) The shared project `FieldService.IngestContract` is gone. The Backend owns the message (`Ingest/`) and writes a second document, `contract/openapi_ingest.json` (one route, `deliverIncomingEvent`; `X-Agent-Key` as an API-key security scheme, read from the request instead of bound as a parameter). The Agent generates `IIngestClient` / `IngestClient` from it on every build with `NSwag.MSBuild` 14.8.0 (`Agent/Backend/ingest.nswag`; `NSwag.ApiDescription.Client` was not used because it pulls `Microsoft.Extensions.ApiDescription.Client`, which is deprecated and warns), registered as a typed client by `AddIngestClient`. `OutboxForwarder` depends only on `IIngestClient` and decides by `IngestApiException.StatusCode`; the behaviour is unchanged. `agent.Dockerfile` copies `contract/`. (2) The Agent's intake moved out of the routes into `IReportIntake` / `ReportIntake`; the routes only translate `IntakeResult` into HTTP. (3) `PushDeliveryWorker` only runs `IPushDelivery` / `PushDelivery` every second. (4) An example source adapter: `ISourceAdapter<T>`, `ScadaAlarmAdapter`, `POST /ingress/v1/scada/alarms`; `SourceOptions.Format` decides the door of a key (403 at the wrong one); the development source `scada-pumps` has `Format: scada-alarm`. 4 new Agent tests. ARCHITECTURE: sections 2, 4.1, 4.2, 4.4, 4.5, 4.7, a new 4.8, 5.1, 8.2, 9.3, 11, 14. |
 | 2026-12-05 | **The client is generated from the server.** At the project owner's request the Backend became the source of the API document: every Debug build writes `contract/openapi.json` from the routes (`Microsoft.AspNetCore.OpenApi` and `Microsoft.Extensions.ApiDescription.Server` 10.0.15; 10.0.4 pulls a `Microsoft.OpenApi` with a published advisory), and `npm run api:generate` builds the Backend and runs Orval on it. The hand-written `contract/openapi.yaml` was removed. New `Api/ApiDocument.cs` (names without `Dto`, required = not nullable and no default, hub payloads and problem added, paths without `/api`, OpenAPI 3.0); every route got `.WithName` (the old operation ids), each group `.WithTags`, the `204` routes `TypedResults.NoContent()`, the `201` routes `.Produces<T>(201)`. Server changes that the clients can see: request records state the contract's required fields as non-nullable (`AssignRequest.TechnicianId`, `LoginRequest`, `SendMessageRequest.Text`, push subscription fields); numbers are accepted only as numbers (`JsonNumberHandling.Strict`). The generated client changed only in types: `FieldEvent.description` and `FieldEventSource.agentName` are required, optional request fields may be `null`, `FieldEventDetails` is one flat type, and the unused `EventStateFilter`, `FieldEventResponse`, `ProblemResponse`, `IdempotencyKeyParameter` are gone. The mock accepts `null` for the optional fields. ARCHITECTURE decision updated. Status: lint clean (602 comments), 34 client unit tests, 23 Domain tests, 38 Backend tests, 17 Agent tests, 6 end-to-end tests (5 against the mock, `system-e2e` against the real Backend and Agent), all builds pass; a Release build does not write the document. Not checked: `/openapi/v1.json` on a running Backend (the build-time document was checked), the container images, and the Google Cloud deployment (it still runs the code from before). |
 | 2026-12-05 | **Fixes after a code review.** (1) A status change must carry the field of its role: a dispatcher `expectedVersion`, a technician `expectedAssignment`; without it the server answers `400 validation_failed`. Before, both were optional and a command without them skipped the check, although the rule said a dispatcher must send the version. Enforced in `FieldEvent.ChangeStatus` and in the mock; the clients already sent the right field. Contract 0.3.1 (descriptions only). The demo data sends the fields as well. (2) `DispatchStore.load()` reads the queue, the technicians and the requests each on its own; before, one `forkJoin` meant that a failed read of the technicians kept the queue off the screen. The queue's read is tried twice more when it gets no answer (the same rule as `refreshEvent`). New tests: Domain and Backend (a status change without its field is refused), and a first unit test of `DispatchStore` (the queue shows when the technicians fail). Status: lint clean (591 comments), 34 client unit tests, 23 Domain tests, 38 Backend tests, 17 Agent tests, the 5 end-to-end tests against the mock, all builds pass. Not run again: `system-e2e`. Not deployed: the Google Cloud deployment still runs the code from before. |
 | 2026-12-03 | **Push reaches every device.** Found in the cloud: a user signed in on two devices got the push on one only. Any connected page confirmed a notification, even a tab in the background, and a confirmation stops the push for all the user's devices. Now `NotificationsStore` confirms only while the page is visible. New tests: the store (visible confirms, hidden does not) and the Backend (two devices both get the push). Status: lint, client tests, Domain 22, Backend 37, Agent 17, `system-e2e` and the build pass. Not verified: two real devices; it needs a new deployment. |

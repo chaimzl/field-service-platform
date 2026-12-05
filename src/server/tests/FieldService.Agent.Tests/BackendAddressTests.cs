@@ -1,4 +1,4 @@
-using FieldService.Agent.Outbox;
+using FieldService.Agent.Backend;
 
 namespace FieldService.Agent.Tests;
 

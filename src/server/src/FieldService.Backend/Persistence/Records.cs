@@ -17,12 +17,12 @@ public enum NotificationKind
 /// A stored message to one user about something that happened. The row is written in the same
 /// transaction as the change that caused it, so a notification is never lost and never invented.
 /// The `Push...` columns make the row its own delivery task (a transactional outbox): the
-/// <see cref="Notifications.PushDeliveryWorker"/> sends a Web Push message when `PushDueAt` passes
+/// <see cref="Notifications.PushDelivery"/> sends a Web Push message when `PushDueAt` passes
 /// and the client has not confirmed the notification by then.
 ///
 /// עברית: התראה (notification) - הודעה שמורה למשתמש אחד על משהו שקרה. השורה נכתבת באותה טרנזקציה
 /// של השינוי שגרם לה, כך שהתראה לא הולכת לאיבוד ולא נוצרת סתם.
-/// עמודות ה-Push הופכות את השורה למשימת המסירה של עצמה (transactional outbox): ה-PushDeliveryWorker
+/// עמודות ה-Push הופכות את השורה למשימת המסירה של עצמה (transactional outbox): ה-PushDelivery
 /// שולח התראת Push כש-PushDueAt חולף והלקוח עוד לא אישר את קבלת ההתראה.
 /// </summary>
 public sealed class Notification

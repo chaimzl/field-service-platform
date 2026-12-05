@@ -4,7 +4,7 @@ using FieldService.Backend.Notifications;
 using FieldService.Backend.Persistence;
 using FieldService.Backend.Realtime;
 using FieldService.Domain;
-using FieldService.IngestContract;
+using FieldService.Backend.Ingest;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Identity;
@@ -187,18 +187,15 @@ public sealed class BackendFactory : WebApplicationFactory<Program>, IAsyncLifet
     /// </summary>
     public async Task DeliverDuePushAsync()
     {
-        var worker = new PushDeliveryWorker(Services.GetRequiredService<IServiceScopeFactory>(), Clock, NullLogger<PushDeliveryWorker>.Instance);
+        // Rounds until nothing is due now; a retry waits for a later time and ends the loop.
+        // עברית: סבבים עד ששום דבר לא ממתין עכשיו; ניסיון חוזר ממתין לזמן מאוחר יותר ומסיים את הלולאה.
         while (true)
         {
             await using var scope = Services.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<BackendDbContext>();
-            var now = Clock.GetUtcNow();
-            if (!await db.Notifications.AnyAsync(notification => notification.PushDueAt != null && notification.PushDueAt <= now))
+            if (await scope.ServiceProvider.GetRequiredService<IPushDelivery>().DeliverDueAsync(CancellationToken.None) == 0)
             {
                 return;
             }
-
-            await worker.DeliverDueAsync(db, Push, CancellationToken.None);
         }
     }
 

@@ -184,8 +184,13 @@ from its routes and the types of `Api/Contracts.cs` (see `Api/ApiDocument.cs`); 
 real-time messages and the problem answer are in it too. In development the running Backend also
 serves it at `https://localhost:5080/openapi/v1.json`. The mock implements the same API by hand.
 
+The same build writes `contract/openapi_ingest.json`: the one route the Agent calls on the Backend
+(`https://localhost:5080/openapi/ingest.json` in development). The Agent generates its client from it
+with NSwag on every build of its own (`IIngestClient`, see `FieldService.Agent/Backend/ingest.nswag`), so
+the Agent references no project of the Backend.
+
 ```bash
-npm run api:generate   # builds the Backend (writes contract/openapi.json), then Orval -> models and Angular services
+npm run api:generate   # builds the Backend (writes both documents), then Orval -> models and Angular services
 ```
 
 Stop a running Backend first: it locks its files and the build fails.
@@ -236,9 +241,8 @@ cloudbuild.yaml        builds the two images in Google Cloud Build (deploy-gcp.s
 server/
   src/
     FieldService.Domain/          the rules of an event: state machine, version, assignment number, who may do what
-    FieldService.IngestContract/  the one message the Agent sends to the Backend
     FieldService.Backend/         API, session, hub, notifications, Web Push; serves the client apps
-    FieldService.Agent/           receives reports from sources, keeps them in an outbox, delivers them
+    FieldService.Agent/           receives reports from sources (and SCADA alarms, through an adapter), keeps them in an outbox, delivers them
   tests/
     FieldService.Domain.Tests/    unit tests of the rules
     FieldService.Backend.Tests/   integration tests: the real Backend in the test process, on its own database file
