@@ -57,7 +57,8 @@ http://localhost:5090. To start again from the demo data: `docker compose down -
 
 - It runs three containers: SQL Server 2022, the Backend (with both client apps inside it) and the
   Agent. Starting it accepts the license terms of Microsoft's SQL Server image.
-- It is a development setup, with the same demo users and keys as above.
+- It is a development setup, with the same demo users and development keys as a local run.
+- The source simulator is at http://localhost:5090/simulator/ (see "Send an event" below).
 - The containers listen on plain HTTP. On `localhost` a browser still treats the page as secure,
   so sign-in and the service worker work; use Chrome, Edge or Firefox (Safari may refuse the session
   cookie over HTTP). From another machine it will not work without TLS in front of the containers.
@@ -90,35 +91,41 @@ public IP, and in it the databases `FieldService_Backend` and `FieldService_Agen
 - It builds the images in Cloud Build (about 15 minutes) and prints the addresses at the end.
 - The source simulator is at `<Agent address>/simulator/`. Its key, to give the reviewers:
   `gcloud secrets versions access latest --secret=source-key-simulator`.
-- Running it again deploys the current code; what it created before is kept.
+- Running it again deploys the current code and keeps the database and the secrets it created. It
+  replaces the settings of both services, so a source added to the Agent by hand must also be added
+  to `SOURCES` in the script. A second run was not tried yet.
 - What it creates costs money while it exists, even when nobody uses it: the database, and two
   services that always keep one instance running.
 
 This script was run once and the system works in Google Cloud; open item 19 in
 [../docs/HANDOVER.md](../docs/HANDOVER.md) lists what was checked there and what was not.
 
-### Test users
-
-The users are demo data, the same in the Backend and in the mock. Every user signs in with the
-password `1234`.
-
-| User name | Name | Role |
-|---|---|---|
-| `shira.levi` | שירה לוי | dispatcher |
-| `alon.m` | אלון מזרחי | dispatcher |
-| `yossi.a` | יוסי אברהם | technician |
-| `dana.c` | דנה כהן | technician |
-| `avi.l` | אבי לוי | technician |
-
-The full list is in `server/src/FieldService.Backend/Persistence/DemoSeed.cs`
-(and in `apps/mock-api/src/seed.ts` for the mock). Each app accepts only users of its own role.
-
 ### Send an event
 
 Events enter the system the way they do in production: a source reports to the Agent, the Agent
-delivers to the Backend, and both clients see it at once. `server/requests/send-event.http` holds a
-ready report (it runs from Visual Studio, Rider or the VS Code REST Client). The same with curl,
-where `report.json` holds the body shown in that file:
+delivers to the Backend, and both clients see it at once. With the Backend and the Agent running,
+there are three ways to send one.
+
+**1. The source simulator** (no tool needed). The Agent serves a demo page that reports the way a
+source does:
+
+1. Start the Backend and the Agent: `npm run start:server`, then `npm run start:agent`.
+2. Sign in to the dispatcher console (https://localhost:5080/dispatcher/), to watch the event arrive.
+3. Open the simulator: https://localhost:5090/simulator/ (with Docker: http://localhost:5090/simulator/).
+4. Type a source's key. In development it is the key of the source `simulator`, in
+   `server/src/FieldService.Agent/appsettings.Development.json`.
+5. Pick a ready-made report or write one, and send.
+
+The page shows the receipt until the Backend confirms it, and the event appears in the console at
+the same time. The page exists only when `Simulator:Enabled` is set: it is on in development, in the
+Docker setup and in the Google Cloud script (there its key is in Secret Manager, see above).
+
+**2. `server/requests/send-event.http`** holds ready requests (it runs from Visual Studio, Rider or
+the VS Code REST Client): a report, the question about its receipt, and a SCADA alarm in SCADA's own
+format, sent through its source adapter (`POST /ingress/v1/scada/alarms`, with the key of the source
+`scada-pumps`).
+
+**3. curl**, where `report.json` holds the body of the report in that file:
 
 ```bash
 curl -X POST https://localhost:5090/ingress/v1/events \
@@ -129,11 +136,6 @@ curl -X POST https://localhost:5090/ingress/v1/events \
 The keys of the development sources are in `server/src/FieldService.Agent/appsettings.Development.json`.
 A curl that does not read the Windows certificate store (the one in Git Bash, for example) does not
 know the development certificate; add `-k` there.
-
-Without a tool, use the **source simulator**, a page of the Agent: https://localhost:5090/simulator/.
-Type a source's key (in development: the key of the source `simulator`), pick a ready-made report
-or write one, and send. The page shows the receipt until the Backend confirms it and the event
-appears in the console. Outside development it exists only when `Simulator:Enabled` is set.
 
 ### Start again from the demo data
 
@@ -150,8 +152,8 @@ LocalDB would still list the databases.
 ### A real SQL Server
 
 Set `ConnectionStrings:Backend` and `ConnectionStrings:Agent` (two databases). Nothing else should
-change: it is the same engine and the same migrations. The system was run only on LocalDB; another
-edition of SQL Server was not tried. `docker-compose.yml` does exactly this, with SQL Server in a
+change: it is the same engine and the same migrations. Besides LocalDB, the system ran on Cloud SQL
+for SQL Server (the Google Cloud script). `docker-compose.yml` does the same with SQL Server in a
 container.
 
 ## Client development
@@ -203,6 +205,9 @@ Generated code is never edited by hand:
 ## Structure
 
 ```
+contract/
+  openapi.json         API document of the clients, written by every Debug build of the Backend (do not edit)
+  openapi_ingest.json  document of the ingest route; the Agent generates its client from it
 apps/
   dispatcher-web/      dispatcher console
   technician-pwa/      technician app (PWA)
@@ -239,6 +244,7 @@ docker-compose.yml     the whole system on one machine: SQL Server, the Backend,
 deploy-gcp.sh          deploys the whole system to Google Cloud
 cloudbuild.yaml        builds the two images in Google Cloud Build (deploy-gcp.sh runs it)
 server/
+  requests/send-event.http        ready requests to the Agent: a report, its receipt, a SCADA alarm
   src/
     FieldService.Domain/          the rules of an event: state machine, version, assignment number, who may do what
     FieldService.Backend/         API, session, hub, notifications, Web Push; serves the client apps
@@ -289,8 +295,9 @@ new assignment. The mechanism is shared (`shared/data-access-notifications`); ea
 
 A push click opens `notifications/open?kind=...&eventId=...` inside the app, which redirects to its
 own screen for it. The service worker exists only in production builds, so push cannot be tried with
-the dev servers; use the Backend's address after `npm run build`. Web Push was not tried in a real
-browser yet: it needs a person to allow notifications.
+the dev servers; use the Backend's address after `npm run build`. Web Push was tried on a desktop
+browser in the Google Cloud deployment (the technician app, with the browser closed); not yet on a
+phone or in the dispatcher console.
 
 ## Local-first (technician)
 
@@ -320,7 +327,9 @@ needs the dispatcher's answer.
 npm run lint               # ESLint, then the check that every comment is in English and Hebrew
 npm test                   # client unit tests (Vitest) and server tests (dotnet test)
 npx nx run-many -t e2e     # end-to-end tests (Playwright); they start the servers they need
+npx nx e2e system-e2e      # only the test of the whole system: real Backend, real Agent, real browser
 npm run build              # the two client apps and the server
+npm run api:generate       # build the Backend (writes contract/), then regenerate the client's API code
 ```
 
 Stop the Backend and the Agent before `npm run build` or `npm test`: a running process locks its
