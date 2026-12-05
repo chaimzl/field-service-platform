@@ -10,6 +10,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.4" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.15" />
+    <!-- Swagger UI for the documents above, in development only (the documented way for Microsoft.AspNetCore.OpenApi). -->
+    <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
     <!-- The Agent generates its client of the Backend from contract/openapi_ingest.json. -->
     <PackageVersion Include="NSwag.MSBuild" Version="14.8.0" />
     <!-- Used by the tests only. Newer than the runtime on purpose: 10.0.4 has a known vulnerability. -->
