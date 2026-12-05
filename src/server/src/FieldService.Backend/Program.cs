@@ -95,15 +95,33 @@ services.Configure<NotificationOptions>(configuration.GetSection("Notifications"
 services.Configure<PushOptions>(configuration.GetSection("Push"));
 services.AddSingleton(provider => VapidKeys.Load(provider.GetRequiredService<IOptions<PushOptions>>().Value, contentRoot));
 services.AddHttpClient<IWebPushSender, WebPushSender>();
-services.AddHostedService<PushDeliveryWorker>();
+if (!ApiDocument.IsBeingWritten)
+{
+    services.AddHostedService<PushDeliveryWorker>();
+}
 
-// Enum values travel as the contract writes them: "inProgress", "eventAssigned".
-// עברית: ערכי enum עוברים כפי שהחוזה כותב אותם: "inProgress", "eventAssigned".
-services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
+// Enum values travel in camelCase: "inProgress", "eventAssigned". A number travels only as a number,
+// so the API document gives it one type. The API document lists both the same way.
+// עברית: ערכי enum עוברים ב-camelCase: "inProgress", "eventAssigned". מספר עובר רק כמספר,
+// כך שמסמך ה-API נותן לו סוג אחד. מסמך ה-API מפרט את שניהם באותה צורה.
+services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
+
+// ── API document · מסמך ה-API ─────────────────────────────────────────────────────────────
+
+services.AddApiDocument();
 
 var app = builder.Build();
 
-await Startup.PrepareDatabaseAsync(app);
+// The build runs the app to write the API document (contract/openapi.json); it must not reach the database.
+// עברית: ה-build מריץ את האפליקציה כדי לכתוב את מסמך ה-API (contract/openapi.json); אסור לה להגיע למסד הנתונים.
+if (!ApiDocument.IsBeingWritten)
+{
+    await Startup.PrepareDatabaseAsync(app);
+}
 
 // Every channel is HTTPS, in development too: the server listens on an HTTPS address only
 // (Properties/launchSettings.json), and the session cookies are marked Secure. If a deployment
@@ -140,6 +158,14 @@ app.MapApi();
 app.MapIngest();
 app.MapHub<EventsHub>(EventsHub.Path);
 app.MapGet("/health", () => new { status = "ok" });
+
+// In development the document is also served, at /openapi/v1.json.
+// עברית: בפיתוח המסמך מוגש גם בכתובת ‎/openapi/v1.json‎.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
 app.MapClientApps();
 
 app.Run();

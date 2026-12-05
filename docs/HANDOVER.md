@@ -40,9 +40,9 @@ The assignment's target stack is .NET Core (or Python) + Angular + SQL Server.
 | Part | State |
 |---|---|
 | Client (two Angular apps) | Built (`src/apps`, `src/libs`). |
-| API contract | Written (`src/contract/openapi.yaml`, version 0.3.1). Source of truth for client and server. |
+| API document | Written by the Backend (`src/contract/openapi.json`, version 0.4.0) from its routes. The server is the source of truth; the client is generated from it. |
 | Server (.NET 10): the **Backend** and the **Agent** | Built (`src/server`). SQL Server; in development, LocalDB files inside the repository. |
-| Mock server | Built (`src/apps/mock-api`). Implements the same contract in memory. Used by the end-to-end tests and for client work without .NET. |
+| Mock server | Built (`src/apps/mock-api`). Implements the same API in memory, kept in step by hand. Used by the end-to-end tests and for client work without .NET. |
 
 ### What the assignment requires (the scope)
 
@@ -77,7 +77,7 @@ docs/
   tzomet-screens.html    design catalog: every screen and state (design reference only, not code)
   map/                   map tile images used by the design catalog
 src/                     Nx workspace root. Run every command from here.
-  contract/openapi.yaml  API contract
+  contract/openapi.json  API document, written by every Debug build of the Backend (do not edit)
   apps/                  the two Angular apps, their e2e projects, the mock server
   libs/                  libraries, grouped by scope: shared / dispatcher / technician
   server/                the .NET solution (FieldService.slnx): Backend, Agent, Domain, tests
@@ -128,7 +128,7 @@ npm run lint:comments      # only the comment check: every comment has an Englis
 npm test                   # client unit tests (Vitest) and server tests (dotnet test)
 npx nx run-many -t e2e     # end-to-end tests (Playwright); each project starts the servers it needs
 npx nx e2e system-e2e      # only the test of the whole system: real Backend, real Agent, real browser
-npm run api:generate       # regenerate the typed API client from the contract
+npm run api:generate       # build the Backend (writes contract/openapi.json), then regenerate the typed API client
 ```
 
 - **One origin, two prefixes.** The console lives under `/dispatcher/`, the technician app under
@@ -207,7 +207,7 @@ Current test status (2026-12-02): see the newest line of the [Change log](#15-ch
 | Framework | Angular 22, standalone components, **zoneless**, Signals, OnPush everywhere |
 | Monorepo | Nx 24 |
 | Styling | Tailwind CSS 4 (theme tokens in CSS), Angular CDK for dialogs and overlays |
-| API client | Orval generates types and Angular services from the OpenAPI contract |
+| API client | Orval generates types and Angular services from the OpenAPI document that the Backend writes (`Microsoft.AspNetCore.OpenApi`, at build time) |
 | Real time | `@microsoft/signalr` |
 | Dispatcher state | Signals store. No TanStack Query (decided against, to keep fewer moving parts) |
 | Technician offline | Dexie (IndexedDB) + an outbox + a sync engine |
@@ -365,6 +365,7 @@ comments, and add a row here.
 |---|---|---|---|
 | event | אירוע | One incident to handle. Called `FieldEvent` in code, never `Event`. | `FieldEvent`, `FieldEventDetails` |
 | Backend | ה-Backend | The server process of both clients: API, hub, notifications. | `FieldService.Backend` |
+| API document | מסמך ה-API | The OpenAPI description of the clients' API, written by the Backend from its routes. The client is generated from it. | `ApiDocument`, `contract/openapi.json` |
 | Agent | ה-Agent | The process that receives reports from sources and delivers them to the Backend. | `FieldService.Agent` |
 | source | מקור | The external system an event came from. It identifies itself to the Agent with its own key. | `FieldEventSource`, `source.externalId`, `SourceOptions` |
 | report | דיווח | What a source sends to the Agent about one incident. The Backend turns it into an event, once. | `SourceReport`, `IncomingEventV1`, `IncomingEvents` |
@@ -466,10 +467,28 @@ Other rules:
 
 ---
 
-## 8. API contract and generated code
+## 8. API document and generated code
 
-- `src/contract/openapi.yaml` describes the REST API, the error codes and the SignalR messages.
-  **Change the contract first**, then run `npm run api:generate`, then fix what the compiler reports.
+- **The server is the source of truth.** Every Debug build of the Backend runs the app once (without
+  touching the database: `ApiDocument.IsBeingWritten`) and writes `src/contract/openapi.json` from its
+  routes, the types of `Api/Contracts.cs` and `Realtime/HubPayloads.cs`. In development the running
+  Backend also serves it at `/openapi/v1.json`. A Release build (the container images) does not write it.
+- **Change the server first**, then run `npm run api:generate` (it builds the Backend, then runs Orval),
+  then fix what the compiler reports in the clients, then the mock.
+- What decides the generated client (`Api/ApiDocument.cs`, `Api/ApiRoutes.cs`):
+  - The tag of a route group is the client service (`.WithTags("events")` -> `EventsService`), the name
+    of an endpoint is its method (`.WithName("listEvents")`). Renaming either renames code in the clients.
+  - The schema name is the C# type name without `Dto` (`FieldEventDto` -> `FieldEvent`); the exceptions
+    are listed in `ApiDocument.SchemaNames`.
+  - A property is **required** unless it may be null in C# (`string?`) or its constructor parameter has a
+    default value. So the C# nullability of a request record is part of the contract.
+  - A route that returns `Results.Json(..., 201)` declares its body with `.Produces<T>(201)`; a route
+    that answers `204` returns `TypedResults.NoContent()`. Otherwise the document does not know the answer.
+  - The hub payloads, `ProblemCode` (snake_case) and `Problem` are added by `ApiDocument`, because no
+    route returns them.
+  - Numbers travel only as numbers (`JsonNumberHandling.Strict`), so the document gives them one type.
+- The paths in the document are without the `/api` prefix, and the services call them relative to `api`
+  (`baseUrl` in `orval.config.ts`), so each app's base address adds its client prefix.
 - Generated code is never edited: models in `libs/shared/api-models/src/generated`, services in
   `libs/shared/data-access-api/src/generated`. A post-generate hook (`tools/use-models-alias.mjs`)
   makes the services import the models through the library alias.
@@ -492,13 +511,14 @@ Other rules:
   | `TechnicianPresenceChanged` | `technicianId`, `online`, `lastSeenAt` | dispatchers |
   | `NotificationAvailable` | `notificationId` | the user it is for |
 
-- The contract between the Agent and the Backend is not in `openapi.yaml`; it is the C# record
+- The contract between the Agent and the Backend is not in `openapi.json`; it is the C# record
   `IncomingEventV1` in `FieldService.IngestContract`, which both projects reference. What a source
   sends to the Agent is `SourceReport` (`FieldService.Agent/Ingress/Ingress.cs`, example in
-  `server/requests/send-event.http`).
-- The server's API types are written by hand in `Backend/Api/Contracts.cs`, to match the contract.
-  Nothing generates or checks them; the Backend tests and the clients are what catch a mismatch.
-- The mock server must be kept in step with the contract by hand (`src/apps/mock-api/src/`).
+  `server/requests/send-event.http`). The ingest route is left out of `contract/openapi.json`, which
+  holds only the clients' API.
+- The mock server must be kept in step with the API by hand (`src/apps/mock-api/src/`). It uses the
+  generated models, so a changed type breaks its compilation (`npx tsc --noEmit -p apps/mock-api/tsconfig.json`),
+  but nothing checks its behaviour against the Backend.
   `hub.ts` is a minimal SignalR-compatible hub, because SignalR has no official Node server;
   the client uses the official library unchanged.
 
@@ -645,8 +665,8 @@ A short label may stay on one line, with a middle dot between the languages:
 `/* surfaces · משטחים */`, `// ── commands · פקודות ──`, `<!-- Wide screens: a table · מסכים רחבים: טבלה -->`.
 
 Not checked: generated code, tool configuration files, and lines that are instructions to a tool
-(`eslint-disable`, `@param`, `@returns`). The API contract (`contract/openapi.yaml`) is English only,
-because it is a specification shared with the server team and copied into generated code.
+(`eslint-disable`, `@param`, `@returns`). The API document (`contract/openapi.json`) is generated and
+English only; its few texts are in `ApiDocument.cs`.
 
 ---
 
@@ -654,7 +674,8 @@ because it is a specification shared with the server team and copied into genera
 
 | I need to... | Go to |
 |---|---|
-| Add or change an API endpoint or field | `src/contract/openapi.yaml` -> `npm run api:generate` -> Backend (`Api/Contracts.cs`, `Api/ApiRoutes.cs`, `Api/ApiMapper.cs`) -> mock in `apps/mock-api/src/` |
+| Add or change an API endpoint or field | Backend (`Api/Contracts.cs`, `Api/ApiRoutes.cs` with `.WithName`, `Api/ApiMapper.cs`) -> `npm run api:generate` -> the clients -> mock in `apps/mock-api/src/` |
+| Change how the API document is written (names, required fields, hub payloads) | `Backend/Api/ApiDocument.cs` |
 | Change a status rule | `server/src/FieldService.Domain/EventStateMachine.cs` (+ its tests), then the client copy `libs/shared/util-events/.../event-transitions.ts` (+ its spec) and the mock's `events.ts` |
 | Change what a command does on the server | `server/src/FieldService.Backend/Application/EventCommands.cs`; the rule itself in `FieldService.Domain/FieldEvent.cs` |
 | Change a table or a column | the record or its mapping in `Backend/Persistence/`, then from `src/server`: `dotnet ef migrations add <Name> --project src/FieldService.Backend` |
@@ -702,7 +723,13 @@ because it is a specification shared with the server team and copied into genera
   Nx reads the server commands in `playwright.config.mts` and starts those targets itself, but it
   drops the configuration: with `serve:mock` the tests ran against a dev server that forwarded to the
   Backend, and every sign-in failed.
-- **A running Backend or Agent locks its files.** Stop them before `npm run build`, `npm test`, the e2e tests or `dotnet ef`.
+- **A running Backend or Agent locks its files.** Stop them before `npm run build`, `npm test`, `npm run api:generate`, the e2e tests or `dotnet ef`.
+- **A Debug build of the Backend runs `Program.cs`** to write the API document (the tool
+  `GetDocument.Insider`). Anything added to startup that reaches outside the process (the database, a
+  file, a network call) must be skipped when `ApiDocument.IsBeingWritten` is true, like
+  `Startup.PrepareDatabaseAsync` and `PushDeliveryWorker`.
+- **A Debug build changes `contract/openapi.json` when the API changed.** Commit it together with the
+  server change and the regenerated client; a diff in it that nobody asked for means the API changed.
 - **Never send a hub message from inside an open transaction.** The client reads the event the moment
   the message arrives, and the database (read committed snapshot, which EF Core turns on) answers
   with the state from before the command. Go through `AfterCommit`. Only the test with a real browser
@@ -787,7 +814,9 @@ Not done or not verified. Check here before assuming something works.
     its own adapter in the Agent; none is built.
 12. Old rows are never removed: stored idempotent answers, delivered outbox messages and read
     notifications grow without limit.
-13. The server's API types are kept in step with the contract by hand (section 8).
+13. The mock is kept in step with the API by hand (section 8); the compiler checks its types, nothing
+    checks its behaviour. The API document has no descriptions of the operations and fields (the old
+    hand-written contract had them); the rules are in this file and in the code comments.
 14. **Two SQL Servers were run: LocalDB (Windows only, in development and in every test) and
     Cloud SQL for SQL Server (the Google Cloud deployment).** `docker-compose.yml` uses SQL
     Server 2022 in a container, and it was never started (item 18). What was tried: a connection string that names a database on
@@ -831,6 +860,7 @@ Newest first. One line per change that a future reader needs to know about.
 
 | Date | Change |
 |---|---|
+| 2026-12-05 | **The client is generated from the server.** At the project owner's request the Backend became the source of the API document: every Debug build writes `contract/openapi.json` from the routes (`Microsoft.AspNetCore.OpenApi` and `Microsoft.Extensions.ApiDescription.Server` 10.0.15; 10.0.4 pulls a `Microsoft.OpenApi` with a published advisory), and `npm run api:generate` builds the Backend and runs Orval on it. The hand-written `contract/openapi.yaml` was removed. New `Api/ApiDocument.cs` (names without `Dto`, required = not nullable and no default, hub payloads and problem added, paths without `/api`, OpenAPI 3.0); every route got `.WithName` (the old operation ids), each group `.WithTags`, the `204` routes `TypedResults.NoContent()`, the `201` routes `.Produces<T>(201)`. Server changes that the clients can see: request records state the contract's required fields as non-nullable (`AssignRequest.TechnicianId`, `LoginRequest`, `SendMessageRequest.Text`, push subscription fields); numbers are accepted only as numbers (`JsonNumberHandling.Strict`). The generated client changed only in types: `FieldEvent.description` and `FieldEventSource.agentName` are required, optional request fields may be `null`, `FieldEventDetails` is one flat type, and the unused `EventStateFilter`, `FieldEventResponse`, `ProblemResponse`, `IdempotencyKeyParameter` are gone. The mock accepts `null` for the optional fields. ARCHITECTURE decision updated. Status: lint clean (602 comments), 34 client unit tests, 23 Domain tests, 38 Backend tests, 17 Agent tests, 6 end-to-end tests (5 against the mock, `system-e2e` against the real Backend and Agent), all builds pass; a Release build does not write the document. Not checked: `/openapi/v1.json` on a running Backend (the build-time document was checked), the container images, and the Google Cloud deployment (it still runs the code from before). |
 | 2026-12-05 | **Fixes after a code review.** (1) A status change must carry the field of its role: a dispatcher `expectedVersion`, a technician `expectedAssignment`; without it the server answers `400 validation_failed`. Before, both were optional and a command without them skipped the check, although the rule said a dispatcher must send the version. Enforced in `FieldEvent.ChangeStatus` and in the mock; the clients already sent the right field. Contract 0.3.1 (descriptions only). The demo data sends the fields as well. (2) `DispatchStore.load()` reads the queue, the technicians and the requests each on its own; before, one `forkJoin` meant that a failed read of the technicians kept the queue off the screen. The queue's read is tried twice more when it gets no answer (the same rule as `refreshEvent`). New tests: Domain and Backend (a status change without its field is refused), and a first unit test of `DispatchStore` (the queue shows when the technicians fail). Status: lint clean (591 comments), 34 client unit tests, 23 Domain tests, 38 Backend tests, 17 Agent tests, the 5 end-to-end tests against the mock, all builds pass. Not run again: `system-e2e`. Not deployed: the Google Cloud deployment still runs the code from before. |
 | 2026-12-03 | **Push reaches every device.** Found in the cloud: a user signed in on two devices got the push on one only. Any connected page confirmed a notification, even a tab in the background, and a confirmation stops the push for all the user's devices. Now `NotificationsStore` confirms only while the page is visible. New tests: the store (visible confirms, hidden does not) and the Backend (two devices both get the push). Status: lint, client tests, Domain 22, Backend 37, Agent 17, `system-e2e` and the build pass. Not verified: two real devices; it needs a new deployment. |
 | 2026-12-03 | **Dispatcher event screen fits a desktop screen.** The conversation and the history are the same size with or without content, fill the height that is left and scroll inside; the message composer stays outside the scroll. The source details are more compact, and the map takes the rest of its column. On a phone nothing changed. Checked by measurement against the mock at 1920×920, 1920×650, 1280×800 and 375×812. Status: lint, all tests and the build of both apps pass. Not checked: the real Backend, and dark mode by eye. |

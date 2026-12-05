@@ -1,9 +1,9 @@
 namespace FieldService.Domain;
 
 /// <summary>
-/// The stable reason a request was rejected. The same list as `ProblemCode` in contract/openapi.yaml;
+/// The stable reason a request was rejected. The Backend lists it as `ProblemCode` in contract/openapi.json;
 /// the API writes each name in snake_case (`VersionConflict` -> `version_conflict`).
-/// עברית: הסיבה היציבה לדחיית בקשה (problem). אותה רשימה כמו ProblemCode ב-contract/openapi.yaml;
+/// עברית: הסיבה היציבה לדחיית בקשה (problem). ה-Backend מפרט אותה כ-ProblemCode ב-contract/openapi.json;
 /// ה-API כותב כל שם ב-snake_case.
 /// </summary>
 public enum ProblemCode

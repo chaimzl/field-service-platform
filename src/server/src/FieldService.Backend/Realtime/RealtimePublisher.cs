@@ -6,12 +6,12 @@ using Microsoft.AspNetCore.SignalR;
 namespace FieldService.Backend.Realtime;
 
 /// <summary>
-/// Sends the hub messages listed in contract/openapi.yaml. They are thin: ids only. The client
+/// Sends the hub messages (their payloads are in Realtime/HubPayloads.cs). They are thin: ids only. The client
 /// reads the data through the REST API, where the caller's permissions are applied in one place.
 /// A message is sent after the change was saved, and a lost message is not repeated: every client
 /// reloads its lists when its connection comes up.
 ///
-/// עברית: שולח את הודעות ה-hub שמפורטות ב-contract/openapi.yaml. הן רזות: מזהים בלבד. הלקוח קורא
+/// עברית: שולח את הודעות ה-hub (ה-payloads שלהן ב-Realtime/HubPayloads.cs). הן רזות: מזהים בלבד. הלקוח קורא
 /// את הנתונים דרך ה-REST API, ושם ההרשאות של הקורא מוחלות במקום אחד.
 /// הודעה נשלחת אחרי שהשינוי נשמר, והודעה שאבדה לא נשלחת שוב: כל לקוח טוען מחדש את הרשימות שלו
 /// כשהחיבור (connection) שלו עולה.

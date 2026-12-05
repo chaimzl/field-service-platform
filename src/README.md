@@ -179,12 +179,16 @@ The mock keeps its state in memory and creates an incoming event every 90 second
 
 ## API contract
 
-`contract/openapi.yaml` is the single source of truth for the REST API and the real-time messages.
-The Backend and the mock both implement it.
+The Backend is the source of truth. Every Debug build of the Backend writes `contract/openapi.json`
+from its routes and the types of `Api/Contracts.cs` (see `Api/ApiDocument.cs`); the payloads of the
+real-time messages and the problem answer are in it too. In development the running Backend also
+serves it at `https://localhost:5080/openapi/v1.json`. The mock implements the same API by hand.
 
 ```bash
-npm run api:generate   # Orval: contract -> typed models and Angular services
+npm run api:generate   # builds the Backend (writes contract/openapi.json), then Orval -> models and Angular services
 ```
+
+Stop a running Backend first: it locks its files and the build fails.
 
 Generated code is never edited by hand:
 

@@ -109,9 +109,11 @@ export function transition(
   // Each role must send its own field: a dispatcher the version, a technician the assignment number.
   // עברית: כל תפקיד חייב לשלוח את השדה שלו: סדרן את הגרסה (version), טכנאי את מספר ההקצאה.
   if (isDispatcher) {
-    if (expectedVersion === undefined) throw new ProblemError(400, 'validation_failed', 'A dispatcher must send expectedVersion');
+    if (expectedVersion === undefined || expectedVersion === null) {
+      throw new ProblemError(400, 'validation_failed', 'A dispatcher must send expectedVersion');
+    }
     requireVersion(event, expectedVersion);
-  } else if (expectedAssignment === undefined) {
+  } else if (expectedAssignment === undefined || expectedAssignment === null) {
     throw new ProblemError(400, 'validation_failed', 'A technician must send expectedAssignment');
   }
 
@@ -236,7 +238,7 @@ function changeStatus(
   event: StoredEvent,
   to: EventStatus,
   actor: MockUser,
-  extra: { assignee?: MockUser; previousAssignee?: { id: string; name: string }; note?: string } = {},
+  extra: { assignee?: MockUser; previousAssignee?: { id: string; name: string }; note?: string | null } = {},
 ): void {
   const change: StatusChange = {
     id: nextId('h'),

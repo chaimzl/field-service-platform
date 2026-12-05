@@ -9,12 +9,12 @@ import { dispatchers, state } from './state';
 
 /**
  * Mock of the Field Event Management server, for developing and testing the clients.
- * It implements contract/openapi.yaml in memory: REST under /api, SignalR hub under /hubs/events,
+ * It implements the API of contract/openapi.json (written by the Backend) in memory: REST under /api, SignalR hub under /hubs/events,
  * both also under the prefix of each client (/dispatcher, /technician), as the real server serves them.
  * State resets on every restart.
  *
  * עברית: שרת דמה (mock) של שרת ניהול אירועי השטח, לפיתוח ולבדיקה של הלקוחות.
- * הוא מממש את contract/openapi.yaml בזיכרון: REST תחת /api, ו-hub של SignalR תחת /hubs/events,
+ * הוא מממש בזיכרון את ה-API של contract/openapi.json (שה-Backend כותב): REST תחת /api, ו-hub של SignalR תחת /hubs/events,
  * שניהם גם תחת הקידומת של כל לקוח (/dispatcher, /technician), כפי שהשרת האמיתי מגיש אותם.
  * המצב מתאפס בכל הפעלה מחדש.
  */
