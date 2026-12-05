@@ -17,11 +17,12 @@ namespace FieldService.Agent.Ingress;
 /// </summary>
 public static class IngressRoutes
 {
+    public const string Prefix = "/ingress/v1";
     public const string ApiKeyHeader = "X-Api-Key";
 
     public static void MapIngress(this WebApplication app)
     {
-        var ingress = app.MapGroup("/ingress/v1");
+        var ingress = app.MapGroup(Prefix).WithTags("ingress");
 
         ingress.MapPost("/events", async (
             SourceReport report,
@@ -40,9 +41,23 @@ public static class IngressRoutes
             }
 
             return Answer(await intake.AcceptAsync(source, report, cancellation));
-        });
+        })
+            .WithName("reportEvent")
+            .Produces<Receipt>(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
-        ingress.MapSourceAdapter<ScadaAlarm>("/scada/alarms");
+        ingress.MapSourceAdapter<ScadaAlarm>("/scada/alarms")
+            .WithName("reportScadaAlarm")
+            .Produces<Receipt>(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         // Lets a source ask what happened to a report. "delivered" means the Backend confirmed it.
         // עברית: מאפשר למקור לשאול מה קרה לדיווח. "delivered" פירושו שה-Backend אישר אותו.
@@ -60,7 +75,11 @@ public static class IngressRoutes
             return await intake.FindReceiptAsync(source, receiptId, cancellation) is { } receipt
                 ? Results.Ok(receipt)
                 : Problem(StatusCodes.Status404NotFound, "Receipt was not found");
-        });
+        })
+            .WithName("getReceipt")
+            .Produces<Receipt>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     /// <summary>
