@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FieldService.Backend.Api;
 using FieldService.Backend.Application;
+using FieldService.Backend.Ingest;
 using FieldService.Backend.Notifications;
 using FieldService.Backend.Persistence;
 using FieldService.Backend.Realtime;
@@ -95,6 +96,7 @@ services.Configure<NotificationOptions>(configuration.GetSection("Notifications"
 services.Configure<PushOptions>(configuration.GetSection("Push"));
 services.AddSingleton(provider => VapidKeys.Load(provider.GetRequiredService<IOptions<PushOptions>>().Value, contentRoot));
 services.AddHttpClient<IWebPushSender, WebPushSender>();
+services.AddScoped<IPushDelivery, PushDelivery>();
 if (!ApiDocument.IsBeingWritten)
 {
     services.AddHostedService<PushDeliveryWorker>();
@@ -113,6 +115,7 @@ services.ConfigureHttpJsonOptions(options =>
 // ── API document · מסמך ה-API ─────────────────────────────────────────────────────────────
 
 services.AddApiDocument();
+services.AddIngestDocument();
 
 var app = builder.Build();
 
@@ -159,8 +162,8 @@ app.MapIngest();
 app.MapHub<EventsHub>(EventsHub.Path);
 app.MapGet("/health", () => new { status = "ok" });
 
-// In development the document is also served, at /openapi/v1.json.
-// עברית: בפיתוח המסמך מוגש גם בכתובת ‎/openapi/v1.json‎.
+// In development the documents are also served, at /openapi/v1.json and /openapi/ingest.json.
+// עברית: בפיתוח המסמכים מוגשים גם בכתובות ‎/openapi/v1.json‎ ו-‎/openapi/ingest.json‎.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

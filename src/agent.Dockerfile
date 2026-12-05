@@ -7,6 +7,12 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS server
 WORKDIR /server
 COPY server/ ./
+
+# The Agent generates its client of the Backend from the document the Backend publishes, at
+# /server/../contract (see FieldService.Agent.csproj).
+# עברית: ה-Agent מייצר את הלקוח שלו מול ה-Backend מהמסמך שה-Backend מפרסם, בנתיב
+# ‎/server/../contract‎ (ראו FieldService.Agent.csproj).
+COPY contract/ /contract/
 RUN dotnet publish src/FieldService.Agent -c Release -o /out
 
 # ── 2. What runs · מה שרץ ───────────────────────────────────────────────────────────

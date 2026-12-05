@@ -11,6 +11,7 @@ namespace FieldService.Backend.Api;
 
 /// <summary>
 /// The OpenAPI document of the clients' API, built from the routes and the types of Api/Contracts.cs.
+/// (The ingest API of the Agent has a document of its own: see Ingest/IngestDocument.cs.)
 /// The server is the source of truth: a Debug build writes the document to contract/openapi.json, and
 /// the clients generate their types and REST services from it (`npm run api:generate`).
 /// The document says what the clients see: the paths without the `/api` prefix, the C# names without
@@ -18,6 +19,7 @@ namespace FieldService.Backend.Api;
 /// no route returns: the payloads of the hub messages and the problem answer.
 ///
 /// עברית: מסמך ה-OpenAPI של ה-API של הלקוחות, שנבנה מנקודות הקצה ומהטיפוסים של Api/Contracts.cs.
+/// (ל-API של הקליטה מה-Agent יש מסמך משלו: ראו Ingest/IngestDocument.cs.)
 /// השרת הוא מקור האמת: build של Debug כותב את המסמך ל-contract/openapi.json, והלקוחות מייצרים ממנו
 /// את הטיפוסים ואת שירותי ה-REST שלהם (npm run api:generate).
 /// המסמך אומר את מה שהלקוחות רואים: הנתיבים בלי הקידומת /api, שמות ה-C# בלי Dto, שדה הוא חובה אלא אם
@@ -69,7 +71,7 @@ public static class ApiDocument
     /// עברית: שדה הוא חובה אלא אם הוא יכול להיות null או שלפרמטר שלו בבנאי יש ערך ברירת מחדל.
     /// ה-nullability של C# קובעת, כך שהמסמך אומר בדיוק מה השרת שולח ומקבל.
     /// </summary>
-    private static Task MarkRequiredAndNullable(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
+    internal static Task MarkRequiredAndNullable(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         // An enum travels as its name, so its schema is a string.
         // עברית: enum עובר כשם שלו, ולכן הסכמה שלו היא מחרוזת.

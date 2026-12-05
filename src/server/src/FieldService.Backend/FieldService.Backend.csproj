@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <!--
-    The API document of the clients (contract/openapi.json) is written by every Debug build, from the
-    routes themselves. A Release build (the container images) does not write it.
-    עברית: מסמך ה-API של הלקוחות (contract/openapi.json) נכתב בכל build של Debug, מתוך נקודות הקצה עצמן.
-    build של Release (תמונות הקונטיינר) לא כותב אותו.
+    The API documents (contract/openapi.json for the clients, contract/openapi_ingest.json for the Agent)
+    are written by every Debug build, from the routes themselves. A Release build (the container images)
+    does not write them.
+    עברית: מסמכי ה-API (‏contract/openapi.json ללקוחות, contract/openapi_ingest.json ל-Agent) נכתבים בכל
+    build של Debug, מתוך נקודות הקצה עצמן. build של Release (תמונות הקונטיינר) לא כותב אותם.
   -->
   <PropertyGroup>
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../../../contract</OpenApiDocumentsDirectory>
@@ -19,7 +20,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FieldService.Domain\FieldService.Domain.csproj" />
-    <ProjectReference Include="..\FieldService.IngestContract\FieldService.IngestContract.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="FieldService.Backend.Tests" />
