@@ -1,0 +1,178 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "Field Event Management ingest API",
+    "description": "Written by the Backend from its ingest route (FieldService.Backend/Ingest). Do not edit; build the server instead. The Agent delivers every report it accepted from a source. The answer is the same for a report that was already stored. 400 or 422: the report will never be accepted. 401 or 403: the agent key is wrong. Any other failure may be retried with the same messageId.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/internal/ingest/events": {
+      "post": {
+        "tags": [
+          "ingest"
+        ],
+        "operationId": "deliverIncomingEvent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncomingEventV1"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomingEventResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "IncomingEventResult": {
+        "required": [
+          "eventId",
+          "duplicate"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "duplicate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IncomingEventV1": {
+        "required": [
+          "messageId",
+          "sourceId",
+          "sourceName",
+          "agentName",
+          "externalEventId",
+          "occurredAt",
+          "receivedAt",
+          "title",
+          "description",
+          "location",
+          "fields"
+        ],
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "externalEventId": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/IncomingLocation"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncomingField"
+            }
+          }
+        }
+      },
+      "IncomingField": {
+        "required": [
+          "label",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "abnormal": {
+            "type": "boolean",
+            "default": false
+          },
+          "dispatcherOnly": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "IncomingLocation": {
+        "required": [
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "agentKey": {
+        "type": "apiKey",
+        "description": "The secret shared by the Agent and the Backend (Ingest:AgentKey on the Backend, Backend:Key on the Agent).",
+        "name": "X-Agent-Key",
+        "in": "header"
+      }
+    }
+  },
+  "security": [
+    {
+      "agentKey": [ ]
+    }
+  ],
+  "tags": [
+    {
+      "name": "ingest"
+    }
+  ]
+}

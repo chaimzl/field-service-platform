@@ -35,3 +35,27 @@ Content-Type: application/json
 # עברית: "pending" עד שה-Backend מאשר, ואז "delivered" עם מזהה האירוע.
 GET {{agent}}/ingress/v1/receipts/{{report.response.body.receiptId}}
 X-Api-Key: {{sourceKey}}
+
+### A SCADA alarm, through its source adapter · התראת SCADA, דרך ה-source adapter שלה
+# SCADA sends its own format; the Agent translates it into a report (ScadaAlarmAdapter) and then
+# handles it like any other report. The key must be of a source whose Format is "scada-alarm";
+# the key of a standard source is refused here with 403, and this key is refused at /events.
+# עברית: SCADA שולחת פורמט משלה; ה-Agent מתרגם אותו לדיווח (ScadaAlarmAdapter) ואז מטפל בו
+# כמו בכל דיווח אחר. המפתח חייב להיות של מקור שה-Format שלו הוא "scada-alarm";
+# המפתח של מקור רגיל נדחה כאן עם 403, והמפתח הזה נדחה ב-/events.
+POST {{agent}}/ingress/v1/scada/alarms
+X-Api-Key: dev-key-scada
+Content-Type: application/json
+
+{
+  "alarmId": "PS3-20261205-0112",
+  "tag": "PS3.P2.FAULT",
+  "message": "תקלת משאבה 2",
+  "priority": 1,
+  "raisedAt": "2026-12-05T08:14:00+02:00",
+  "station": { "code": "PS3", "name": "תחנת שאיבה 3", "address": "תחנה 3, רח׳ קרן היסוד", "latitude": 32.17681, "longitude": 34.91713 },
+  "readings": [
+    { "tag": "PS3.P2.CURRENT", "name": "זרם מנוע", "value": 0, "unit": "A", "low": 5, "high": 40 },
+    { "tag": "PS3.OUT.PRESSURE", "name": "לחץ יציאה", "value": 0.4, "unit": "bar", "low": 2.5, "high": 6 }
+  ]
+}

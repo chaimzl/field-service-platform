@@ -2,11 +2,30 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="NSwag.MSBuild" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Simulator\simulator.html" />
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\FieldService.IngestContract\FieldService.IngestContract.csproj" />
-  </ItemGroup>
+
+  <!--
+    The client of the Backend is generated on every build by NSwag (Backend/ingest.nswag) from the
+    document the Backend publishes, contract/openapi_ingest.json: the IIngestClient interface, the
+    IngestClient class and the message types. The Agent references no project of the Backend.
+    עברית: הלקוח של ה-Backend נוצר בכל build על ידי NSwag ‏(Backend/ingest.nswag) מהמסמך שה-Backend
+    מפרסם, contract/openapi_ingest.json: הממשק IIngestClient, המחלקה IngestClient וטיפוסי ההודעה.
+    ה-Agent לא מפנה לאף פרויקט של ה-Backend.
+  -->
+  <PropertyGroup>
+    <IngestDocument>$(MSBuildProjectDirectory)/../../../contract/openapi_ingest.json</IngestDocument>
+    <IngestClientConfig>$(MSBuildProjectDirectory)/Backend/ingest.nswag</IngestClientConfig>
+  </PropertyGroup>
+  <Target Name="GenerateIngestClient" BeforeTargets="CoreCompile" Inputs="$(IngestDocument);$(IngestClientConfig)" Outputs="$(IntermediateOutputPath)IngestClient.g.cs">
+    <Exec Command="$(NSwagExe_Net100) run &quot;$(IngestClientConfig)&quot; /variables:Document=&quot;$(IngestDocument)&quot;,Output=&quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)IngestClient.g.cs&quot;" />
+  </Target>
+  <Target Name="IncludeIngestClient" BeforeTargets="CoreCompile" AfterTargets="GenerateIngestClient">
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)IngestClient.g.cs" />
+    </ItemGroup>
+  </Target>
 </Project>

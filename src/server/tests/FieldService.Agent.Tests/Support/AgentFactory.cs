@@ -1,9 +1,10 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
+using FieldService.Agent.Backend;
 using FieldService.Agent.Ingress;
+using FieldService.Agent.Ingress.Adapters;
 using FieldService.Agent.Outbox;
-using FieldService.IngestContract;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 
 namespace FieldService.Agent.Tests.Support;
 
@@ -37,6 +37,8 @@ public sealed class AgentFactory : WebApplicationFactory<Program>, IAsyncLifetim
     public const string SourceId = "test-sensors";
     public const string SourceKey = "test-source-key";
     public const string OtherSourceKey = "test-other-source-key";
+    public const string ScadaSourceId = "test-scada";
+    public const string ScadaKey = "test-scada-key";
     public const string AgentKey = "test-agent-key";
     public const string AgentName = "Test agent";
 
@@ -54,6 +56,10 @@ public sealed class AgentFactory : WebApplicationFactory<Program>, IAsyncLifetim
         ["Agent:Sources:1:Id"] = "test-call-center",
         ["Agent:Sources:1:Name"] = "Test call center",
         ["Agent:Sources:1:ApiKey"] = OtherSourceKey,
+        ["Agent:Sources:2:Id"] = ScadaSourceId,
+        ["Agent:Sources:2:Name"] = "Test SCADA",
+        ["Agent:Sources:2:ApiKey"] = ScadaKey,
+        ["Agent:Sources:2:Format"] = "scada-alarm",
     };
 
     public TestClock Clock { get; } = new();
@@ -69,7 +75,7 @@ public sealed class AgentFactory : WebApplicationFactory<Program>, IAsyncLifetim
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
             services.Remove(services.Single(service => service.ImplementationType == typeof(OutboxForwarder)));
-            services.AddHttpClient(OutboxForwarder.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Backend);
+            services.AddHttpClient(BackendClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Backend);
         });
     }
 
@@ -138,6 +144,17 @@ public sealed class AgentFactory : WebApplicationFactory<Program>, IAsyncLifetim
         return CreateClient().SendAsync(request);
     }
 
+    /// <summary>
+    /// Reports to the Agent the way a SCADA system does, through the door of its adapter.
+    /// עברית: מדווח ל-Agent כמו שמערכת SCADA עושה, דרך הדלת של ה-adapter שלה.
+    /// </summary>
+    public Task<HttpResponseMessage> ReportScadaAlarmAsync(ScadaAlarm alarm, string sourceKey = ScadaKey)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/ingress/v1/scada/alarms") { Content = JsonContent.Create(alarm) };
+        request.Headers.Add(IngressRoutes.ApiKeyHeader, sourceKey);
+        return CreateClient().SendAsync(request);
+    }
+
     public async Task<Receipt> ReportAcceptedAsync(SourceReport report)
     {
         var response = await ReportAsync(report);
@@ -160,15 +177,11 @@ public sealed class AgentFactory : WebApplicationFactory<Program>, IAsyncLifetim
     /// </summary>
     public async Task ForwardDueAsync()
     {
-        var forwarder = new OutboxForwarder(
-            Services.GetRequiredService<IServiceScopeFactory>(),
-            Services.GetRequiredService<IHttpClientFactory>(),
-            Services.GetRequiredService<IOptions<BackendOptions>>(),
-            Clock,
-            NullLogger<OutboxForwarder>.Instance);
+        var forwarder = new OutboxForwarder(Services.GetRequiredService<IServiceScopeFactory>(), Clock, NullLogger<OutboxForwarder>.Instance);
 
         await using var scope = Services.CreateAsyncScope();
-        await forwarder.ForwardDueAsync(scope.ServiceProvider.GetRequiredService<AgentDbContext>(), CancellationToken.None);
+        var services = scope.ServiceProvider;
+        await forwarder.ForwardDueAsync(services.GetRequiredService<AgentDbContext>(), services.GetRequiredService<IIngestClient>(), CancellationToken.None);
     }
 
     public async Task<List<OutboxMessage>> OutboxAsync()
@@ -261,13 +274,13 @@ public sealed class FakeBackend : HttpMessageHandler
             return new HttpResponseMessage(status);
         }
 
-        Assert.Equal(IngestRoutes.Events, request.RequestUri!.AbsolutePath);
+        Assert.Equal("/internal/ingest/events", request.RequestUri!.AbsolutePath);
         var report = (await request.Content!.ReadFromJsonAsync<IncomingEventV1>(cancellation))!;
-        var agentKey = request.Headers.TryGetValues(IngestRoutes.AgentKeyHeader, out var values) ? values.Single() : null;
+        var agentKey = request.Headers.TryGetValues(BackendOptions.AgentKeyHeader, out var values) ? values.Single() : null;
         _delivered.Enqueue((agentKey, report));
 
         var duplicate = _events.ContainsKey(report.MessageId);
         var eventId = _events.GetOrAdd(report.MessageId, _ => $"EV-{_events.Count + 1}");
-        return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new IncomingEventResult(eventId, duplicate)) };
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new IncomingEventResult { EventId = eventId, Duplicate = duplicate }) };
     }
 }

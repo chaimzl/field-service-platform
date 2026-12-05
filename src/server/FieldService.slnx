@@ -3,7 +3,6 @@
     <Project Path="src/FieldService.Agent/FieldService.Agent.csproj" />
     <Project Path="src/FieldService.Backend/FieldService.Backend.csproj" />
     <Project Path="src/FieldService.Domain/FieldService.Domain.csproj" />
-    <Project Path="src/FieldService.IngestContract/FieldService.IngestContract.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FieldService.Agent.Tests/FieldService.Agent.Tests.csproj" />

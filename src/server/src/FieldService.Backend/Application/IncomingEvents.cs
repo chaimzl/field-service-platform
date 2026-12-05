@@ -1,7 +1,7 @@
 using FieldService.Backend.Persistence;
 using FieldService.Backend.Realtime;
 using FieldService.Domain;
-using FieldService.IngestContract;
+using FieldService.Backend.Ingest;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 

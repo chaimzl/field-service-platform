@@ -3,7 +3,7 @@ using FieldService.Backend.Api;
 using FieldService.Backend.Persistence;
 using FieldService.Backend.Tests.Support;
 using FieldService.Domain;
-using FieldService.IngestContract;
+using FieldService.Backend.Ingest;
 
 namespace FieldService.Backend.Tests;
 

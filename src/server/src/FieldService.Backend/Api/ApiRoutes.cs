@@ -2,7 +2,6 @@ using FieldService.Backend.Application;
 using FieldService.Backend.Notifications;
 using FieldService.Backend.Persistence;
 using FieldService.Domain;
-using FieldService.IngestContract;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -271,43 +270,6 @@ public static class ApiRoutes
             return TypedResults.NoContent();
         }).WithName("removePushSubscription");
     }
-
-    // ── ingest · קליטה מה-Agent ────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// The entry of events into the system: the Agent delivers every report it accepted from a source.
-    /// It is not part of the clients' API. It is protected by a secret that only the Agent knows.
-    /// עברית: הכניסה של אירועים למערכת: ה-Agent מוסר כל דיווח שקיבל ממקור (source).
-    /// זה לא חלק מה-API של הלקוחות. הוא מוגן בסוד שרק ה-Agent מכיר.
-    /// </summary>
-    public static void MapIngest(this WebApplication app)
-    {
-        app.MapPost(IngestRoutes.Events, async (
-            IncomingEventV1 report,
-            [FromHeader(Name = IngestRoutes.AgentKeyHeader)] string? agentKey,
-            IConfiguration configuration,
-            IncomingEvents incoming) =>
-        {
-            if (!SecretsMatch(agentKey, configuration["Ingest:AgentKey"]))
-            {
-                throw new ProblemException(ProblemCode.InvalidCredentials, "Unknown agent");
-            }
-
-            if (string.IsNullOrWhiteSpace(report.Title) || string.IsNullOrWhiteSpace(report.Location?.Address) || string.IsNullOrWhiteSpace(report.ExternalEventId))
-            {
-                throw new ProblemException(ProblemCode.ValidationFailed, "title, location.address and externalEventId are required");
-            }
-
-            return await incoming.RegisterAsync(report);
-        });
-    }
-
-    private static bool SecretsMatch(string? given, string? expected) =>
-        !string.IsNullOrEmpty(given)
-        && !string.IsNullOrEmpty(expected)
-        && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
-            System.Text.Encoding.UTF8.GetBytes(given),
-            System.Text.Encoding.UTF8.GetBytes(expected));
 
     // ── ids · מזהים ────────────────────────────────────────────────────────────────────
 
