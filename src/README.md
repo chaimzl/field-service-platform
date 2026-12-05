@@ -186,10 +186,16 @@ from its routes and the types of `Api/Contracts.cs` (see `Api/ApiDocument.cs`); 
 real-time messages and the problem answer are in it too. In development the running Backend also
 serves it at `https://localhost:5080/openapi/v1.json`. The mock implements the same API by hand.
 
+**Swagger UI** shows both documents at https://localhost:5080/swagger (development only). Pick a
+document at the top, and under "Servers" the client whose prefix to call (`/dispatcher/api` or
+`/technician/api`). Sign-in and reads work from there; a call that changes something also needs the
+`X-XSRF-TOKEN` header, which Swagger UI does not add.
+
 The same build writes `contract/openapi_ingest.json`: the one route the Agent calls on the Backend
 (`https://localhost:5080/openapi/ingest.json` in development). The Agent generates its client from it
 with NSwag on every build of its own (`IIngestClient`, see `FieldService.Agent/Backend/ingest.nswag`), so
-the Agent references no project of the Backend.
+the Agent references no project of the Backend. It uses `NSwag.MSBuild` and not Visual Studio's
+Connected Services (`OpenApiReference`), whose package is deprecated in .NET 10.
 
 ```bash
 npm run api:generate   # builds the Backend (writes both documents), then Orval -> models and Angular services

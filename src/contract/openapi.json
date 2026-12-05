@@ -7,7 +7,12 @@
   },
   "servers": [
     {
-      "url": "api"
+      "url": "/dispatcher/api",
+      "description": "Dispatcher console"
+    },
+    {
+      "url": "/technician/api",
+      "description": "Technician app"
     }
   ],
   "paths": {

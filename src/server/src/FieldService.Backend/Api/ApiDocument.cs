@@ -107,7 +107,13 @@ public static class ApiDocument
                 + "a call that changes something repeats the XSRF-TOKEN cookie in the X-XSRF-TOKEN header. "
                 + "A rejected request is an RFC 7807 Problem with a stable code. The hub (hubs/events) sends the payloads listed here.",
         };
-        document.Servers = [new OpenApiServer { Url = "api" }];
+        // Each client has its own API address; the generated client code takes its address from orval.config.ts.
+        // עברית: לכל לקוח כתובת API משלו; קוד הלקוח המיוצר לוקח את הכתובת שלו מ-orval.config.ts.
+        document.Servers =
+        [
+            new OpenApiServer { Url = Session.DispatcherPrefix + ApiRoutes.Prefix, Description = "Dispatcher console" },
+            new OpenApiServer { Url = Session.TechnicianPrefix + ApiRoutes.Prefix, Description = "Technician app" },
+        ];
 
         // The clients call the paths relative to their API address, so the prefix is not part of them.
         // עברית: הלקוחות קוראים לנתיבים יחסית לכתובת ה-API שלהם, ולכן הקידומת אינה חלק מהם.

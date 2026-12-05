@@ -162,11 +162,19 @@ app.MapIngest();
 app.MapHub<EventsHub>(EventsHub.Path);
 app.MapGet("/health", () => new { status = "ok" });
 
-// In development the documents are also served, at /openapi/v1.json and /openapi/ingest.json.
-// עברית: בפיתוח המסמכים מוגשים גם בכתובות ‎/openapi/v1.json‎ ו-‎/openapi/ingest.json‎.
+// In development the documents are also served, at /openapi/v1.json and /openapi/ingest.json,
+// with Swagger UI over both at /swagger. Outside development neither is served, so the API is not
+// described to anyone who reaches the server.
+// עברית: בפיתוח המסמכים מוגשים גם בכתובות ‎/openapi/v1.json‎ ו-‎/openapi/ingest.json‎, ו-Swagger UI
+// מציג את שניהם בכתובת ‎/swagger‎. מחוץ לפיתוח אף אחד מהם אינו מוגש, כדי לא לתאר את ה-API לכל מי שמגיע לשרת.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "Clients API (v1)");
+        options.SwaggerEndpoint("/openapi/ingest.json", "Ingest API of the Agent");
+    });
 }
 
 app.MapClientApps();

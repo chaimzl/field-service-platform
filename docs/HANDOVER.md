@@ -479,7 +479,15 @@ Other rules:
 - **The server is the source of truth.** Every Debug build of the Backend runs the app once (without
   touching the database: `ApiDocument.IsBeingWritten`) and writes `src/contract/openapi.json` from its
   routes, the types of `Api/Contracts.cs` and `Realtime/HubPayloads.cs`. In development the running
-  Backend also serves it at `/openapi/v1.json`. A Release build (the container images) does not write it.
+  Backend also serves it at `/openapi/v1.json`, with Swagger UI over both documents at `/swagger`
+  (`Swashbuckle.AspNetCore.SwaggerUI`, the way Microsoft documents for `Microsoft.AspNetCore.OpenApi`).
+  Outside development neither the documents nor Swagger UI are served. A Release build (the container
+  images) does not write the document.
+- **The document lists one server per client**: `/dispatcher/api` and `/technician/api`. Swagger UI
+  sends "Try it out" to the one picked; the generated client code ignores them and takes its address
+  from `orval.config.ts` (`baseUrl: 'api'`, relative to the app's page). In Swagger UI, sign-in and
+  reads work with the session cookie; a call that changes something also needs the `X-XSRF-TOKEN`
+  header, which Swagger UI does not add.
 - **Change the server first**, then run `npm run api:generate` (it builds the Backend, then runs Orval),
   then fix what the compiler reports in the clients, then the mock.
 - What decides the generated client (`Api/ApiDocument.cs`, `Api/ApiRoutes.cs`):
@@ -524,7 +532,10 @@ Other rules:
   `/openapi/ingest.json`). It holds only `POST /internal/ingest/events` (`deliverIncomingEvent`), and the
   `X-Agent-Key` header is described as an API-key security scheme, not as a parameter.
   The ingest route is left out of `contract/openapi.json`, which holds only the clients' API.
-- **The Agent generates its client on every build**: `NSwag.MSBuild` runs `Agent/Backend/ingest.nswag`
+- **The Agent generates its client on every build**, with NSwag and not with `OpenApiReference`
+  (what Visual Studio's Connected Services add): that item comes from
+  `Microsoft.Extensions.ApiDescription.Client`, deprecated in .NET 10, and Microsoft's replacement is
+  the generator's own tooling, NSwag with an `.nswag` file among them. `NSwag.MSBuild` runs `Agent/Backend/ingest.nswag`
   on the document and writes `obj/.../IngestClient.g.cs` (the `IIngestClient` interface, the `IngestClient`
   class, the message types and `IngestApiException`, System.Text.Json). The generated file is never
   edited and is not in git. `AddIngestClient` (`Agent/Backend/BackendClient.cs`) registers it as a typed
@@ -888,6 +899,7 @@ Newest first. One line per change that a future reader needs to know about.
 
 | Date | Change |
 |---|---|
+| 2026-12-06 | **Swagger UI.** At the project owner's request, the Backend serves Swagger UI over both API documents at `/swagger`, in development only (`Swashbuckle.AspNetCore.SwaggerUI` 11.0.1, as Microsoft documents for `Microsoft.AspNetCore.OpenApi`). The clients' document now lists one server per client (`/dispatcher/api`, `/technician/api`) instead of the relative `api`, so "Try it out" reaches the API; the generated client code is unchanged (its address comes from `orval.config.ts`). Also written down: why the Agent uses NSwag.MSBuild and not `OpenApiReference` (deprecated in .NET 10). |
 | 2026-12-06 | **README closed for submission.** The demo users section (user names and password) was removed from `src/README.md`. "Send an event" now gives three ways: the source simulator as numbered steps, `send-event.http` (with the SCADA alarm), and curl. Updated facts: Cloud SQL ran, Web Push was tried on a desktop browser in the cloud, a second run of the cloud script replaces `SOURCES`; added `npx nx e2e system-e2e`, `npm run api:generate`, `contract/` and `send-event.http`. |
 | 2026-12-05 | **ARCHITECTURE closed for submission.** A new opening section, "תהליך בניית הפתרון" (how the solution was built: the three AI tools and their roles, the AI-oriented repository with this file and `AGENTS.md`, front first). A new section 6, "הלקוח" (the client architecture: Nx and its dependency rules, standalone and zoneless Angular with OnPush, Signals stores with RxJS only at the boundaries, the generated API layer, design, PWA, tests); the sections after it moved down by one (the AI section is now 16), and the RabbitMQ section stays at the project owner's request. Corrected against the code and this file: Web Push was verified on a desktop browser in the cloud (not "never"), production settings exist in the Google Cloud script, the system also ran on Cloud SQL, a technician also sees unassigned events, the AI section lists ChatGPT and Gemini and no longer has a note to the submitter. |
 | 2026-12-05 | **The Agent calls the Backend through a generated client; intake and push delivery are services; one source adapter.** At the project owner's request: (1) The shared project `FieldService.IngestContract` is gone. The Backend owns the message (`Ingest/`) and writes a second document, `contract/openapi_ingest.json` (one route, `deliverIncomingEvent`; `X-Agent-Key` as an API-key security scheme, read from the request instead of bound as a parameter). The Agent generates `IIngestClient` / `IngestClient` from it on every build with `NSwag.MSBuild` 14.8.0 (`Agent/Backend/ingest.nswag`; `NSwag.ApiDescription.Client` was not used because it pulls `Microsoft.Extensions.ApiDescription.Client`, which is deprecated and warns), registered as a typed client by `AddIngestClient`. `OutboxForwarder` depends only on `IIngestClient` and decides by `IngestApiException.StatusCode`; the behaviour is unchanged. `agent.Dockerfile` copies `contract/`. (2) The Agent's intake moved out of the routes into `IReportIntake` / `ReportIntake`; the routes only translate `IntakeResult` into HTTP. (3) `PushDeliveryWorker` only runs `IPushDelivery` / `PushDelivery` every second. (4) An example source adapter: `ISourceAdapter<T>`, `ScadaAlarmAdapter`, `POST /ingress/v1/scada/alarms`; `SourceOptions.Format` decides the door of a key (403 at the wrong one); the development source `scada-pumps` has `Format: scada-alarm`. 4 new Agent tests. ARCHITECTURE: sections 2, 4.1, 4.2, 4.4, 4.5, 4.7, a new 4.8, 5.1, 8.2, 9.3, 11, 14. |
