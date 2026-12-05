@@ -12,9 +12,9 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(appRoutes, withComponentInputBinding()),
     // HttpClient repeats the XSRF-TOKEN cookie in a header on every call that changes something,
-    // which is what the server asks for (see "Session" in contract/openapi.yaml).
+    // which is what the server asks for (see Api/Session.cs on the server).
     // עברית: HttpClient חוזר על ה-cookie בשם XSRF-TOKEN בתוך header בכל קריאה שמשנה משהו,
-    // וזה מה שהשרת דורש (ראו "Session" ב-contract/openapi.yaml).
+    // וזה מה שהשרת דורש (ראו Api/Session.cs בשרת).
     provideHttpClient(withInterceptors([authInterceptor])),
     { provide: APP_ROLE, useValue: 'technician' },
     { provide: NOTIFICATION_TARGET, useValue: technicianNotificationTarget },

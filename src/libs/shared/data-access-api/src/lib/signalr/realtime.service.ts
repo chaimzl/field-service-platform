@@ -9,11 +9,11 @@ import type {
 import { Observable, Subject } from 'rxjs';
 
 /**
- * What the server pushes over the hub, as listed in contract/openapi.yaml.
+ * What the server pushes over the hub (the payload types come from contract/openapi.json).
  * The messages are thin: they say what changed, by id. The store that hears one reads the data
  * through the REST API, where the server applies this user's permissions.
  *
- * עברית: מה שהשרת דוחף דרך ה-hub, כפי שמפורט ב-contract/openapi.yaml.
+ * עברית: מה שהשרת דוחף דרך ה-hub (טיפוסי ה-payload מגיעים מ-contract/openapi.json).
  * ההודעות רזות: הן אומרות מה השתנה, לפי מזהה. ה-store ששומע הודעה קורא את הנתונים
  * דרך ה-REST API, ושם השרת מחיל את ההרשאות של המשתמש הזה.
  */

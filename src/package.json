@@ -9,7 +9,7 @@
     "start:technician": "nx serve technician-pwa",
     "start:dispatcher:mock": "nx run dispatcher-web:serve-mock",
     "start:technician:mock": "nx run technician-pwa:serve-mock",
-    "api:generate": "orval",
+    "api:generate": "dotnet build server/src/FieldService.Backend --nologo --verbosity quiet && orval",
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint && node tools/check-comments.mjs",
     "build": "nx run-many -t build",

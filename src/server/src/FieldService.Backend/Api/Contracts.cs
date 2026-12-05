@@ -3,16 +3,18 @@ using FieldService.Domain;
 
 namespace FieldService.Backend.Api;
 
-// The request and response bodies of the REST API. They mirror the schemas of contract/openapi.yaml,
-// which is the source of truth: change the contract first, then this file.
-// עברית: גופי הבקשות והתשובות של ה-REST API. הם משקפים את הסכמות של contract/openapi.yaml,
-// שהוא מקור האמת: קודם משנים את החוזה, ואז את הקובץ הזה.
+// The request and response bodies of the REST API. They are the source of the schemas of
+// contract/openapi.json, under the same names without `Dto` (see ApiDocument). The nullability is
+// part of the contract: a property that may be null, or a parameter with a default value, is optional.
+// עברית: גופי הבקשות והתשובות של ה-REST API. הם המקור של הסכמות ב-contract/openapi.json, באותם שמות
+// בלי Dto (ראו ApiDocument). ה-nullability היא חלק מהחוזה: שדה שיכול להיות null, או פרמטר עם ערך
+// ברירת מחדל, אינו חובה.
 
 public sealed record UserDto(string Id, string Name, UserRole Role);
 
 public sealed record UserRefDto(string Id, string Name);
 
-public sealed record LoginRequest(string? Username, string? Password);
+public sealed record LoginRequest(string Username, string Password);
 
 public sealed record EventLocationDto(string Address, double? Latitude, double? Longitude);
 
@@ -58,15 +60,15 @@ public sealed record StatusChangeDto(
 
 public sealed record MessageDto(string Id, string EventId, UserRefDto Sender, UserRole SenderRole, string Text, DateTimeOffset SentAt);
 
-public sealed record AssignRequest(string? TechnicianId, int ExpectedVersion);
+public sealed record AssignRequest(string TechnicianId, int ExpectedVersion);
 
-public sealed record TransferRequest(string? TechnicianId, int ExpectedVersion, string? Note);
+public sealed record TransferRequest(string TechnicianId, int ExpectedVersion, string? Note);
 
 public sealed record TransitionRequest(EventStatus To, string? Note, int? ExpectedVersion, int? ExpectedAssignment = null);
 
 public sealed record SetPriorityRequest(bool Priority);
 
-public sealed record SendMessageRequest(string? Text);
+public sealed record SendMessageRequest(string Text);
 
 public sealed record TechnicianDto(
     string Id,
@@ -108,12 +110,12 @@ public sealed record UserNotificationDto(
     bool Read,
     NotificationChannel Channel);
 
-public sealed record MarkNotificationsReadRequest(IReadOnlyList<string>? Ids, bool All);
+public sealed record MarkNotificationsReadRequest(IReadOnlyList<string>? Ids, bool All = false);
 
 public sealed record PushPublicKeyDto(string PublicKey);
 
-public sealed record PushKeys(string? P256dh, string? Auth);
+public sealed record PushKeys(string P256dh, string Auth);
 
-public sealed record PushSubscriptionRequest(string? Endpoint, PushKeys? Keys, string? DeviceName);
+public sealed record PushSubscriptionRequest(string Endpoint, PushKeys Keys, string? DeviceName);
 
-public sealed record RemovePushSubscriptionRequest(string? Endpoint);
+public sealed record RemovePushSubscriptionRequest(string Endpoint);

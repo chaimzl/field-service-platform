@@ -10,11 +10,11 @@ using Microsoft.EntityFrameworkCore;
 namespace FieldService.Backend.Api;
 
 /// <summary>
-/// The REST API of both clients, as described in contract/openapi.yaml. Each endpoint only
+/// The REST API of both clients. It is also the source of contract/openapi.json (see ApiDocument). Each endpoint only
 /// translates: ids and bodies in, a call to an application service, a body out.
 /// The rules are in the domain and in the application services, not here.
 ///
-/// עברית: ה-REST API של שני הלקוחות, כפי שמתואר ב-contract/openapi.yaml. כל נקודת קצה רק מתרגמת:
+/// עברית: ה-REST API של שני הלקוחות. הוא גם המקור של contract/openapi.json (ראו ApiDocument). כל נקודת קצה רק מתרגמת:
 /// מזהים וגופים פנימה, קריאה לשירות אפליקציה, גוף החוצה.
 /// הכללים נמצאים בדומיין ובשירותי האפליקציה, לא כאן.
 /// </summary>
@@ -26,13 +26,15 @@ public static class ApiRoutes
     {
         var api = app.MapGroup(Prefix).RequireAuthorization();
 
-        MapAuth(api);
-        MapEvents(api);
-        MapMessages(api);
-        MapTechnicians(api);
-        MapAssignmentRequests(api);
-        MapNotifications(api);
-        MapPush(api);
+        // The tag names the client service, the endpoint name names its method (contract/openapi.json).
+        // עברית: ה-tag קובע את שם השירות בלקוח, ושם נקודת הקצה קובע את שם המתודה (contract/openapi.json).
+        MapAuth(api.MapGroup("").WithTags("auth"));
+        MapEvents(api.MapGroup("").WithTags("events"));
+        MapMessages(api.MapGroup("").WithTags("messages"));
+        MapTechnicians(api.MapGroup("").WithTags("technicians"));
+        MapAssignmentRequests(api.MapGroup("").WithTags("assignment-requests"));
+        MapNotifications(api.MapGroup("").WithTags("notifications"));
+        MapPush(api.MapGroup("").WithTags("push"));
     }
 
     // ── auth · כניסה ───────────────────────────────────────────────────────────────────
@@ -57,17 +59,18 @@ public static class ApiRoutes
 
             await Session.StartAsync(http, user, clock.GetUtcNow());
             return ApiMapper.ToDto(user);
-        }).AllowAnonymous();
+        }).AllowAnonymous().WithName("login");
 
         api.MapPost("/auth/logout", async (HttpContext http) =>
         {
             await Session.EndAsync(http);
-            return Results.NoContent();
-        }).AllowAnonymous();
+            return TypedResults.NoContent();
+        }).AllowAnonymous().WithName("logout");
 
         api.MapGet("/auth/me", async (ICurrentUser currentUser, UserDirectory users) =>
             ApiMapper.ToDto(await users.FindAsync(currentUser.Actor.UserId)
-                ?? throw new ProblemException(ProblemCode.InvalidCredentials, "Sign in again")));
+                ?? throw new ProblemException(ProblemCode.InvalidCredentials, "Sign in again")))
+            .WithName("getCurrentUser");
     }
 
     // ── events · אירועים ──────────────────────────────────────────────────────────────────
@@ -75,21 +78,26 @@ public static class ApiRoutes
     private static void MapEvents(RouteGroupBuilder api)
     {
         api.MapGet("/events", async (string? state, EventQueries queries, ApiMapper mapper) =>
-            await mapper.ToDtosAsync(await queries.ListAsync(closed: state == "closed")));
+            await mapper.ToDtosAsync(await queries.ListAsync(closed: state == "closed")))
+            .WithName("listEvents");
 
         api.MapGet("/events/unassigned", async (EventQueries queries, ApiMapper mapper) =>
-            await mapper.ToDtosAsync(await queries.ListUnassignedAsync()));
+            await mapper.ToDtosAsync(await queries.ListUnassignedAsync()))
+            .WithName("listUnassignedEvents");
 
         api.MapGet("/events/{eventId}", async (string eventId, EventQueries queries, ApiMapper mapper) =>
-            await mapper.ToDetailsAsync(await queries.GetAsync(EventNumber(eventId))));
+            await mapper.ToDetailsAsync(await queries.GetAsync(EventNumber(eventId))))
+            .WithName("getEvent");
 
         api.MapPost("/events/{eventId}/assign", async (string eventId, AssignRequest request, EventCommands commands, ApiMapper mapper) =>
             await mapper.ToDtoAsync(await commands.AssignAsync(EventNumber(eventId), UserNumber(request.TechnicianId), request.ExpectedVersion)))
-            .RequireAuthorization(Session.DispatcherPolicy);
+            .RequireAuthorization(Session.DispatcherPolicy)
+            .WithName("assignEvent");
 
         api.MapPost("/events/{eventId}/transfer", async (string eventId, TransferRequest request, EventCommands commands, ApiMapper mapper) =>
             await mapper.ToDtoAsync(await commands.TransferAsync(EventNumber(eventId), UserNumber(request.TechnicianId), request.ExpectedVersion, request.Note)))
-            .RequireAuthorization(Session.DispatcherPolicy);
+            .RequireAuthorization(Session.DispatcherPolicy)
+            .WithName("transferEvent");
 
         api.MapPost("/events/{eventId}/transition", (
             string eventId,
@@ -99,17 +107,19 @@ public static class ApiRoutes
             EventCommands commands,
             ApiMapper mapper) =>
             idempotent.RunAsync(idempotencyKey, async () =>
-                await mapper.ToDtoAsync(await commands.ChangeStatusAsync(EventNumber(eventId), request.To, request.Note, request.ExpectedVersion, request.ExpectedAssignment))));
+                await mapper.ToDtoAsync(await commands.ChangeStatusAsync(EventNumber(eventId), request.To, request.Note, request.ExpectedVersion, request.ExpectedAssignment))))
+            .WithName("transitionEvent");
 
         api.MapPut("/events/{eventId}/priority", async (string eventId, SetPriorityRequest request, EventCommands commands, ApiMapper mapper) =>
             await mapper.ToDtoAsync(await commands.SetPriorityAsync(EventNumber(eventId), request.Priority)))
-            .RequireAuthorization(Session.DispatcherPolicy);
+            .RequireAuthorization(Session.DispatcherPolicy)
+            .WithName("setEventPriority");
 
         api.MapPost("/events/{eventId}/acknowledge", async (string eventId, EventCommands commands) =>
         {
             await commands.AcknowledgeAsync(EventNumber(eventId));
-            return Results.NoContent();
-        });
+            return TypedResults.NoContent();
+        }).WithName("acknowledgeEvent");
     }
 
     // ── messages · הודעות ────────────────────────────────────────────────────────────────
@@ -130,13 +140,13 @@ public static class ApiRoutes
                 return await mapper.ToDtoAsync(sent);
             });
             return Results.Json(message, statusCode: StatusCodes.Status201Created);
-        });
+        }).Produces<MessageDto>(StatusCodes.Status201Created).WithName("sendMessage");
 
         api.MapPost("/events/{eventId}/messages/read", async (string eventId, EventCommands commands) =>
         {
             await commands.MarkMessagesReadAsync(EventNumber(eventId));
-            return Results.NoContent();
-        });
+            return TypedResults.NoContent();
+        }).WithName("markMessagesRead");
     }
 
     // ── technicians · טכנאים ─────────────────────────────────────────────────────────────
@@ -145,7 +155,8 @@ public static class ApiRoutes
     {
         api.MapGet("/technicians", async (EventQueries queries) =>
             (await queries.ListTechniciansAsync()).Select(ApiMapper.ToDto))
-            .RequireAuthorization(Session.DispatcherPolicy);
+            .RequireAuthorization(Session.DispatcherPolicy)
+            .WithName("listTechnicians");
     }
 
     // ── assignment requests · בקשות הקצאה ─────────────────────────────────────────────────────
@@ -153,23 +164,25 @@ public static class ApiRoutes
     private static void MapAssignmentRequests(RouteGroupBuilder api)
     {
         api.MapGet("/assignment-requests", async (AssignmentRequests requests, ApiMapper mapper) =>
-            await mapper.ToDtosAsync(await requests.ListAsync()));
+            await mapper.ToDtosAsync(await requests.ListAsync()))
+            .WithName("listAssignmentRequests");
 
         api.MapPost("/events/{eventId}/assignment-requests", async (string eventId, CreateAssignmentRequest? request, AssignmentRequests requests, ApiMapper mapper) =>
         {
             var created = await requests.CreateAsync(EventNumber(eventId), request?.Note);
             return Results.Json((await mapper.ToDtosAsync([created]))[0], statusCode: StatusCodes.Status201Created);
-        });
+        }).Produces<AssignmentRequestDto>(StatusCodes.Status201Created).WithName("requestAssignment");
 
         api.MapDelete("/assignment-requests/{requestId}", async (string requestId, AssignmentRequests requests) =>
         {
             await requests.WithdrawAsync(Number(requestId, "Request"));
-            return Results.NoContent();
-        });
+            return TypedResults.NoContent();
+        }).WithName("withdrawAssignmentRequest");
 
         api.MapPost("/assignment-requests/{requestId}/decision", async (string requestId, DecideAssignmentRequest request, AssignmentRequests requests, ApiMapper mapper) =>
             (await mapper.ToDtosAsync([await requests.DecideAsync(Number(requestId, "Request"), request.Approve)]))[0])
-            .RequireAuthorization(Session.DispatcherPolicy);
+            .RequireAuthorization(Session.DispatcherPolicy)
+            .WithName("decideAssignmentRequest");
     }
 
     // ── notifications · התראות ───────────────────────────────────────────────────────────
@@ -187,7 +200,7 @@ public static class ApiRoutes
                 .Take(listLimit)
                 .ToListAsync();
             return notifications.Select(ApiMapper.ToDto);
-        });
+        }).WithName("listNotifications");
 
         // The client's answer to `NotificationAvailable` has two steps, in this order: it reads the
         // notification and shows it, and only then confirms. Reading alone confirms nothing: an
@@ -195,7 +208,8 @@ public static class ApiRoutes
         // עברית: לתשובה של הלקוח ל-NotificationAvailable שני שלבים, בסדר הזה: הוא קורא את ההתראה ומציג אותה,
         // ורק אז מאשר קבלה. קריאה לבדה אינה מאשרת דבר: תשובה שאבדה בדרך עדיין חייבת להסתיים בהתראת Push.
         api.MapGet("/notifications/{notificationId}", async (string notificationId, BackendDbContext db, ICurrentUser currentUser) =>
-            ApiMapper.ToDto(await FindNotificationAsync(db, currentUser, notificationId, tracked: false)));
+            ApiMapper.ToDto(await FindNotificationAsync(db, currentUser, notificationId, tracked: false)))
+            .WithName("getNotification");
 
         // The server learns that the notification reached the screen, so no Web Push is needed for it.
         // עברית: השרת לומד שההתראה הגיעה למסך, ולכן לא צריך לשלוח אותה כהתראת Push.
@@ -204,8 +218,8 @@ public static class ApiRoutes
             var notification = await FindNotificationAsync(db, currentUser, notificationId, tracked: true);
             notification.ReceivedAt ??= clock.GetUtcNow();
             await db.SaveChangesAsync();
-            return Results.NoContent();
-        });
+            return TypedResults.NoContent();
+        }).WithName("confirmNotificationReceived");
 
         api.MapPost("/notifications/read", async (MarkNotificationsReadRequest request, BackendDbContext db, ICurrentUser currentUser, TimeProvider clock) =>
         {
@@ -216,15 +230,15 @@ public static class ApiRoutes
             await db.Notifications
                 .Where(notification => notification.UserId == userId && notification.ReadAt == null && (request.All || ids.Contains(notification.Id)))
                 .ExecuteUpdateAsync(update => update.SetProperty(notification => notification.ReadAt, now));
-            return Results.NoContent();
-        });
+            return TypedResults.NoContent();
+        }).WithName("markNotificationsRead");
     }
 
     // ── push · מנויי Push ────────────────────────────────────────────────────────────────────
 
     private static void MapPush(RouteGroupBuilder api)
     {
-        api.MapGet("/push/public-key", (VapidKeys keys) => new PushPublicKeyDto(keys.PublicKey));
+        api.MapGet("/push/public-key", (VapidKeys keys) => new PushPublicKeyDto(keys.PublicKey)).WithName("getPushPublicKey");
 
         // One record per browser: a browser that another user registered before now belongs to this user.
         // עברית: רשומה אחת לכל דפדפן: דפדפן שמשתמש אחר רשם קודם שייך עכשיו למשתמש הזה.
@@ -245,8 +259,8 @@ public static class ApiRoutes
                 DeviceName = request.DeviceName,
             });
             await db.SaveChangesAsync();
-            return Results.NoContent();
-        });
+            return TypedResults.NoContent();
+        }).WithName("savePushSubscription");
 
         api.MapPost("/push/subscriptions/remove", async (RemovePushSubscriptionRequest request, BackendDbContext db, ICurrentUser currentUser) =>
         {
@@ -254,8 +268,8 @@ public static class ApiRoutes
             await db.PushSubscriptions
                 .Where(subscription => subscription.Endpoint == request.Endpoint && subscription.UserId == userId)
                 .ExecuteDeleteAsync();
-            return Results.NoContent();
-        });
+            return TypedResults.NoContent();
+        }).WithName("removePushSubscription");
     }
 
     // ── ingest · קליטה מה-Agent ────────────────────────────────────────────────────────────
