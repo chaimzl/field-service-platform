@@ -189,7 +189,9 @@ serves it at `https://localhost:5080/openapi/v1.json`. The mock implements the s
 **Swagger UI** shows both documents at https://localhost:5080/swagger (development only). Pick a
 document at the top, and under "Servers" the client whose prefix to call (`/dispatcher/api` or
 `/technician/api`). Sign-in and reads work from there; a call that changes something also needs the
-`X-XSRF-TOKEN` header, which Swagger UI does not add.
+`X-XSRF-TOKEN` header, which Swagger UI does not add. The Agent has its own Swagger UI, over the
+routes sources report to, at https://localhost:5090/swagger (development only); type the source's key
+in the `X-Api-Key` field.
 
 The same build writes `contract/openapi_ingest.json`: the one route the Agent calls on the Backend
 (`https://localhost:5080/openapi/ingest.json` in development). The Agent generates its client from it

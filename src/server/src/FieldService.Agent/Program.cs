@@ -45,6 +45,7 @@ services.AddHostedService<OutboxForwarder>();
 // עברית: הקליטה (intake) של דיווחים, וה-adapter של כל מקור ששולח פורמט משלו.
 services.AddScoped<IReportIntake, ReportIntake>();
 services.AddSingleton<ISourceAdapter<ScadaAlarm>, ScadaAlarmAdapter>();
+services.AddIngressDocument();
 
 var app = builder.Build();
 
@@ -56,6 +57,16 @@ if (configuration.GetValue<bool>("Database:MigrateOnStartup"))
 
 app.MapIngress();
 app.MapSimulator();
+
+// In development the ingress API is described at /openapi/v1.json, with Swagger UI at /swagger.
+// Outside development neither is served, so the API is not described to anyone who reaches the Agent.
+// עברית: בפיתוח ה-API של הקליטה מתואר בכתובת ‎/openapi/v1.json‎, עם Swagger UI בכתובת ‎/swagger‎.
+// מחוץ לפיתוח אף אחד מהם אינו מוגש, כדי לא לתאר את ה-API לכל מי שמגיע ל-Agent.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Ingress API of the Agent"));
+}
 
 // "Ready" means the Agent can store a report. It does not depend on the Backend:
 // accepting reports while the Backend is down is the reason the Agent exists.
