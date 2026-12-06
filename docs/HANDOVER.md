@@ -73,7 +73,8 @@ AGENTS.md, CLAUDE.md     loaded automatically by AI tools; they state the mandat
 docs/
   HANDOVER.md            this file
   ARCHITECTURE.md        the architecture document the assignment asks for (Hebrew): decisions,
-                         alternatives, trade-offs, diagrams, the future move to RabbitMQ, AI usage
+                         alternatives, trade-offs, diagrams, the future move to RabbitMQ, AI usage.
+                         It stays at a high level, in prose; file and class names belong in this file
   tzomet-screens.html    design catalog: every screen and state (design reference only, not code)
   map/                   map tile images used by the design catalog
 src/                     Nx workspace root. Run every command from here.
@@ -825,15 +826,16 @@ Not done or not verified. Check here before assuming something works.
 1. **In a browser against the real servers, only the main path is automated** (`system-e2e`): a
    report through the Agent, the event and its notification reaching the dispatcher live, assign,
    the assignment reaching the technician live, start work, the change reaching the dispatcher live.
-   Checked by hand as well: a message, transfer, a request and its approval. Not tried in a browser
-   against the Backend: the technician's offline queue, close and cancel, a version conflict between
-   two dispatchers. The Backend tests cover these rules, and the offline queue is tested in a browser
-   against the mock.
-2. **Web Push was verified on a desktop browser only.** In the Google Cloud deployment the
-   technician app, with permission granted and the browser closed, showed the system notification.
-   Not tried: a phone (an installed app, and on iPhone only from the home screen), and the
-   dispatcher console with the browser closed.
-3. **PWA install and loading the app shell without network** were not tried (production build only).
+   Checked by hand as well: a message, transfer, a request and its approval, and (by the project
+   owner, reported 2026-12-06) the technician's offline queue against the real Backend. Not tried in
+   a browser against the Backend: close and cancel, a version conflict between two dispatchers. The
+   Backend tests cover these rules, and the offline queue also has a browser test against the mock.
+2. **Web Push was verified by hand, not by a test.** In the Google Cloud deployment the
+   technician app, with permission granted and the desktop browser closed, showed the system
+   notification. The project owner also verified it on a phone and in the dispatcher console with
+   the browser closed (reported 2026-12-06; which phone and browser is not recorded here).
+3. **PWA install** was verified by hand by the project owner (reported 2026-12-06; production
+   build only). Opening the installed app from a cold start without network is not recorded.
    The manifest icon is an SVG; some browsers may want PNG icons before offering installation.
 4. **Dark mode** tokens exist but were not checked visually in the real apps.
 5. The technician's event screen and the dispatcher's wide-screen layout were verified by measurements
@@ -885,9 +887,9 @@ Not done or not verified. Check here before assuming something works.
     hand: both images built in Cloud Build, both services started on Cloud SQL over the private
     network and created their tables, both apps work over real HTTPS, a report sent to the Agent
     with a source's key became an event that reached the dispatcher live with its notification, and
-    the technician app showed a Web Push on a desktop browser that was closed. Not checked: PWA
-    install and work on a phone, that the keys kept in the bucket survive a restart, and a second
-    run of the script. A second run replaces all the settings and secrets of both services, so a
+    the technician app showed a Web Push on a desktop browser that was closed. PWA install and Web Push on a
+    phone were verified later by the project owner (items 2 and 3). Not checked: that the keys kept
+    in the bucket survive a restart, and a second run of the script. A second run replaces all the settings and secrets of both services, so a
     source added by hand to the Agent is lost unless it is also added to `SOURCES` in the script.
     The source simulator was added after that run; it reaches the cloud with the next run of the
     script, which also creates the key of its source (`source-key-simulator`). The connection to the database
@@ -903,6 +905,9 @@ Newest first. One line per change that a future reader needs to know about.
 
 | Date | Change |
 |---|---|
+| 2026-12-06 | **ARCHITECTURE names the established terms.** At the project owner's request, `docs/ARCHITECTURE.md` says "frontend-first" again (with contract-first, mock server, code-first) and names each known pattern where it describes one, instead of a Hebrew paraphrase: store-and-forward, exponential backoff, idempotent consumer, poison message, anti-corruption layer, dependency rule, rich domain model, optimistic concurrency, ABA problem (the reason for the assignment number), allow-list and deny by default, audit trail, event notification against event-carried state transfer, double-submit cookie, RBAC, defense in depth, graceful degradation, competing consumers, least privilege, server wins, delta sync, head-of-line blocking. Each was checked against the code or this file (the retry delay is `2^attempts` seconds up to a minute; the CSRF check compares the `XSRF-TOKEN` cookie with the header). The rule for that document from now on: where a known term fits, use it. No decision and no code changed. |
+| 2026-12-06 | **Verification status corrected.** The project owner reported that four things listed as not verified were verified by hand and work: Web Push on a phone, Web Push in the dispatcher console with the browser closed, PWA install, and the technician's offline queue against the real Backend. Updated: open items 1, 2, 3 and 19 here, section 1 of `docs/ARCHITECTURE.md` (the level "built but not verified" is gone; it now says the automated test covers the main path and the rest was checked by hand), and the Web Push paragraph of `src/README.md`. No automated test was added for them. |
+| 2026-12-06 | **ARCHITECTURE rewritten in a plainer voice.** At the project owner's request (it read as machine-written: too much detail, dense with identifiers), `docs/ARCHITECTURE.md` was rewritten at a high level, as the assignment allows: first-person prose instead of bold-labelled bullets, about a third shorter, far fewer tables and code identifiers, no numbered subsections. No decision changed. Removed as detail that lives here or in the code: the table of the Agent's code structure, the Nx layers diagram and library list, the sequence diagrams of notifications and of the offline sync, most columns of the ER diagram, the list of build stages. Kept short: the API documents and Swagger UI (now a paragraph in the Backend section), NSwag over Connected Services (in the Agent section). The decisions table has three columns (decision, rejected, price); the reasons are in the sections. Sections are renumbered: 1 scope, 2 system, 3 Agent, 4 Backend, 5 client, 6 state machine, 7 data model, 8 real time, 9 security, 10 failures, 11 decisions, 12 RabbitMQ, 13 offline; older lines of this log use the old numbers. Checked: the internal links resolve and the five Mermaid diagrams parse. No code changed, so lint, tests and builds were not run. |
 | 2026-12-06 | **ARCHITECTURE shortened.** At the project owner's request, sections 15 (known limitations) and 16 (use of AI tools) were removed from `docs/ARCHITECTURE.md`, with their lines in its table of contents. The opening section "תהליך בניית הפתרון" still describes how the AI tools were used; the open items here (section 14) still list what is not verified. |
 | 2026-12-06 | **Swagger UI in the Agent.** At the project owner's request, the Agent serves an OpenAPI document of its ingress API (`Ingress/IngressDocument.cs`, the routes under `/ingress/v1`, each with its name and its answers: `202` with a `Receipt`, the problems) and Swagger UI over it at `/swagger`, in development only. ARCHITECTURE has a new section 5.4 on the API documents and Swagger UI, and two rows in the decisions table: NSwag.MSBuild over Connected Services, and Swagger UI over the built-in documents. |
 | 2026-12-06 | **Swagger UI.** At the project owner's request, the Backend serves Swagger UI over both API documents at `/swagger`, in development only (`Swashbuckle.AspNetCore.SwaggerUI` 11.0.1, as Microsoft documents for `Microsoft.AspNetCore.OpenApi`). The clients' document now lists one server per client (`/dispatcher/api`, `/technician/api`) instead of the relative `api`, so "Try it out" reaches the API; the generated client code is unchanged (its address comes from `orval.config.ts`). Also written down: why the Agent uses NSwag.MSBuild and not `OpenApiReference` (deprecated in .NET 10). |
