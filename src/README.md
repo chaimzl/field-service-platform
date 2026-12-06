@@ -303,9 +303,9 @@ new assignment. The mechanism is shared (`shared/data-access-notifications`); ea
 
 A push click opens `notifications/open?kind=...&eventId=...` inside the app, which redirects to its
 own screen for it. The service worker exists only in production builds, so push cannot be tried with
-the dev servers; use the Backend's address after `npm run build`. Web Push was tried on a desktop
-browser in the Google Cloud deployment (the technician app, with the browser closed); not yet on a
-phone or in the dispatcher console.
+the dev servers; use the Backend's address after `npm run build`. Web Push was tried by hand with
+the browser closed: in the technician app on a desktop browser and on a phone, and in the dispatcher
+console.
 
 ## Local-first (technician)
 
