@@ -268,6 +268,11 @@ Rules of the server:
   the client reads the event at once; a message sent from inside an open transaction makes the client
   read the state from before the command. A command that runs inside a transaction of
   `IdempotentCommands` hands its messages to `AfterCommit`, and they leave when that transaction is committed.
+- **The same idempotency key at the same moment runs once.** Two requests with one key (two tabs of
+  the technician app with the same outbox) both run the command, and the database lets one in. The
+  other fails on the event's version, on a rule, or on the key itself; `IdempotentCommands` then
+  rolls back, drops its hub messages (`AfterCommit.Discard`) and answers what the first one stored.
+  When no answer is stored under the key, the failure is a real one and goes out as it is.
 - **HTTPS only.** The session cookie and the CSRF cookie are always `Secure`; `UseHttpsRedirection`
   and (outside development) HSTS cover a deployment that also opens a plain HTTP address.
 - **One Backend process.** Who is connected (`Presence`) is kept in memory. Several processes would
@@ -378,7 +383,7 @@ comments, and add a row here.
 | intake | קליטה | The Agent's handling of a report apart from HTTP: identify the source, check, store once, receipt. Every door of the ingress ends in it. | `IReportIntake`, `ReportIntake`, `IntakeResult` |
 | source adapter | source adapter | Translates the format of one kind of source into the Agent's report; a source's `Format` names the adapter whose door it reports through. | `ISourceAdapter<T>`, `ScadaAlarmAdapter`, `SourceOptions.Format` |
 | receipt | קבלה | The Agent's answer to a source: the report is stored and will be delivered. Its id lets the source ask what happened. | `Receipt`, `receiptId` |
-| Agent outbox | ה-outbox של ה-Agent | Reports the Agent stored and the Backend has not confirmed yet. Not the technician's outbox below. | `OutboxMessage`, `OutboxForwarder` |
+| Agent outbox | ה-outbox של ה-Agent | Reports the Agent stored and the Backend has not confirmed yet. Not the technician's outbox below. | `OutboxMessage`, `OutboxDelivery`, `OutboxForwarder` |
 | source simulator | סימולטור המקור | A page of the Agent that sends a report the way a source does, for people who try the system. A demo tool, served only when `Simulator:Enabled` is set. | `SimulatorPage`, `Simulator:Enabled` |
 | field | שדה, ערך | A labelled value that arrived with an event (a reading, a tag). `abnormal` marks an out-of-range value. | `EventField` |
 | status, active, final | סטטוס, פעיל, סופי | See [Domain rules](#7-domain-rules). | `EventStatus`, `ACTIVE_STATUSES`, `isActive` |
@@ -563,7 +568,7 @@ Other rules:
 own key in `X-Api-Key`). The Agent stores it in its outbox and only then answers `202` with a
 receipt (the route only translates; `IReportIntake` checks, deduplicates and stores). A SCADA system
 posts its own alarm format to `POST /ingress/v1/scada/alarms` instead; `ScadaAlarmAdapter` turns it into
-a report and the same intake follows. `OutboxForwarder` delivers it to the Backend through
+a report and the same intake follows. `OutboxDelivery` (run every two seconds by `OutboxForwarder`) delivers it to the Backend through
 `IIngestClient` (`POST /internal/ingest/events`, the Agent's key
 in `X-Agent-Key`) and repeats, with growing pauses, until the Backend answers. `IncomingEvents` creates
 the event, its first history line and the notifications for the dispatchers in one transaction; a
@@ -776,6 +781,14 @@ English only; its few texts are in `ApiDocument.cs`.
   the message arrives, and the database (read committed snapshot, which EF Core turns on) answers
   with the state from before the command. Go through `AfterCommit`. Only the test with a real browser
   (`system-e2e`) caught this; in the in-process tests the read arrives late enough to pass.
+- **An `HttpClient` timeout is a `TaskCanceledException`, not an `HttpRequestException`.** A
+  `BackgroundService` that lets any exception leave `ExecuteAsync` stops the whole process (the
+  .NET default). So a worker's round catches everything unless the host is stopping
+  (`when (!stopping.IsCancellationRequested)`, as `PushDeliveryWorker` and `OutboxForwarder` do), and a call that may
+  time out treats a cancellation nobody asked for as a failure (`WebPushSender`).
+- **LocalDB is per Windows session.** When `sqllocaldb start` fails with "SQL Server process failed
+  to start" (event log: error 575) from a tool's shell, start it from your own terminal; the tests
+  must then run in that same session too.
 - **The servers have no plain HTTP address.** `http://localhost:5080` does not answer; use `https`.
   A tool that does not read the Windows certificate store (Node, curl from Git Bash) does not trust
   the development certificate: the dev-server proxies set `secure: false`, Playwright sets
@@ -869,9 +882,11 @@ Not done or not verified. Check here before assuming something works.
 15. **A queued command that the server keeps failing on (`5xx`) holds the technician's outbox.** A
     failure is not a refusal, so the command is kept and tried again on every sync, and the commands
     behind it wait. There is no limit and no way for the technician to drop it, except signing out.
-16. **The same idempotency key sent twice at the same moment** (two tabs of the technician app with
-    the same outbox) is not handled: the second request can get `409` or `500` instead of the first
-    one's answer. A repeat that comes after the first answer was stored is handled.
+16. *Closed on 2026-12-12 (the number is kept, other items are referred to by number).* The same
+    idempotency key sent twice at the same moment is handled: see the rules of the server in
+    section 5. What stays open: the test sends the two requests together but cannot force them to
+    overlap, so a run can pass without the race having happened (before the fix it failed on the
+    first run).
 17. Events that were in a database before the `AssignmentNumber` migration have number 0, also
     when they are assigned. Commands on them still match, because the device reads the same 0.
 18. **The Docker files were built and run only in Google Cloud** (Cloud Build and Cloud Run, item
@@ -905,6 +920,9 @@ Newest first. One line per change that a future reader needs to know about.
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | **The Agent's delivery round is a service of its own, like push delivery in the Backend.** At the project owner's request: the rules of delivery moved from `OutboxForwarder` to the new scoped `IOutboxDelivery` / `OutboxDelivery` (`Outbox/OutboxDelivery.cs`), and `OutboxForwarder` only runs a round every two seconds, as `PushDeliveryWorker` runs `IPushDelivery`. A round returns how many reports it handled. `ForwardDueAsync` is no longer a public method of the hosted service: `AgentFactory` asks DI for `IOutboxDelivery`. The forwarder's catch now stops only on shutdown (`!stopping.IsCancellationRequested`), the same rule as the push worker. No behavior changed. Status: lint clean (642 comments), all tests pass (client, 23 Domain, 41 Backend, 21 Agent), all builds pass. Not run again: the end-to-end tests. |
+| 2026-12-12 | **A Web Push timeout no longer stops the Backend.** Found while reading the code: `WebPushSender` caught only `PushServiceClientException` and `HttpRequestException`, and an `HttpClient` timeout throws `TaskCanceledException`; `PushDeliveryWorker` let every `OperationCanceledException` through, so it left `ExecuteAsync` and the host stopped. Now the sender answers `Failed` for a cancellation nobody asked for (the round tries it again with its backoff), and the worker catches everything unless the host is stopping. New `WebPushSenderTests` (the real sender against a push service that throws: a timeout is `Failed`; a shutdown still cancels); the timeout test failed before the fix, which also shows the push library does not wrap the timeout. New pitfall in section 13. Status, together with the idempotency fix below: lint clean (639 comments), 34 client unit tests, 23 Domain tests, 41 Backend tests, 21 Agent tests, all builds pass. Not run again: the end-to-end tests. There is no test of the worker itself (the tests remove it). |
+| 2026-12-12 | **The same idempotency key sent twice at the same moment is handled** (open item 16, now closed). Before, the second request answered `500` (an uncaught `DbUpdateException` on the key of `HandledCommands`) or `409`. Now `IdempotentCommands` catches a `ProblemException` or a `DbUpdateException` of the command, rolls back, drops the waiting hub messages (new `AfterCommit.Discard`) and, when an answer is stored under the key by then, returns it; otherwise the failure goes out unchanged. New Backend test (a status change and a message, each sent twice together: both answers succeed, one history line, one message); it failed before the fix. Status: lint clean (634 comments), 34 client unit tests, 23 Domain tests, 39 Backend tests, 21 Agent tests, all builds pass. Not run again: the end-to-end tests (against the mock and `system-e2e`). Not deployed. |
 | 2026-12-06 | **ARCHITECTURE names the established terms.** At the project owner's request, `docs/ARCHITECTURE.md` says "frontend-first" again (with contract-first, mock server, code-first) and names each known pattern where it describes one, instead of a Hebrew paraphrase: store-and-forward, exponential backoff, idempotent consumer, poison message, anti-corruption layer, dependency rule, rich domain model, optimistic concurrency, ABA problem (the reason for the assignment number), allow-list and deny by default, audit trail, event notification against event-carried state transfer, double-submit cookie, RBAC, defense in depth, graceful degradation, competing consumers, least privilege, server wins, delta sync, head-of-line blocking. Each was checked against the code or this file (the retry delay is `2^attempts` seconds up to a minute; the CSRF check compares the `XSRF-TOKEN` cookie with the header). The rule for that document from now on: where a known term fits, use it. No decision and no code changed. |
 | 2026-12-06 | **Verification status corrected.** The project owner reported that four things listed as not verified were verified by hand and work: Web Push on a phone, Web Push in the dispatcher console with the browser closed, PWA install, and the technician's offline queue against the real Backend. Updated: open items 1, 2, 3 and 19 here, section 1 of `docs/ARCHITECTURE.md` (the level "built but not verified" is gone; it now says the automated test covers the main path and the rest was checked by hand), and the Web Push paragraph of `src/README.md`. No automated test was added for them. |
 | 2026-12-06 | **ARCHITECTURE rewritten in a plainer voice.** At the project owner's request (it read as machine-written: too much detail, dense with identifiers), `docs/ARCHITECTURE.md` was rewritten at a high level, as the assignment allows: first-person prose instead of bold-labelled bullets, about a third shorter, far fewer tables and code identifiers, no numbered subsections. No decision changed. Removed as detail that lives here or in the code: the table of the Agent's code structure, the Nx layers diagram and library list, the sequence diagrams of notifications and of the offline sync, most columns of the ER diagram, the list of build stages. Kept short: the API documents and Swagger UI (now a paragraph in the Backend section), NSwag over Connected Services (in the Agent section). The decisions table has three columns (decision, rejected, price); the reasons are in the sections. Sections are renumbered: 1 scope, 2 system, 3 Agent, 4 Backend, 5 client, 6 state machine, 7 data model, 8 real time, 9 security, 10 failures, 11 decisions, 12 RabbitMQ, 13 offline; older lines of this log use the old numbers. Checked: the internal links resolve and the five Mermaid diagrams parse. No code changed, so lint, tests and builds were not run. |

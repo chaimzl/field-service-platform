@@ -11,7 +11,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FieldService.Agent.Tests.Support;
 
@@ -177,11 +176,8 @@ public sealed class AgentFactory : WebApplicationFactory<Program>, IAsyncLifetim
     /// </summary>
     public async Task ForwardDueAsync()
     {
-        var forwarder = new OutboxForwarder(Services.GetRequiredService<IServiceScopeFactory>(), Clock, NullLogger<OutboxForwarder>.Instance);
-
         await using var scope = Services.CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        await forwarder.ForwardDueAsync(services.GetRequiredService<AgentDbContext>(), services.GetRequiredService<IIngestClient>(), CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<IOutboxDelivery>().ForwardDueAsync(CancellationToken.None);
     }
 
     public async Task<List<OutboxMessage>> OutboxAsync()

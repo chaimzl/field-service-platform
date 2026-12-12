@@ -85,6 +85,38 @@ public sealed class EventTests(BackendFactory backend)
     }
 
     [Fact]
+    public async Task The_same_key_sent_twice_at_the_same_moment_runs_once_and_both_get_the_answer()
+    {
+        var dispatcher = await backend.SignInAsync(UserRole.Dispatcher);
+        var technician = await backend.SignInAsync(UserRole.Technician);
+        var eventId = await backend.ReportEventAsync();
+        var assigned = await AssignAsync(dispatcher, eventId, technician);
+        var start = new TransitionRequest(EventStatus.InProgress, Note: null, ExpectedVersion: null, assigned.AssignmentNumber);
+        var startKey = Guid.NewGuid().ToString();
+        var messageKey = Guid.NewGuid().ToString();
+
+        // Two tabs of the technician app hold the same outbox and send it together.
+        // עברית: שתי לשוניות של אפליקציית הטכנאי מחזיקות את אותו תור יוצא ושולחות אותו יחד.
+        var starts = await Task.WhenAll(
+            technician.PostAsync($"events/{eventId}/transition", start, startKey),
+            technician.PostAsync($"events/{eventId}/transition", start, startKey));
+        var messages = await Task.WhenAll(
+            technician.PostAsync($"events/{eventId}/messages", new SendMessageRequest("בדרך לאתר"), messageKey),
+            technician.PostAsync($"events/{eventId}/messages", new SendMessageRequest("בדרך לאתר"), messageKey));
+
+        Assert.All(starts, answer => Assert.True(answer.IsSuccessStatusCode, $"transition answered {(int)answer.StatusCode}"));
+        Assert.All(messages, answer => Assert.True(answer.IsSuccessStatusCode, $"message answered {(int)answer.StatusCode}"));
+        var first = await starts[0].ReadAsync<FieldEventDto>();
+        var second = await starts[1].ReadAsync<FieldEventDto>();
+        Assert.Equal(EventStatus.InProgress, first.Status);
+        Assert.Equal(first.Version, second.Version);
+
+        var details = await dispatcher.GetAsync<FieldEventDetailsDto>($"events/{eventId}");
+        Assert.Single(details.History, change => change.To == EventStatus.InProgress);
+        Assert.Single(details.Messages);
+    }
+
+    [Fact]
     public async Task A_technician_command_given_before_the_event_was_assigned_again_is_refused()
     {
         var dispatcher = await backend.SignInAsync(UserRole.Dispatcher);

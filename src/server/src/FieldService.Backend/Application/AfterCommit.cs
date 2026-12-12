@@ -45,4 +45,10 @@ public sealed class AfterCommit(BackendDbContext db)
 
         _waiting.Clear();
     }
+
+    /// <summary>
+    /// Called by the one who opened the transaction when it was rolled back: nothing happened, so nothing is announced.
+    /// עברית: נקרא על ידי מי שפתח את הטרנזקציה כשהיא בוטלה (rollback): שום דבר לא קרה, ולכן לא מודיעים על כלום.
+    /// </summary>
+    public void Discard() => _waiting.Clear();
 }

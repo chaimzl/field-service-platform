@@ -23,8 +23,13 @@ public sealed class PushDeliveryWorker(IServiceScopeFactory scopes, TimeProvider
                 await using var scope = scopes.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<IPushDelivery>().DeliverDueAsync(stopping);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when (!stopping.IsCancellationRequested)
             {
+                // Only a shutdown ends the worker. Any other failure, a cancellation included (an
+                // HttpClient timeout is one), costs one round: an exception that left ExecuteAsync
+                // would stop the whole Backend process.
+                // עברית: רק כיבוי עוצר את ה-worker. כל כישלון אחר, כולל ביטול (timeout של HttpClient הוא
+                // כזה), עולה סבב אחד: חריגה שיוצאת מ-ExecuteAsync הייתה עוצרת את כל תהליך ה-Backend.
                 logger.LogError(exception, "Push delivery round failed; it will run again");
             }
         }
