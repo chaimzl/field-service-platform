@@ -80,6 +80,15 @@ public sealed class WebPushSender : IWebPushSender
             _logger.LogWarning(exception, "Web Push to user {UserId} failed", subscription.UserId);
             return PushResult.Failed;
         }
+        catch (TaskCanceledException exception) when (!cancellation.IsCancellationRequested)
+        {
+            // HttpClient reports its own timeout as a cancellation. Nobody asked to stop, so the push
+            // service did not answer in time: a failed push, tried again like any other.
+            // עברית: HttpClient מדווח על ה-timeout שלו כביטול. אף אחד לא ביקש לעצור, ולכן שירות ה-Push
+            // לא ענה בזמן: Push שנכשל, ומנסים אותו שוב כמו כל Push שנכשל.
+            _logger.LogWarning(exception, "Web Push to user {UserId} got no answer in time", subscription.UserId);
+            return PushResult.Failed;
+        }
     }
 }
 

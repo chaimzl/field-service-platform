@@ -39,6 +39,7 @@ services.AddDbContext<AgentDbContext>(options =>
 // (ראו BackendOptions.Address). הקריאה ל-Backend עוברת דרך IIngestClient, ש-NSwag מייצר
 // מהמסמך שה-Backend מפרסם (Backend/BackendClient.cs).
 services.AddIngestClient();
+services.AddScoped<IOutboxDelivery, OutboxDelivery>();
 services.AddHostedService<OutboxForwarder>();
 
 // The intake of reports, and the adapter of every source that sends its own format.
